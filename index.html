@@ -121,6 +121,7 @@
   #mpBox { margin:14px auto 0; max-width:420px; display:flex; flex-direction:column; gap:8px; align-items:center; }
   #mpBox input[type=text] { width:100%; font:inherit; font-size:16px; padding:8px 12px; color:#f3e9d2; background:rgba(0,0,0,.35); border:1px solid rgba(232,196,106,.5); border-radius:6px; text-align:center; }
   #lobbySel { width:100%; font:inherit; font-size:15px; padding:7px 10px; color:#f3e9d2; background:#2a2016; border:1px solid rgba(232,196,106,.5); border-radius:6px; }
+  body.preintro #loginBox, body.preintro #mpBox { display:none !important; }
   #loginBox { width:100%; display:flex; flex-direction:column; gap:8px; }
   #loginBox input { width:100%; font:inherit; font-size:16px; padding:8px 12px; color:#f3e9d2; background:rgba(0,0,0,.35); border:1px solid rgba(232,196,106,.5); border-radius:6px; text-align:center; }
   .lrow { display:flex; gap:8px; justify-content:center; }
@@ -188,7 +189,7 @@
   @keyframes fadeIn { to { opacity:1; } }
 </style>
 </head>
-<body>
+<body class="preintro">
 <div id="intro" aria-label="SVE Studios">
   <div class="lw">
     <img src="assets/sve-logo.jpg" alt="SVE Studios">
@@ -201,7 +202,8 @@
 </div>
 <script>
 (() => {
-  let fin; window.__introP = new Promise(r => fin = r);
+  let fin0; window.__introP = new Promise(r => fin0 = r);
+  const fin = () => { document.body.classList.remove('preintro'); fin0(); };
   const el = document.getElementById('intro'); if (!el) { fin(); return; }
   let skip = false; try { skip = !!sessionStorage.getItem('hellas-autocontinue'); } catch (e) {}
   const done = () => { fin(); if (!el.parentNode) return; el.classList.add('gone'); setTimeout(() => el.remove(), 500); };
