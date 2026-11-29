@@ -2067,11 +2067,11 @@ function updateWildlife(dt) {
       const a = Math.atan2(w.x - P.x, w.z - P.z); w.yaw = angLerp(w.yaw, a, Math.min(1, dt * 4)); sp = w.kind === 'hirsch' ? 13 : 15;
     } else {
       w.t -= dt;
-      if (w.t <= 0) { w.t = rr(3, 8); w.walk = rand() < 0.45; if (w.walk) { const a = rand() * 6.28; w.tx = w.home[0] + Math.cos(a) * 20; w.tz = w.home[1] + Math.sin(a) * 20; } }
+      if (w.t <= 0) { w.t = rr(3, 8); w.walk = rand() < 0.45; if (w.walk) { const a = rand() * 6.28; w.tx = w.home[0] + Math.cos(a) * 20; w.tz = w.home[1] + Math.sin(a) * 20; if (w.kind === 'pferd' && rand() < 0.35) { if (w.water === undefined) { w.water = null; for (let r = 10; r < 80 && !w.water; r += 5) for (let b = 0; b < 6.28; b += 0.4) { const x = w.home[0] + Math.cos(b) * r, z = w.home[1] + Math.sin(b) * r; if (heightAt(x, z) < -0.3) { w.water = [x - Math.cos(b) * 3, z - Math.sin(b) * 3]; break; } } } if (w.water) { w.tx = w.water[0]; w.tz = w.water[1]; w.t = 14; } } } }
       if (w.taming) { w.walk = false; w.yaw = angLerp(w.yaw, Math.atan2(player.pos.x - w.x, player.pos.z - w.z), Math.min(1, dt * 2)); }
       if (w.walk && w.tx !== undefined) { const dx = w.tx - w.x, dz = w.tz - w.z, dd = Math.hypot(dx, dz); if (dd > 1) { w.yaw = angLerp(w.yaw, Math.atan2(dx, dz), Math.min(1, dt * 2)); sp = 1.6; } else w.walk = false; }
     }
-    if (sp) { const nx = w.x + Math.sin(w.yaw) * sp * dt, nz = w.z + Math.cos(w.yaw) * sp * dt; if (heightAt(nx, nz) > 0.8 && Math.hypot(nx - w.home[0], nz - w.home[1]) < 90) { w.x = nx; w.z = nz; } else { w.yaw += 1.5; } }
+    if (sp) { const nx = w.x + Math.sin(w.yaw) * sp * dt, nz = w.z + Math.cos(w.yaw) * sp * dt; if (heightAt(nx, nz) > 0.2 && Math.hypot(nx - w.home[0], nz - w.home[1]) < 90) { w.x = nx; w.z = nz; } else { w.yaw += 1.5; w.walk = false; } }
     w.y = groundAt(w.x, w.z); w.m.root.position.set(w.x, w.y, w.z); w.m.root.rotation.y = w.yaw;
     animateQuad(w.m, sp, dt);
     // Kopf beim Grasen senken (Pferde trinken / fressen)
@@ -5526,7 +5526,8 @@ function buildTavernHall(L, i, tv) {
   f.box(M.wood, 1.8, 2.6, D / 2 + 0.3, 2.2, 0.9, 0.12); f.box(M.red, 1.8, 2.75, D / 2 + 0.38, 1.8, 0.55, 0.05);
   f.box(M.darkwood, 0, 0.2, -D / 2 + 2.4, 6, 1.1, 0.8, true);
   for (let k = 0; k < 4; k++) f.put(G.sphere, M.terracotta, -2.2 + k * 1.4, 1.6, -D / 2 + 2.4, 0, 0, 0, 0.35, 0.55, 0.35);
-  for (const [tx, tz] of [[-3.5, 0.8], [3.5, 0.8], [-3.5, 3.2]]) { f.box(M.wood, tx, 0.2, tz, 1.6, 0.8, 1.1, true); for (const sx of [-1.2, 1.2]) f.box(M.darkwood, tx + sx, 0.2, tz, 0.5, 0.5, 0.5); f.put(G.sphere, M.terracotta, tx, 1.2, tz, 0, 0, 0, 0.2, 0.3, 0.2); }
+  tv.seats = [];
+  for (const [tx, tz] of [[-3.5, 0.8], [3.5, 0.8], [-3.5, 3.2]]) { for (const sx of [-1.2, 1.2]) { const [qx, qz] = f.w(tx + sx, tz); tv.seats.push([qx, qz, rot + (sx > 0 ? -Math.PI / 2 : Math.PI / 2)]); } f.box(M.wood, tx, 0.2, tz, 1.6, 0.8, 1.1, true); for (const sx of [-1.2, 1.2]) f.box(M.darkwood, tx + sx, 0.2, tz, 0.5, 0.5, 0.5); f.put(G.sphere, M.terracotta, tx, 1.2, tz, 0, 0, 0, 0.2, 0.3, 0.2); }
   f.box(M.stone, W / 2 - 1.3, 0.2, -D / 2 + 1.3, 1.6, 0.5, 1.6, true);
   const [hx, hz] = f.w(W / 2 - 1.3, -D / 2 + 1.3); const fm = new THREE.Mesh(G.cone, M.fire); fm.position.set(hx, f.y + 1.2, hz); fm.scale.set(0.6, 0.8, 0.6); scene.add(fm); fires.push(fm);
   const [kx, kz] = f.w(0, -D / 2 + 1.2);
@@ -6017,6 +6018,108 @@ function animateArguer(n, dt) {
   if (n.stagger > 0) { n.stagger -= dt; n.h.root.rotation.x = -Math.sin(n.stagger / 0.6 * Math.PI) * 0.25; } else n.h.root.rotation.x = 0;
   return true;
 }
+// ============================================================
+// Lebendige Welt: kleine Szenen mit Menschen und Tieren
+// ============================================================
+const AMB = [];
+const TUN = [0x8a6a3a, 0x3a5a7a, 0x7a3a3a, 0xd8ccb0, 0x5a7a3a, 0x6a4a7a, 0xb08a5a];
+function ambNPC(kind, x, z, look, extra = {}) {
+  const h = makeHumanoid(Object.assign({ tunic: pick(TUN), hair: pick([0x2a1a0e, 0x4a2a1a, 0x1a1008, 0x8a8a8a]), skin: pick([0xc98f5e, 0xb57a4c, 0xd9a577]), beard: rand() < 0.4 }, look));
+  scene.add(h.root);
+  const a = Object.assign({ kind, h, x, z, y: groundAt(x, z), yaw: 0, ph: rand() * 6.28 }, extra); h.root.position.set(x, a.y, z); AMB.push(a); return a;
+}
+function shoreSpot(L, rMin = 5, rMax = 120) { for (let r = rMin; r < rMax; r += 3) for (let a = 0; a < 6.28; a += 0.25) { const x = L.x + Math.cos(a) * r, z = L.z + Math.sin(a) * r; if (heightAt(x, z) > 0.6 && heightAt(x + Math.cos(a) * 4, z + Math.sin(a) * 4) < -0.6 && isFree(x, z, 1.5)) return [x, z, Math.atan2(Math.cos(a), Math.sin(a))]; } return null; }
+function makeDonkey() {
+  const d = makeHorse(0x8a8278, false); d.root.scale.set(0.68, 0.62, 0.62);
+  charMesh([[BOXG(), 0x7a5a3a, -0.55, 1.55, -0.1, 0, 0, 0, 0.35, 0.55, 0.8], [BOXG(), 0x7a5a3a, 0.55, 1.55, -0.1, 0, 0, 0, 0.35, 0.55, 0.8], [SPH(), M.terracotta.color.getHex(), 0, 2.0, -0.1, 0, 0, 0, 0.3, 0.35, 0.3], [BOXG(), 0xd8ccb0, 0, 1.85, -0.1, 0, 0, 0, 1.0, 0.08, 1.0]], 0, d.root);
+  return d;
+}
+const CARAVANS = [];
+function buildAmbient() {
+  // Wein trinkende Gäste in den Tavernen
+  for (const tv of TAVERNS) {
+    if (!tv.seats) continue;
+    tv.seats.slice(0, QUALITY === 'hoch' ? 4 : 2).forEach((s, i) => { const a = ambNPC('drink', s[0], s[1], {}, { yaw: s[2], seatY: tv.box.y - 0.2 }); a.y = a.seatY; const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.12, 8), M.terracotta); cup.position.set(0, -0.32, 0.06); a.h.foreR.add(cup); });
+  }
+  // Kinder spielen auf den Marktplätzen
+  for (const k of ['athen', 'sparta', 'korinth', 'theben', 'rhodos']) {
+    const L = LOCS[k]; if (!L) continue; const c = k === 'athen' ? SPOTS.agora : [L.x + 6, L.z - 6];
+    for (let i = 0; i < (QUALITY === 'hoch' ? 4 : 3); i++) ambNPC('kid', c[0], c[1], { scale: 0.58, beard: false, tunic: pick([0xe8e0cc, 0x9b3b2b, 0x3a6a8a, 0xd8c040]) }, { cx: c[0], cz: c[1], ph: i / 4 * 6.28, r: 4 + (i % 2) * 1.5 });
+  }
+  // Soldaten trainieren mit Schwertern
+  for (const k of ['sparta', 'athen', 'theben']) {
+    const L = LOCS[k]; if (!L) continue; const sp = findSpotNear(L, L.r * 0.5, L.r * 1.1, 4); if (!sp) continue; reserve(sp[0], sp[1], 4);
+    for (const s of [-1, 1]) for (const lane of [-1.5, 1.5]) ambNPC('spar', sp[0] + s * 0.95, sp[1] + lane, { tunic: k === 'sparta' ? 0x8e1717 : 0x2a4d8f, armor: 0x9a8a5a, helmet: true, crest: k === 'sparta' ? 0xa01818 : 0x1c3a7a, shield: true, weapon: 'sword', greaves: true }, { yaw: s > 0 ? -Math.PI / 2 : Math.PI / 2, side: s, ph: lane > 0 ? 0 : 1.5 });
+  }
+  // Fischer flicken ihre Netze
+  for (const k of ['piraeus', 'kreta', 'ithaka', 'rhodos', 'thera']) {
+    const L = LOCS[k]; if (!L) continue; const s = shoreSpot(L); if (!s) continue;
+    const a = ambNPC('net', s[0], s[1], { tunic: 0x6a7a8a, pants: 0x3a3024, beard: true, hair: 0x8a8a8a }, { yaw: s[2] }); a.y = groundAt(s[0], s[1]) - 0.6;
+    const net = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.04, 1.6), lam(0x9a8a6a)); net.position.set(s[0] + Math.sin(s[2]) * 1.1, groundAt(s[0], s[1]) + 0.05, s[1] + Math.cos(s[2]) * 1.1); net.rotation.y = s[2]; scene.add(net);
+  }
+  // Menschen beten in den Tempeln
+  for (const sp of [SPOTS.pythia, SPOTS.shrine, [LOCS.olympia.x, LOCS.olympia.z]]) {
+    if (!sp) continue;
+    for (let i = 0; i < 3; i++) { const x = sp[0] + (i - 1) * 1.6, z = sp[1] + 7; ambNPC('pray', x, z, { tunic: pick([0xf2ecdc, 0xe8e0cc, 0x6b2f7a]), veil: rand() < 0.5 ? 0xe8dcc0 : undefined }, { yaw: Math.atan2(sp[0] - x, sp[1] - z) }); }
+  }
+  // Schiffsreparatur im Hafen von Piräus
+  { const s = shoreSpot(LOCS.piraeus, 25, 160); if (s) { const sh = makeShip(); sh.root.scale.setScalar(0.7); sh.root.position.set(s[0], groundAt(s[0], s[1]) + 0.6, s[1]); sh.root.rotation.set(0, s[2] + Math.PI / 2, 0.22); scene.add(sh.root);
+    for (let i = 0; i < 3; i++) { const ox = s[0] + Math.cos(s[2]) * (i - 1) * 3 + Math.sin(s[2]) * -2.2, oz = s[1] - Math.sin(s[2]) * (i - 1) * 3 + Math.cos(s[2]) * -2.2; ambNPC('repair', ox, oz, { tunic: 0x7a5a3a, pants: 0x3a3024, weapon: 'hammer' }, { yaw: s[2], ph: i * 0.7 }); addStatic(G.cyl8, M.wood, ox + Math.sin(s[2]) * 0.8, groundAt(ox, oz) + 2, oz + Math.cos(s[2]) * 0.8, 0, 0, 0, 0.12, 4, 0.12); } } }
+  // Lagerfeuer, an denen nachts Menschen sitzen
+  for (const k of ['athen', 'theben', 'olympia', 'delphi', 'troja', 'ephesos']) {
+    const L = LOCS[k]; if (!L) continue; const sp = findSpotNear(L, L.r * 0.6, L.r * 1.2, 4); if (!sp) continue; reserve(sp[0], sp[1], 4); campfire(sp[0], sp[1]);
+    for (let i = 0, nn = QUALITY === 'hoch' ? 4 : 3; i < nn; i++) { const a = i / nn * 6.28 + 0.4, x = sp[0] + Math.cos(a) * 1.9, z = sp[1] + Math.sin(a) * 1.9; const n = ambNPC('fire', x, z, {}, { yaw: Math.atan2(sp[0] - x, sp[1] - z) }); n.y = groundAt(x, z) - 0.55; }
+  }
+  // Händler mit Eseln auf den Straßen
+  const roads = ROADS.map(pts => { const lens = []; let tot = 0; for (let i = 0; i < pts.length - 1; i++) { const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); lens.push(l); tot += l; } return { pts, lens, tot }; }).filter(r => r.tot > 150);
+  for (let i = 0; i < 6; i++) { const r = roads[(i * 3) % roads.length], d = makeDonkey(); scene.add(d.root); const t = ambNPC('caravan', 0, 0, { tunic: pick(TUN), beard: true, weapon: 'staff' }); CARAVANS.push({ d, t, r, s: rand() * r.tot, dir: rand() < 0.5 ? 1 : -1, wait: 0 }); }
+  finalizeStatic();
+}
+function updateAmbient(dt) {
+  const P = player.pos, t = clock.elapsedTime, night = isNight(), raid = RAID.on;
+  for (const a of AMB) {
+    if (a.kind === 'caravan') continue;
+    const d = Math.hypot(a.x - P.x, a.z - P.z), vis = d < (QUALITY === 'hoch' ? 110 : 75) && !curD && (a.kind !== 'fire' || night) && (a.kind !== 'drink' || d < 40);
+    a.h.root.visible = vis; if (!vis) continue;
+    const h = a.h; a.ph += dt;
+    if (a.kind === 'kid') {
+      if (raid && Math.hypot(a.cx - raid.L.x, a.cz - raid.L.z) < raid.L.r + 25) { h.root.visible = false; continue; } // Kinder verstecken sich bei Überfällen
+      const w = a.ph * (a.r > 4.5 ? -0.9 : 1.1); a.x = a.cx + Math.cos(w) * a.r; a.z = a.cz + Math.sin(w) * a.r; a.yaw = w + (a.r > 4.5 ? Math.PI : 0);
+      h.root.position.set(a.x, groundAt(a.x, a.z) + Math.abs(Math.sin(a.ph * 6)) * 0.08, a.z); h.root.rotation.y = a.yaw; animateHumanoid(h, 5.5, dt, {});
+      if (rand() < dt * 0.05) floatText(a.x, groundAt(a.x, a.z) + 1.6, a.z, pick(['Fang mich doch!', 'Hihi!', 'Du bist dran!', 'Schneller!']), '#fff0c0');
+      continue;
+    }
+    h.root.position.set(a.x, a.y, a.z); h.root.rotation.y = a.yaw;
+    if (a.kind === 'drink' || a.kind === 'fire') {
+      animateHumanoid(h, 0, dt, { sitting: true });
+      const sip = Math.sin(a.ph * 0.8) > 0.75; if (a.kind === 'drink') { h.armR.rotation.x = sip ? -2.2 : -0.9; h.foreR.rotation.x = sip ? -1.9 : -0.9; h.head.rotation.x = sip ? -0.35 : 0.05; }
+      else { h.armL.rotation.x = h.armR.rotation.x = -1.1; h.foreL.rotation.x = h.foreR.rotation.x = -0.6; }
+      if (rand() < dt * 0.03 && d < 30) floatText(a.x, a.y + 2.2, a.z, pick(a.kind === 'drink' ? ['Auf Dionysos!', 'Noch einen Krug!', 'Hast du von der Hydra gehört?', 'Ein guter Wein aus Samos!'] : ['… und dann kam der Zyklop!', 'Die Sterne sind klar heute.', 'Erzähl noch eine Geschichte!']), '#ffe9b0');
+    } else if (a.kind === 'spar') {
+      const k = (Math.sin(a.ph * 2.4 + (a.side > 0 ? 0 : Math.PI)) + 1) / 2;
+      animateHumanoid(h, 0, dt, { attack: k > 0.8 ? (k - 0.8) * 5 : 0, block: k < 0.25 });
+      if (k > 0.97 && rand() < 0.2 && d < 40) sfx('block');
+    } else if (a.kind === 'net') {
+      animateHumanoid(h, 0, dt, { sitting: true }); h.armL.rotation.x = -0.9 + Math.sin(a.ph * 3) * 0.2; h.armR.rotation.x = -0.9 - Math.sin(a.ph * 3) * 0.2; h.foreL.rotation.x = h.foreR.rotation.x = -0.8; h.head.rotation.x = 0.4;
+    } else if (a.kind === 'pray') {
+      animateHumanoid(h, 0, dt, {}); h.root.position.y = a.y - 0.42; h.legL.rotation.x = h.legR.rotation.x = -0.15; h.kneeL.rotation.x = h.kneeR.rotation.x = 1.55;
+      const up = Math.sin(a.ph * 0.7) > 0; h.armL.rotation.x = h.armR.rotation.x = up ? -2.7 : -0.4; h.armL.rotation.z = -0.3; h.armR.rotation.z = 0.3; h.head.rotation.x = up ? -0.3 : 0.4;
+    } else if (a.kind === 'repair') {
+      const k = (a.ph * 1.6) % 1; animateHumanoid(h, 0, dt, { attack: 1 - k }); if (k < dt * 1.6 && d < 45) { sfx('block'); if (rand() < 0.3) floatText(a.x, a.y + 2.2, a.z, 'Klopf!', '#d8c8a8'); }
+    }
+  }
+  // Esel-Karawanen
+  for (const c of CARAVANS) {
+    if (c.wait > 0) c.wait -= dt; else c.s += 1.7 * c.dir * dt;
+    if (c.s > c.r.tot - 40) { c.s = c.r.tot - 40; c.dir = -1; c.wait = rr(8, 20); } if (c.s < 40) { c.s = 40; c.dir = 1; c.wait = rr(8, 20); }
+    const [x, z, dx, dz] = roadPoint(c.r, c.s), ox = -dz * c.dir * 2.2, oz = dx * c.dir * 2.2, wx = x - ox, wz = z - oz;
+    const vis = Math.hypot(wx - P.x, wz - P.z) < 160 && !curD && heightAt(wx, wz) > 0.3 && !onTrack(wx, wz, 3); c.d.root.visible = vis; c.t.h.root.visible = vis; if (!vis) continue;
+    const yaw = Math.atan2(dx * c.dir, dz * c.dir), sp = c.wait > 0 ? 0 : 1.7;
+    c.d.root.position.set(wx, groundAt(wx, wz), wz); c.d.root.rotation.y = yaw; animateQuad(c.d, sp * 1.6, dt);
+    const tx = wx - Math.sin(yaw) * 1.6 + Math.cos(yaw) * 0.9, tz = wz - Math.cos(yaw) * 1.6 - Math.sin(yaw) * 0.9;
+    c.t.h.root.position.set(tx, groundAt(tx, tz), tz); c.t.h.root.rotation.y = yaw; animateHumanoid(c.t.h, sp, dt, {});
+  }
+}
 function updateNPCs(dt) {
   for (const n of npcs) {
     const p = n.h.root.position;
@@ -6153,7 +6256,7 @@ function updateHUD() {
 
 function animateWorld(dt, t) {
   U_TIME.value = t; updateGrass();
-  if (started && !paused) { updateTraffic(dt); updateQuarrels(dt); updateWildlife(dt); updateArena(dt); updateSeaShips(dt); updateBoarding(dt); updateFishing(dt); updateRaids(dt); if ((updateSideQuests.t = (updateSideQuests.t || 0) + dt) > 1) { updateSideQuests.t = 0; if (!updateSideQuests.init) { updateSideQuests.init = 1; S.sq = S.sq || {}; for (const q of SIDEQ) if (S.sq[q.id] === 'active' && q.setup) q.setup(); updateSideText(); } updateSideQuests(); applyFurniture(); } if ((checkFoal.t = (checkFoal.t || 0) + dt) > 2) { checkFoal.t = 0; checkFoal(); } }
+  if (started && !paused) { updateTraffic(dt); updateQuarrels(dt); updateWildlife(dt); updateArena(dt); updateSeaShips(dt); updateBoarding(dt); updateFishing(dt); updateRaids(dt); updateAmbient(dt); if ((updateSideQuests.t = (updateSideQuests.t || 0) + dt) > 1) { updateSideQuests.t = 0; if (!updateSideQuests.init) { updateSideQuests.init = 1; S.sq = S.sq || {}; for (const q of SIDEQ) if (S.sq[q.id] === 'active' && q.setup) q.setup(); updateSideText(); } updateSideQuests(); applyFurniture(); } if ((checkFoal.t = (checkFoal.t || 0) + dt) > 2) { checkFoal.t = 0; checkFoal(); } }
   for (const f of fires) { f.scale.y = (f.userData.base || (f.userData.base = f.scale.y)) * (1 + Math.sin(t * 13 + f.position.x) * 0.15 + Math.sin(t * 7.3) * 0.08); f.rotation.y += dt * 2; }
   for (const c of clouds) { c.position.x += dt * 4; if (c.position.x > player.pos.x + 1700) c.position.x -= 3400; }
   water.position.set(player.pos.x, Math.sin(t * 0.6) * 0.08, player.pos.z);
@@ -6247,7 +6350,7 @@ function init() {
   buildTerrain();
   buildAthens(); buildDelphi(); buildOlympia(); buildSparta(); buildPiraeus(); buildKreta(); buildMisc();
   buildIslands();
-  buildTownBases(); buildIslandLinks(); buildRuins(); buildOldRuins(); buildDungeons(); buildSecretPlaces(); buildMythForests(); buildAncientWorld(); buildSirenRocks(); buildServices(); buildQuizNPCs(); buildZeusQuest(); buildArena(); buildHome(); buildTraders(); buildQuestBoard(); buildQuarrels(); buildRoads(); buildTraffic();
+  buildTownBases(); buildIslandLinks(); buildRuins(); buildOldRuins(); buildDungeons(); buildSecretPlaces(); buildMythForests(); buildAncientWorld(); buildSirenRocks(); buildServices(); buildQuizNPCs(); buildZeusQuest(); buildArena(); buildHome(); buildTraders(); buildQuestBoard(); buildQuarrels(); buildRoads(); buildTraffic(); buildAmbient();
   interactables.push({ pos: () => { const id = boardableShip(); const r = id && NET.others.get(id); return r ? new V3(r.pos.x, player.pos.y, r.pos.z) : new V3(1e9, 0, 1e9); }, r: 16, active: () => !!boardableShip(), label: () => { const id = boardableShip(); const r = NET.others.get(id); return 'An Bord der Trireme von ' + (r ? r.name : '?') + ' (' + (shipCrew(id).length + 1) + '/10)'; }, fn: boardShip });
   interactables.push({ pos: () => player.pos, r: 5, active: () => !!player.riding, label: 'Von Bord gehen', fn: () => leaveShip() });
   buildVegetation();
@@ -6278,7 +6381,7 @@ function init() {
   $('btnNew').onclick = () => startGame(false);
   const qb = $('btnQual'); if (qb) { const lbl = () => qb.textContent = QUALITY === 'hoch' ? 'Hoch' : 'Mittel (schneller)'; lbl(); qb.onclick = () => { setQuality(QUALITY === 'hoch' ? 'mittel' : 'hoch'); lbl(); }; }
   $('btnLoad').onclick = () => startGame(true);
-  window.__hellas = { startFishing, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
+  window.__hellas = { AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
   loop();
 }
 setTimeout(init, 30);

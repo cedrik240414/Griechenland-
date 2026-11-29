@@ -147,6 +147,13 @@ Der Server läuft unter https://hellas-server.cedrikve.workers.dev, der Code lie
 - **Überfälle:** Banditen überfallen manchmal ein Dorf in deiner Nähe (🔥 auf der Karte). Die Bewohner fliehen; besiegst du die Plünderer, gibt es Gold.
 - **Kleine Quests:** Herold Stentor an der Agora in Athen hat 12 Aufträge, darunter „Der verschwundene Händler“, „Der Verräter Spartas“, „Das goldene Schwert“ und „Der Wächter der Unterwelt“. Aktive Quests stehen mit 📜 auf der Karte.
 
+## Lebendige Welt
+
+- In den Tavernen sitzen Gäste und trinken Wein. Auf den Marktplätzen spielen Kinder Fangen (bei Überfällen verstecken sie sich), und Soldaten trainieren in Sparta, Athen und Theben mit Schwert und Schild.
+- Fischer flicken am Ufer ihre Netze, Gläubige knien vor den Tempeln in Delphi und Olympia, und im Hafen von Piräus hämmern Arbeiter an einem Schiff.
+- Händler ziehen mit beladenen Eseln über die Straßen, und Wildpferde trinken am Wasser.
+- Nachts sitzen in den Städten Menschen am Lagerfeuer und erzählen sich Geschichten.
+
 ## Steuerung
 
 | Taste | Aktion |
