@@ -43,6 +43,8 @@ const COAST = {
 };
 // Inseln als Ellipsen: [Länge, Breite, Radius Länge°, Radius Breite°, Drehung°]
 const ISLES = [
+  [26.6, 35.75, 0.1, 0.07, 20], // Insel der Piraten
+  [27.9, 35.05, 0.09, 0.07, 0], // Nekronesos, die verfluchte Insel
   [19.4, 35.0, 0.12, 0.09, 0], // Insel des Hippogreifs (Südwestrand)
   [19.88, 39.62, 0.12, 0.33, -35], [20.55, 38.22, 0.22, 0.13, -20], [20.67, 38.4, 0.09, 0.14, 10], [20.82, 37.78, 0.13, 0.12, 0], [20.65, 38.72, 0.08, 0.12, 0],
   [22.98, 36.24, 0.09, 0.13, 0], [23.48, 37.74, 0.07, 0.05, 0], [23.47, 37.93, 0.08, 0.05, 0], [24.85, 37.83, 0.15, 0.07, -35], [25.12, 37.6, 0.11, 0.05, -30],
@@ -1902,6 +1904,8 @@ const EDEF = {
   kerberos: { hp: 1100, dmg: 30, speed: 8, range: 3.9, aggro: 30, cd: 1.6, name: 'Kerberos', money: [250, 250], r: 1.6, hitR: 2.2, top: 4.6, charge: true, boss: true },
   talos: { hp: 1400, dmg: 36, speed: 5.5, range: 4.3, aggro: 30, cd: 2.0, name: 'Talos, der Bronzeriese', money: [300, 300], r: 1.4, hitR: 2.0, top: 6.6, charge: true, boss: true },
   skylla: { hp: 1200, dmg: 28, speed: 2.5, range: 6.5, aggro: 32, cd: 1.3, name: 'Skylla', money: [280, 280], r: 2.4, hitR: 2.8, top: 6.6, boss: true },
+  pirat: { hp: 80, dmg: 12, speed: 7, range: 2.2, aggro: 24, cd: 1.3, name: 'Pirat', money: [8, 20], r: 0.5 },
+  piratenkapitaen: { hp: 420, dmg: 20, speed: 7, range: 2.5, aggro: 26, cd: 1.2, name: 'Piratenkapitän', money: [120, 160], r: 0.6, bossLike: true },
   baer: { hp: 170, dmg: 18, speed: 8.5, range: 2.5, aggro: 17, cd: 1.6, name: 'Braunbär', money: [8, 22], r: 0.9, hitR: 1.1, top: 2.4 },
   hydra: { hp: 1300, dmg: 30, speed: 3.5, range: 6.5, aggro: 30, cd: 1.5, name: 'Hydra von Lerna', money: [400, 400], r: 2.2, hitR: 3.0, top: 6.5, boss: true },
   medusa: { hp: 950, dmg: 24, speed: 6, range: 2.6, aggro: 30, cd: 1.4, name: 'Medusa', money: [260, 260], r: 0.6, hitR: 0.6, top: 2.8, boss: true, gaze: true },
@@ -2125,6 +2129,8 @@ function spawnEnemy(type, x, z, over) {
   else if (type === 'satyr') model = makeHumanoid({ skin: 0xc99a6e, tunic: 0xc99a6e, pants: 0x5a3a22, hair: 0x3a2a1a, beard: true, horns: true, weapon: 'club' });
   else if (type === 'dryade') model = makeHumanoid({ skin: 0x7aa060, glow: 0x1a3a10, tunic: 0x4a7a3a, pants: 0x3a6a2a, hair: 0x2a6a1a, wreath: true, eyes: 0xb0ff80, weapon: 'staff' });
   else if (type === 'eber') model = makeBoar(0x4a3424, false);
+  else if (type === 'pirat') model = makeHumanoid({ tunic: pick([0x6a1a1a, 0x2a2a3a, 0x5a4a2a, 0x1a3a4a]), veil: pick([0x9a1a1a, 0x1a1a1a, 0xd8d0b8]), beard: rand() < 0.7, pants: 0x2a2018, weapon: pick(['sword', 'axe', 'dagger']) });
+  else if (type === 'piratenkapitaen') model = makeHumanoid({ tunic: 0x1a1a1a, armor: 0x5a2a1a, cape: 0x8a1010, veil: 0x111111, beard: true, beardCol: 0x1a1008, weapon: 'longsword', scale: 1.15 });
   else if (type === 'baer') model = makeBear(pick([0x5a3a22, 0x4a2e1a, 0x6a4a2e]));
   else if (type === 'hydra') model = makeHydra();
   else if (type === 'eber_boss') model = makeBoar(0x3a2418, true);
@@ -2316,12 +2322,13 @@ function updateEnemy(e, dt) {
   else if (m.legs) { animateQuad(m, e.speedNow, dt); for (const h of (m.heads || [m.head])) h.rotation.x = e.atkAnim > 0 ? -Math.sin(e.atkAnim * Math.PI) * 0.6 : 0; }
   else animateHumanoid(m, e.speedNow, dt, { attack: e.atkAnim });
 }
-function canRevive(e) { return !e.arena && e.type !== 'minotaur' && e.type !== 'gigant' && !e.def.boss && !e.def.hunter && !e.bountyOf && !(e.site && isMine(townsState()[e.site])) && !(e.ruin !== undefined && RUINS[e.ruin].chest.opened); }
+function canRevive(e) { return !e.arena && !e.boarding && !e.cursed && e.type !== 'minotaur' && e.type !== 'gigant' && !e.def.boss && !e.def.hunter && !e.bountyOf && !(e.site && isMine(townsState()[e.site])) && !(e.ruin !== undefined && RUINS[e.ruin].chest.opened); }
 function revive(e) { e.dead = false; e.hp = e.maxHp; e.x = e.home[0]; e.z = e.home[1]; e.state = 'idle'; e.m.root.rotation.z = 0; e.m.root.visible = true; }
 
 // ---------- Spieler-Angriffe ----------
 function playerAttack() {
   if (sirenTap()) return;
+  if (player.sailing && !dialog && !heroOpen && !player.dead) { shipFire(); return; }
   if (dialog || heroOpen || player.dead || (player.swimming && !player.gear.includes('poseidon') && !player.bird && player.form !== 'siren') || player.stoned > 0 || player.sailing) return;
   if (OLY && OLY.ev === 'speer') { throwJavelin(); return; }
   if (player.mounted && HORSES[player.horse].siege) { siegeFire(); return; }
@@ -2669,6 +2676,7 @@ const DOCKS = {};
 const DOCK_TITLES = { piraeus: 'Piräus', kreta: 'Kreta', thera: 'Thera', seriphos: 'Seriphos', ithaka: 'Ithaka', troja: 'Troja', rhodos: 'Rhodos', ephesos: 'Ephesos', sirenen: 'die Sireneninsel' };
 const DOCK_PRICE = { piraeus: 10, kreta: 10, thera: 15, seriphos: 15, sirenen: 12, ithaka: 20, troja: 25, rhodos: 25, ephesos: 22 };
 const GEAR = {
+  fluchring: { name: 'Ring von Nekronesos', desc: 'Ein verfluchter Ring aus dem Gold der Toten: +10 Schaden.' },
   hippogreif: { name: 'Hippogreif', desc: 'Halb Adler, halb Pferd: T zum Fliegen – deutlich schneller als Pegasus!' },
   hydragift: { name: 'Pfeile mit Hydragift', desc: 'Deine Pfeile machen 60 % mehr Schaden.' },
   hephklinge: { name: 'Klinge des Hephaistos', desc: 'Eine glühende Götterklinge: +25 Schaden' },
@@ -2965,6 +2973,7 @@ function toggleShip() {
     toast('Kein Land in der Nähe – fahr näher ans Ufer (höchstens 45 m) und tippe dann ⚓.'); return;
   }
   if (!player.hasShip) { toast('Du hast noch kein Schiff. Der Schiffsbauer in Piräus verkauft welche.'); return; }
+  if ((player.shipCd || 0) > clock.elapsedTime) { toast('Dein Schiff wird noch geborgen … (' + Math.ceil(player.shipCd - clock.elapsedTime) + ' s)'); return; }
   const P = player.pos;
   for (let r = 0; r <= 14; r += 2) for (let a = 0; a < 6.28; a += 0.4) { const x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r; if (heightAt(x, z) < -2.2) {
     if (player.mounted) dismount(); if (player.flying) stopFlying(true);
@@ -2972,6 +2981,154 @@ function toggleShip() {
   toast('Stell dich ans Ufer, um dein Schiff zu rufen.');
 }
 function buyShip() { talkShipwright(); }
+// ============================================================
+// Piraten, Seeschlachten, Entern, Geisterschiff, verfluchte Insel
+// ============================================================
+const isNight = () => { const h = (S.time || 0) * 24; return h < 5 || h >= 20; };
+const SEA_SHIPS = [], ENEMY_SHOTS = [];
+function makePirateShip(ghost) {
+  const s = makeShip(); const sail = ghost ? lam(0x7affc0, 0x1a6a40) : lam(0x1a1a1a);
+  s.root.traverse(o => { if (o.isMesh && o.material === M.sail) o.material = sail; if (ghost && o.isMesh && (o.material === M.darkwood || o.material === M.wood)) o.material = lam(0x2a3a34, 0x061810); });
+  const flag = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.2, 1.8), ghost ? lam(0xd0fff0, 0x50a080) : lam(0x111111)); flag.position.set(0, 14, -1); s.root.add(flag);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), lam(0xf0f0e0, 0x303030)); skull.position.set(0.05, 14.1, -0.8); s.root.add(skull);
+  // ein paar Gestalten an Deck
+  for (let i = 0; i < 3; i++) { const c = makeHumanoid(ghost ? { skin: 0xd8e8d8, tunic: 0x3a4a44, pants: 0x2a3430, glow: 0x103020, eyes: 0x60ffb0, weapon: 'sword' } : { tunic: [0x6a1a1a, 0x2a2a3a, 0x5a4a2a][i], veil: 0x9a1a1a, beard: true, weapon: 'sword' }); c.root.position.set(i - 1, 1.1, -3 + i * 2.5); c.root.rotation.y = rand() * 6; s.root.add(c.root); }
+  return s;
+}
+function addSeaShip(lon, lat, r, opt = {}) {
+  const [x, z] = ll(lon, lat); const m = makePirateShip(opt.ghost); scene.add(m.root);
+  const S2 = { m, x, z, cx: x, cz: z, r, ang: rand() * 6.28, yaw: 0, hp: opt.ghost ? 600 : 320, maxHp: opt.ghost ? 600 : 320, ghost: !!opt.ghost, state: 'patrol', fireCd: 3, sunk: 0, name: opt.ghost ? 'Schiff des Todes' : opt.name || 'Piratenschiff', tilt: 0 };
+  SEA_SHIPS.push(S2); return S2;
+}
+function buildPirates() {
+  addSeaShip(25.0, 37.0, 160, { name: 'Piratenschiff „Schwarzer Delfin“' });
+  addSeaShip(26.6, 35.95, 120, { name: 'Piratenschiff „Blutige Möwe“' });
+  addSeaShip(27.6, 36.4, 150, { name: 'Piratenschiff „Hai von Rhodos“' });
+  addSeaShip(23.6, 36.6, 140, { name: 'Piratenschiff „Kretischer Wolf“' });
+  GHOST.ship = addSeaShip(27.9, 35.25, 70, { ghost: true });
+  // Pirateninsel mit Lager
+  const [px, pz] = ll(26.6, 35.75); PIRATE_ISLE.x = px; PIRATE_ISLE.z = pz;
+  const f = new Frame(px, pz, 0.3);
+  for (let i = 0; i < 4; i++) { const a = i / 4 * 6.28; const [x, z] = f.w(Math.cos(a) * 9, Math.sin(a) * 9); if (heightAt(x, z) < 0.5) continue; const g = new Frame(x, z, a); g.put(G.cone4, lam(0x6a2a1a), 0, 1.6, 0, 0, Math.PI / 4, 0, 4, 3.2, 4); }
+  f.put(G.cyl8, M.darkwood, 0, 4, 0, 0, 0, 0, 0.3, 8, 0.3); f.put(G.box, lam(0x111111), 1.1, 7.2, 0, 0, 0, 0, 2.2, 1.4, 0.05);
+  campfire(px + 3, pz - 2);
+  for (let i = 0; i < 6; i++) { const a = rand() * 6.28, r = rr(4, 14); const x = px + Math.cos(a) * r, z = pz + Math.sin(a) * r; if (heightAt(x, z) > 0.6) spawnEnemy('pirat', x, z); }
+  PIRATE_ISLE.boss = spawnEnemy('piratenkapitaen', px + 2, pz + 3);
+  LOCS.pirateninsel = { x: px, z: pz, r: 22, name: 'Insel der Piraten', sub: 'Hier hausen die Seeräuber der Ägäis', h: heightAt(px, pz) }; LOC_LIST.push(LOCS.pirateninsel);
+  // Verfluchte Insel
+  const [cx, cz] = ll(27.9, 35.05); GHOST.x = cx; GHOST.z = cz;
+  const dead = lam(0x2a2620), ruin = lam(0x6a6a64);
+  for (let i = 0; i < 12; i++) { const x = cx + rr(-22, 22), z = cz + rr(-16, 16), h = heightAt(x, z); if (h < 0.8) continue; addStatic(G.cyl8, dead, x, h + 2.2, z, rr(-0.2, 0.2), 0, rr(-0.2, 0.2), 0.3, 4.4, 0.3); addStatic(G.cyl8, dead, x + 0.6, h + 3.6, z, 0, 0, 1, 0.12, 1.6, 0.12); }
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; const x = cx + Math.cos(a) * 7, z = cz + Math.sin(a) * 7, h = heightAt(x, z); addStatic(G.col, ruin, x, h + (i % 2 ? 1.2 : 2.6), z, 0, 0, i % 2 ? 0.3 : 0, 0.8, i % 2 ? 2.4 : 5.2, 0.8); }
+  GHOST.chest = { x: cx, z: cz, opened: false };
+  addStatic(G.box, lam(0x3a2a1a), cx, heightAt(cx, cz) + 0.5, cz, 0, 0.4, 0, 1.4, 1, 0.9);
+  interactables.push({ pos: () => new V3(cx, heightAt(cx, cz), cz), r: 3, active: () => !S.cursedChest, label: () => isNight() ? 'Verfluchte Truhe öffnen' : 'Verfluchte Truhe (nur nachts zu öffnen)', fn: () => {
+    if (!isNight()) { toast('Die Truhe ist kalt wie Eis und lässt sich nicht öffnen. Vielleicht in der Nacht …'); return; }
+    S.cursedChest = true; addMoney(450); player.potions += 3; gainGear('fluchring'); save();
+  } });
+  finalizeStatic();
+  LOCS.verflucht = { x: cx, z: cz, r: 26, name: 'Nekronesos', sub: 'Die verfluchte Insel', h: heightAt(cx, cz) }; LOC_LIST.push(LOCS.verflucht);
+  // Entern & zurück
+  interactables.push({ pos: () => { const s = boardableSea(); return s ? new V3(s.x, player.pos.y, s.z) : new V3(1e9, 0, 1e9); }, r: 18, active: () => !!boardableSea(), label: () => 'Entern: ' + boardableSea().name + '!', fn: () => boardSea(boardableSea()) });
+  interactables.push({ pos: () => player.pos, r: 5, active: () => !!BOARD.ship && BOARD.done, label: 'Zurück auf dein Schiff', fn: leaveBoarding });
+  // Schiffsreparatur beim Schiffsbauer
+}
+const PIRATE_ISLE = { x: 0, z: 0, boss: null }, GHOST = { x: 0, z: 0, ship: null, t: 0 }, BOARD = { ship: null, crew: [], plat: null, done: false };
+function boardableSea() {
+  if (!player.sailing || BOARD.ship) return null;
+  for (const s of SEA_SHIPS) { if (s.sunk || !s.m.root.visible) continue; if (Math.hypot(s.x - player.pos.x, s.z - player.pos.z) < 18 && s.hp < s.maxHp * 0.45) return s; }
+  return null;
+}
+function boardSea(s) {
+  BOARD.ship = s; BOARD.done = false; BOARD.home = { x: player.pos.x, z: player.pos.z, yaw: player.yaw };
+  s.state = 'boarded'; player.sailing = false; ship.root.visible = true;
+  const c = Math.cos(s.yaw), sn = Math.sin(s.yaw), pts = [[-1.6, -7], [1.6, -7], [-1.6, 7], [1.6, 7]].map(([lx, lz]) => [s.x + lx * c + lz * sn, s.z - lx * sn + lz * c]);
+  BOARD.plat = { minX: Math.min(...pts.map(p => p[0])), maxX: Math.max(...pts.map(p => p[0])), minZ: Math.min(...pts.map(p => p[1])), maxZ: Math.max(...pts.map(p => p[1])), top: 1.15 };
+  platforms.push(BOARD.plat);
+  player.pos.set(s.x - sn * 4, 1.2, s.z - c * 4); player.vy = 0;
+  const n = s.ghost ? 7 : 5;
+  for (let i = 0; i < n; i++) { const lz = -5 + i * 2.2, lx = (i % 2 ? 0.8 : -0.8); const e = spawnEnemy(s.ghost ? 'skelett' : (i === n - 1 ? 'piratenkapitaen' : 'pirat'), s.x + lx * c + lz * sn, s.z - lx * sn + lz * c, s.ghost ? { name: 'Geisterpirat', hp: 90 } : undefined); e.home = [s.x, s.z]; e.state = 'chase'; e.boarding = true; BOARD.crew.push(e); }
+  banner('Entern!', 'Besiege die Mannschaft der ' + s.name + '!'); sfx('quest');
+}
+function updateBoarding(dt) {
+  if (!BOARD.ship || BOARD.done) return;
+  if (player.dead) { endBoarding(); return; }
+  if (BOARD.crew.every(e => e.dead)) {
+    BOARD.done = true; const s = BOARD.ship, loot = s.ghost ? 700 : Math.round(rr(160, 320));
+    addMoney(loot); if (rand() < 0.5 || s.ghost) player.potions += 1;
+    S.piratesBeaten = (S.piratesBeaten || 0) + 1; if (s.ghost) S.ghostBeaten = true;
+    banner(s.ghost ? 'Das Schiff des Todes ist bezwungen!' : 'Schiff gekapert!', loot + ' Drachmen erbeutet. Drücke E, um auf dein Schiff zurückzukehren.'); save();
+  }
+}
+function endBoarding() { for (const e of BOARD.crew) removeEnemy(e); BOARD.crew = []; const i = platforms.indexOf(BOARD.plat); if (i >= 0) platforms.splice(i, 1); if (BOARD.ship) { BOARD.ship.sunk = 1; BOARD.ship.hp = 0; } BOARD.ship = null; BOARD.done = false; }
+function leaveBoarding() { const h = BOARD.home; endBoarding(); player.pos.set(h.x, 0.9, h.z); player.yaw = h.yaw; player.sailing = true; player.shipSpeed = 0; toast('Zurück an Bord. Das gekaperte Schiff versinkt in den Wellen.'); }
+function shipHpMax() { return 100 + (player.shipTier || 1) * 60; }
+function shipFire() {
+  if (player.atkCd > 0) return;
+  player.atkCd = 1.0; sfx('swing');
+  camera.getWorldDirection(_cdir);
+  const o = new V3(player.pos.x, 2.6, player.pos.z);
+  let tgt = null, best = 0.3;
+  for (const s of SEA_SHIPS) { if (s.sunk || !s.m.root.visible) continue; const v = new V3(s.x - camera.position.x, 2 - camera.position.y, s.z - camera.position.z), d = v.length(); if (d > 160) continue; const a = Math.acos(clamp(v.normalize().dot(_cdir), -1, 1)); if (a < best) { best = a; tgt = s; } }
+  const T = tgt ? new V3(tgt.x, 2.5, tgt.z) : camera.position.clone().addScaledVector(_cdir, 120); T.y = Math.max(T.y, 1.5);
+  const dist = T.distanceTo(o); T.y += dist * dist * 9.8 / (2 * 80 * 80);
+  const vel = T.sub(o).normalize().multiplyScalar(80);
+  const g = new THREE.Group(); const a = new THREE.Mesh(ARROW_GEO, M.darkwood); a.scale.set(2.6, 2.6, 2.2); g.add(a); const tip = new THREE.Mesh(ARROW_TIP, lam(0xff8a30, 0xff5000)); tip.scale.set(2.6, 2.6, 2.2); g.add(tip);
+  g.position.copy(o); scene.add(g); arrows.push({ g, vel, t: 4, stuck: 0, dmg: 45 + playerDamage(), shipShot: true });
+}
+function shipShotHit(p, dmg) { for (const s of SEA_SHIPS) { if (s.sunk || !s.m.root.visible) continue; if (Math.hypot(s.x - p.x, s.z - p.z) < 7 && p.y < 9) { s.hp -= dmg; s.state = 'chase'; floatText(s.x, 6, s.z, String(Math.round(dmg)), '#ffb070', true); if (s.hp <= s.maxHp * 0.45 && !s.toldBoard) { s.toldBoard = 1; toast('Die ' + s.name + ' ist schwer beschädigt – fahr heran und drücke E zum Entern!', 'gold'); } if (s.hp <= 0) { s.sunk = 1; addMoney(60); toast(s.name + ' sinkt!', 'gold'); } return true; } } return false; }
+function updateSeaShips(dt) {
+  const P = player.pos, t = clock.elapsedTime, night = isNight();
+  for (const s of SEA_SHIPS) {
+    if (s.ghost) { const want = night || s.state === 'boarded'; if (!want && !s.sunk) { s.m.root.visible = false; continue; } }
+    if (s.sunk) { s.sunk += dt; s.m.root.position.y = -0.2 - s.sunk * 1.2; s.m.root.rotation.z = Math.min(0.8, s.sunk * 0.15); if (s.sunk > 12) { s.m.root.visible = false; } if (s.sunk > 180) { s.sunk = 0; s.hp = s.maxHp; s.toldBoard = 0; s.state = 'patrol'; s.ang = rand() * 6.28; } continue; }
+    const d = Math.hypot(s.x - P.x, s.z - P.z); s.m.root.visible = d < 700;
+    if (s.state === 'boarded') { s.m.root.position.set(s.x, -0.2, s.z); continue; }
+    let tx, tz, sp;
+    if (player.sailing && d < (s.ghost ? 90 : 140) && !player.dead) s.state = 'chase'; else if (d > 220) s.state = 'patrol';
+    if (s.state === 'chase') { const a = Math.atan2(P.x - s.x, P.z - s.z) + 0.6; tx = P.x - Math.sin(a) * 30; tz = P.z - Math.cos(a) * 30; sp = 24; }
+    else { s.ang += dt * 0.05; tx = s.cx + Math.cos(s.ang) * s.r; tz = s.cz + Math.sin(s.ang) * s.r; sp = 12; }
+    const want = Math.atan2(tx - s.x, tz - s.z); s.yaw = angLerp(s.yaw, want, Math.min(1, dt * 0.6));
+    const nx = s.x + Math.sin(s.yaw) * sp * dt, nz = s.z + Math.cos(s.yaw) * sp * dt;
+    if (heightAt(nx + Math.sin(s.yaw) * 8, nz + Math.cos(s.yaw) * 8) < -2) { s.x = nx; s.z = nz; } else s.yaw += dt * 1.2;
+    s.m.root.position.set(s.x, Math.sin(t * 1.1 + s.r) * 0.15 - 0.2, s.z); s.m.root.rotation.set(0, s.yaw, Math.sin(t * 0.8 + s.r) * 0.05);
+    // Feuern auf den Spieler
+    s.fireCd -= dt;
+    if (s.state === 'chase' && player.sailing && d < 75 && s.fireCd <= 0) {
+      s.fireCd = s.ghost ? 2.2 : 3.0; const o = new V3(s.x, 3, s.z), T = new V3(P.x + rr(-3, 3), 1.5, P.z + rr(-3, 3)); const dist = T.distanceTo(o); T.y += dist * dist * 9.8 / (2 * 55 * 55);
+      const g = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), s.ghost ? lam(0x7affc0, 0x30c080) : lam(0xff7a20, 0xff4000)); g.position.copy(o); scene.add(g);
+      ENEMY_SHOTS.push({ g, vel: T.sub(o).normalize().multiplyScalar(55), t: 4, dmg: s.ghost ? 14 : 10 });
+    }
+  }
+  for (let i = ENEMY_SHOTS.length - 1; i >= 0; i--) {
+    const b = ENEMY_SHOTS[i]; b.t -= dt; b.vel.y -= 9.8 * dt; b.g.position.addScaledVector(b.vel, dt);
+    const p = b.g.position;
+    if (player.sailing && Math.hypot(p.x - P.x, p.z - P.z) < 6 && p.y < 5) { damageOwnShip(b.dmg); scene.remove(b.g); ENEMY_SHOTS.splice(i, 1); continue; }
+    if (p.y < -0.5 || b.t <= 0) { scene.remove(b.g); ENEMY_SHOTS.splice(i, 1); }
+  }
+  // Gruselige Ereignisse auf der verfluchten Insel
+  const gd = Math.hypot(P.x - GHOST.x, P.z - GHOST.z);
+  if (gd < 120 && !curD) {
+    GHOST.t -= dt;
+    if (GHOST.t <= 0) {
+      GHOST.t = rr(5, 12);
+      const ev = rand();
+      if (ev < 0.35) floatText(P.x + rr(-6, 6), P.y + 2.5, P.z + rr(-6, 6), pick(['… kehr um …', '… niemand verlässt Nekronesos …', '… wir haben dich gesehen …', '… das Gold gehört uns …']), '#a0ffd0');
+      else if (ev < 0.55) { flash = Math.max(flash, 0.5); sfx('zap'); makeBolt(GHOST.x + rr(-30, 30), GHOST.z + rr(-30, 30)); }
+      else if (night && ev < 0.85 && enemies.filter(e => e.cursed && !e.dead).length < 5) { const a = rand() * 6.28; const x = GHOST.x + Math.cos(a) * 12, z = GHOST.z + Math.sin(a) * 10; if (heightAt(x, z) > 0.5) { const e = spawnEnemy(rand() < 0.5 ? 'skelett' : 'schatten', x, z); e.cursed = true; e.state = 'chase'; floatText(x, heightAt(x, z) + 2.5, z, 'Ein Untoter erhebt sich!', '#a0ffd0'); } }
+    }
+  }
+  if (player.sailing) { const hpEl = player.shipHp ?? shipHpMax(); player.shipHp = Math.min(shipHpMax(), hpEl + dt * 0.5); }
+}
+function damageOwnShip(d) {
+  player.shipHp = (player.shipHp ?? shipHpMax()) - d; floatText(player.pos.x, 4, player.pos.z, '-' + d + ' Schiff', '#ff9a7a'); sfx('hit');
+  $('damageFlash').style.opacity = 0.6; setTimeout(() => $('damageFlash').style.opacity = 0, 120);
+  if (player.shipHp <= 0) {
+    player.shipHp = shipHpMax() * 0.4; player.sailing = false; ship.root.visible = false; player.pos.y = -1.2; player.shipCd = clock.elapsedTime + 30;
+    banner('Dein Schiff ist gesunken!', 'Schwimm ans Ufer. In 30 Sekunden kannst du es wieder rufen (der Schiffsbauer repariert es auch sofort).');
+  }
+}
+
 // ---------- Mitfahren auf der Trireme (bis zu 10 Helden: Kapitän + 9) ----------
 const SHIP_SEATS = 9;
 function seatWorld(root, seat, out = new V3()) {
@@ -3049,6 +3206,7 @@ function gainGear(k) {
   if (player.gear.includes(k)) return;
   player.gear.push(k);
   if (k === 'hephklinge') player.dmg += 25;
+  if (k === 'fluchring') player.dmg += 10;
   if (k === 'poseidon') player.dmg += 15;
   banner(GEAR[k].name, GEAR[k].desc);
   toast('Göttlicher Schatz: ' + GEAR[k].name, 'gold');
@@ -3504,6 +3662,9 @@ function findSpotNear(L, rMin, rMax, rad) {
 const TAVERN_NAMES = ['Zum Trojanischen Pferd', 'Zur Sirene', 'Zum Koloss', 'Zur Eule der Athene', 'Zum Goldenen Widder', 'Zum Durstigen Zyklopen', 'Die Lachende Amphore', 'Zum Einäugigen Polyphem', 'Zur Weinrebe des Dionysos', 'Zum Fliegenden Pegasus', 'Die Rostige Lanze', 'Zum Schlafenden Kentauren', 'Die Salzige Möwe', 'Zum Bronzenen Stier'];
 const KEEPERS = ['Wirt Glaukos', 'Wirtin Thalia', 'Wirt Nikias', 'Wirtin Eudora', 'Wirt Lysandros', 'Wirtin Agathe', 'Wirt Dorkas', 'Wirtin Myrto', 'Wirt Bion', 'Wirtin Korinna', 'Wirt Phaidon', 'Wirtin Ismene', 'Wirt Kallias', 'Wirtin Nausikaa'];
 const RUMORS = [
+  'Piraten machen die Ägäis unsicher! Schieß ihre Schiffe mit deinem Schiffsgeschütz zusammen und entere sie.',
+  'Ganz im Südosten liegt Nekronesos, die verfluchte Insel. Nachts segelt dort das Schiff des Todes …',
+  'Zwischen Kreta und Rhodos haben die Piraten ihr Lager auf einer kleinen Insel.',
   'Vor den Toren Athens steht die Arena. Wer fünf Wellen übersteht, bekommt die Rüstung des Achilles!',
   'Ganz im Südwesten, am Rand der bekannten Welt, soll auf einer einsamen Insel ein Hippogreif leben. Verbeuge dich vor ihm, dann lässt er dich vielleicht reiten!',
   'In den Sümpfen von Lerna bei Argos haust die Hydra. Schlägt man ihr einen Kopf ab, wachsen zwei nach – außer man brennt die Wunde mit Feuer aus.',
@@ -3989,6 +4150,7 @@ function talkSmith() {
 function talkShipwright() {
   const opts = [];
   SHIPS.forEach((s, i) => { if (s && i !== player.shipTier) opts.push({ label: (i < player.shipTier ? 'Tauschen gegen: ' : 'Kaufen: ') + s.name + ' – Tempo ' + s.speed[1] + ' (' + s.cost + ' Drachmen)', fn: () => { if (spend(s.cost)) { player.shipTier = i; player.hasShip = true; setShipModel(); banner('Dein neues Schiff: ' + s.name, 'Drücke B am Ufer, um damit in See zu stechen.'); save(); } } }); });
+  if (player.hasShip && ((player.shipHp ?? shipHpMax()) < shipHpMax() || (player.shipCd || 0) > clock.elapsedTime)) opts.push({ label: 'Schiff reparieren (30 Drachmen) – Rumpf ' + Math.round(player.shipHp ?? shipHpMax()) + '/' + shipHpMax(), fn: () => { if (spend(30)) { player.shipHp = shipHpMax(); player.shipCd = 0; toast('Dein Schiff ist wieder wie neu!', 'gold'); } } });
   opts.push({ label: 'Auf Wiedersehen', fn: () => { } });
   talk([{ who: 'Schiffsbauer Argos', text: player.shipTier ? 'Dein Schiff: ' + SHIPS[player.shipTier].name + '. Willst du ein anderes?' : 'Ein eigenes Schiff gefällig? Damit segelst du, wohin du willst! (Taste B am Ufer)', opts }]);
 }
@@ -4460,6 +4622,7 @@ function updateArrows(dt) {
         if (off < 1.3) { const pts = Math.round((off < 0.35 ? 10 : off < 0.8 ? 6 : 3) * tg.mul); OLY.score += pts; floatText(tg.x, tg.y + 1.8, tg.z, '+' + pts, off < 0.35 ? '#ffd24a' : '#fff', off < 0.35); sfx('coin'); p.set(tg.x - 0.1, yy, zz); hit = true; }
       }
     }
+    if (a.shipShot && !hit && shipShotHit(p, a.dmg)) { scene.remove(a.g); arrows.splice(i, 1); continue; }
     if (!hit) for (const e of enemies) {
       if (e.dead) continue;
       if (Math.hypot(e.x - p.x, e.z - p.z) < (e.def.hitR || 0.3) + (a.blitz ? 1 : 0.45) && p.y > e.y - 0.2 && p.y < e.y + (e.def.top || 2.2)) { if (a.blitz) blitzExplode(p); else if (a.stone) { siegeExplode(p, a.dmg); scene.remove(a.g); arrows.splice(i, 1); hit = true; break; } else damageEnemy(e, a.dmg * rr(0.9, 1.1)); hit = true; scene.remove(a.g); arrows.splice(i, 1); break; }
@@ -5673,6 +5836,7 @@ function updateHUD() {
   if (player.gear.includes('sirene')) ab.push(player.form === 'siren' ? '[J] Zurückverwandeln' : '[J] Sirene');
   if (player.gear.includes('kentaur')) ab.push(player.form === 'centaur' ? '[K] Zurückverwandeln' : '[K] Kentaur');
   if (NET.account && NET.account.admin) ab.push('[P] Admin');
+  if (player.hasShip && player.sailing) ab.push('⛵ Rumpf ' + Math.round(player.shipHp ?? shipHpMax()) + '/' + shipHpMax() + ' · ⚔ Geschütz feuern');
   if (player.hasShip) ab.push(player.sailing ? '[B/E] Anlegen' + (NET.id && shipCrew(NET.id).length ? ' · Passagiere ' + (shipCrew(NET.id).length + 1) + '/10' : '') : '[B] Schiff');
   if (player.gear.includes('pegasus')) { ab.push(player.flying ? '[T] Landen' : '[T] Pegasus'); ab.push(player.medCd > 0 ? 'Medusa: ' + Math.ceil(player.medCd) + ' s' : '[G] Medusenhaupt'); }
   if (player.relics.length) ab.push('Relikte ' + player.relics.length + '/6');
@@ -5695,7 +5859,7 @@ function updateHUD() {
 
 function animateWorld(dt, t) {
   U_TIME.value = t; updateGrass();
-  if (started && !paused) { updateTraffic(dt); updateQuarrels(dt); updateWildlife(dt); updateArena(dt); if ((checkFoal.t = (checkFoal.t || 0) + dt) > 2) { checkFoal.t = 0; checkFoal(); } }
+  if (started && !paused) { updateTraffic(dt); updateQuarrels(dt); updateWildlife(dt); updateArena(dt); updateSeaShips(dt); updateBoarding(dt); if ((checkFoal.t = (checkFoal.t || 0) + dt) > 2) { checkFoal.t = 0; checkFoal(); } }
   for (const f of fires) { f.scale.y = (f.userData.base || (f.userData.base = f.scale.y)) * (1 + Math.sin(t * 13 + f.position.x) * 0.15 + Math.sin(t * 7.3) * 0.08); f.rotation.y += dt * 2; }
   for (const c of clouds) { c.position.x += dt * 4; if (c.position.x > player.pos.x + 1700) c.position.x -= 3400; }
   water.position.set(player.pos.x, Math.sin(t * 0.6) * 0.08, player.pos.z);
@@ -5804,7 +5968,7 @@ function init() {
   hippo = makeHippo(); hippo.root.visible = false; scene.add(hippo.root);
   ship = makeShip(); ship.root.visible = false; scene.add(ship.root);
   torch = new THREE.PointLight(0xffa050, 0, 32, 1.6); scene.add(torch);
-  buildNPCs(); buildIslandNPCs(); buildInteractables(); buildEnemies(); buildWildlife(); buildLerna(); spawnMythCreatures(); spawnDungeonEnemies();
+  buildNPCs(); buildIslandNPCs(); buildInteractables(); buildEnemies(); buildWildlife(); buildLerna(); buildPirates(); spawnMythCreatures(); spawnDungeonEnemies();
   buildPickups();
   buildMapCanvas();
   resizeOverlay();
@@ -5820,7 +5984,7 @@ function init() {
   $('btnNew').onclick = () => startGame(false);
   const qb = $('btnQual'); if (qb) { const lbl = () => qb.textContent = QUALITY === 'hoch' ? 'Hoch' : 'Mittel (schneller)'; lbl(); qb.onclick = () => { setQuality(QUALITY === 'hoch' ? 'mittel' : 'hoch'); lbl(); }; }
   $('btnLoad').onclick = () => startGame(true);
-  window.__hellas = { ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
+  window.__hellas = { SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
   loop();
 }
 setTimeout(init, 30);

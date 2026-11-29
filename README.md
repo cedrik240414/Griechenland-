@@ -122,6 +122,14 @@ Der Server läuft unter https://hellas-server.cedrikve.workers.dev, der Code lie
 - **Arena von Athen:** Fünf Wellen von Banditen bis zum Champion. Gold für jede Welle. Beim ersten Sieg gibt es die legendäre **Rüstung des Achilles** (−45 % Schaden, +130 Leben).
 - **Befehle ans Gefolge:** Taste O oder 📯: folgen, Stellung halten oder alle Feinde angreifen. Bis zu 30 Söldner marschieren in Reihen.
 
+## Piraten & Seeschlachten
+
+- **Piratenschiffe** kreuzen durch die Ägäis und greifen dich an, wenn du segelst. Sie schießen Brandkugeln auf dein Schiff. Der Rumpf wird angezeigt, und der Schiffsbauer repariert ihn für 30 Drachmen.
+- **Schiffsgeschütz:** Beim Segeln feuert ⚔ einen Brandbolzen in Blickrichtung.
+- **Entern:** Ist ein Schiff schwer beschädigt, fahr heran und drücke E. Du kämpfst an Deck gegen die Mannschaft samt Kapitän, nimmst die Beute und kehrst mit E auf dein Schiff zurück.
+- **Insel der Piraten** zwischen Kreta und Rhodos mit Lager, Piraten und Piratenkapitän.
+- **Nekronesos, die verfluchte Insel** im Südosten: Flüstern, Blitze und Untote, die sich nachts erheben. Nur nachts segelt das **Schiff des Todes** mit Geisterpiraten (großer Schatz beim Entern). Die verfluchte Truhe öffnet sich nur nachts.
+
 ## Steuerung
 
 | Taste | Aktion |
