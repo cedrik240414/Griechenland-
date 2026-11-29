@@ -1514,7 +1514,7 @@ function makeHumanoid(o = {}) {
   if (o.weapon === 'axe') { W(0, -0.3, 0); mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.4, 6), M.wood, 0, 0, 0.5, weapon).rotation.x = Math.PI / 2; for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(0.03, 0.4, 0.28), lam(0x9a9a9a), 0, s * 0.2, 1.05, weapon); }
   if (o.weapon === 'fireSword') { W(0, -0.3, 0.03); mesh(new THREE.BoxGeometry(0.09, 0.04, 1.1), lam(0xff8a30, 0xff4a00), 0, 0, 0.62, weapon); mesh(new THREE.BoxGeometry(0.3, 0.05, 0.07), M.gold, 0, 0, 0.07, weapon); }
   if (o.weapon === 'trident') { W(0, -0.3, 0); mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.5, 6), lam(0x2a8a8a), 0, 0, 0.55, weapon).rotation.x = Math.PI / 2; for (const sx of [-0.11, 0, 0.11]) mesh(new THREE.ConeGeometry(0.035, 0.38, 5), M.gold, sx, 0, 2.0, weapon).rotation.x = Math.PI / 2; mesh(new THREE.BoxGeometry(0.28, 0.04, 0.04), M.gold, 0, 0, 1.8, weapon); }
-  if (o.weapon === 'bow') { W(0, -0.3, 0, foreL); const R = 0.55, arcG = new THREE.TorusGeometry(R, 0.03, 6, 18, Math.PI); arcG.rotateZ(Math.PI); arcG.rotateY(Math.PI / 2); const arc = mesh(arcG, M.darkwood, 0, R * 0.55, 0, weapon); arc.scale.set(1, 0.55, 1); mesh(new THREE.BoxGeometry(0.01, 0.01, R * 2), lam(0xf2ecdc), 0, R * 0.55, 0, weapon); mesh(new THREE.BoxGeometry(0.08, 0.12, 0.08), lam(0x3a2a1a), 0, 0, 0, weapon); }
+  if (o.weapon === 'bow') { W(0, -0.3, 0, foreL); const R = 0.55, arcG = new THREE.TorusGeometry(R, 0.03, 6, 18, Math.PI); arcG.rotateZ(Math.PI); arcG.rotateY(Math.PI / 2); const arc = mesh(arcG, o.bowCol ? lam(o.bowCol, o.bowCol === 0xdfe8ff ? 0x304060 : 0) : M.darkwood, 0, R * 0.55, 0, weapon); arc.scale.set(1, 0.55, 1); mesh(new THREE.BoxGeometry(0.01, 0.01, R * 2), lam(0xf2ecdc), 0, R * 0.55, 0, weapon); mesh(new THREE.BoxGeometry(0.08, 0.12, 0.08), lam(0x3a2a1a), 0, 0, 0, weapon); }
   if (o.weapon === 'keraunos') { W(0, -0.3, 0.03); const bm = lam(0xfff6a0, 0xffd020); [[0, 0.2, 0.5], [0.1, 0.55, -0.6], [0, 0.95, 0.5]].forEach(([x, z, r]) => { const m = mesh(new THREE.BoxGeometry(0.08, 0.08, 0.45), bm, x, 0, z, weapon); m.rotation.y = r; }); }
   if (o.weapon === 'longsword') { W(0, -0.3, 0.03); mesh(new THREE.BoxGeometry(0.065, 0.025, 1.15), steel, 0, 0, 0.66, weapon); mesh(new THREE.BoxGeometry(0.3, 0.045, 0.05), M.bronze, 0, 0, 0.07, weapon); mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 6), M.darkwood, 0, 0, -0.06, weapon).rotation.x = Math.PI / 2; }
   if (o.weapon === 'hammer') { W(0, -0.3, 0); mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.3, 6), M.wood, 0, 0, 0.45, weapon).rotation.x = Math.PI / 2; mesh(new THREE.BoxGeometry(0.22, 0.22, 0.4), lam(0x6a6a6a), 0, 0, 1.05, weapon).rotation.y = Math.PI / 2; }
@@ -1744,7 +1744,7 @@ function questTarget() {
 // ---------- Speichern ----------
 function saveData() {
     const sp = curD ? { x: curD.out[0], z: curD.out[1] } : player.pos;
-  return ({ v: 3, S, p: { x: sp.x, z: sp.z, hp: player.hp, maxHp: player.maxHp, money: player.money, potions: player.potions, dmg: player.dmg, blessed: player.blessed, hasArmor: player.hasArmor, hasBlade: player.hasBlade, relics: player.relics, shieldTier: player.shieldTier, gear: player.gear, hasShip: player.hasShip, chiron: player.chiron, wTier: player.wTier, aTier: player.aTier, horse: player.horse, horses: player.horses, prevRide: player.prevRide, weapons: player.weapons, javelins: player.javelins, shipTier: player.shipTier, wanted: player.wanted, allies: allies.map(a => ({ type: a.type, hp: Math.round(a.hp) })), up: player.up, skins: player.skins, skin: player.skin } });
+  return ({ v: 3, S, p: { x: sp.x, z: sp.z, hp: player.hp, maxHp: player.maxHp, money: player.money, potions: player.potions, dmg: player.dmg, blessed: player.blessed, hasArmor: player.hasArmor, hasBlade: player.hasBlade, relics: player.relics, shieldTier: player.shieldTier, gear: player.gear, hasShip: player.hasShip, chiron: player.chiron, wTier: player.wTier, aTier: player.aTier, horse: player.horse, horses: player.horses, prevRide: player.prevRide, weapons: player.weapons, javelins: player.javelins, shieldEq: player.shieldEq, bowEq: player.bowEq, bows: player.bows, shipTier: player.shipTier, wanted: player.wanted, allies: allies.map(a => ({ type: a.type, hp: Math.round(a.hp) })), up: player.up, skins: player.skins, skin: player.skin } });
 }
 function save() {
   try { localStorage.setItem(saveKey(), JSON.stringify(saveData())); } catch (e) { /* ignorieren */ }
@@ -2177,13 +2177,13 @@ function hurtPlayer(dmg, from) {
     const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
     const dx = from.x - player.pos.x, dz = from.z - player.pos.z, d = Math.hypot(dx, dz) || 1;
     if ((dx * fx + dz * fz) / d > -0.1) {
-      if (clock.elapsedTime - (player.blockStart || 0) < 0.35 || player.gear.includes('aigis')) {
+      if (clock.elapsedTime - (player.blockStart || 0) < 0.35 || curShield() === 'aigis') {
         sfx('block'); floatText(player.pos.x, player.pos.y + 2.6, player.pos.z, 'Parade!', '#ffd24a', true);
         if (from.def && !from.def.boss) { from.stunT = 1.5; floatText(from.x, from.y + 2.6, from.z, 'Betäubt', '#9ad0ff'); }
         return;
       }
       if (player.stamina < 5) { dmg *= 0.6; floatText(player.pos.x, player.pos.y + 2.4, player.pos.z, 'Schild durchbrochen!', '#ff9a7a'); }
-      else { dmg *= Math.max(0.02, (player.relics.includes('athene') ? 0.05 : player.shieldTier >= 2 ? 0.2 : 0.35) - 0.03 * upLvl('shield')); sfx('block'); floatText(player.pos.x, player.pos.y + 2.4, player.pos.z, 'Geblockt', '#e8c46a'); player.stamina = Math.max(0, player.stamina - 10 * (1 - 0.12 * upLvl('shield'))); }
+      else { dmg *= Math.max(0.02, (player.relics.includes('athene') ? 0.05 : (SHIELDS[curShield()].mult || 0.35)) - 0.03 * upLvl('shield')); sfx('block'); floatText(player.pos.x, player.pos.y + 2.4, player.pos.z, 'Geblockt', '#e8c46a'); player.stamina = Math.max(0, player.stamina - 10 * (1 - 0.12 * upLvl('shield'))); }
     }
   }
   if (player.hasArmor) dmg *= 0.85;
@@ -2404,7 +2404,7 @@ function refreshHeroLook() {
   hero.root.position.copy(p); hero.root.rotation.y = r; scene.add(hero.root);
   netSendLook();
 }
-function heroLook() { ownWeapons(); const gr = player.gear || []; const sk = (SKINS.find(k => k.id === player.skin) || SKINS[0]).look; return Object.assign({ tunic: 0x24456e, armor: (player.aTier ? ARMORS[player.aTier].col : null) || (player.hasArmor ? 0xb98d3a : null), helmet: true, helmetCol: gr.includes('hadeshelm') ? 0x2a2a34 : (player.aTier >= 2 || player.hasArmor) ? 0xc9a24a : 0x8f6f45, crest: gr.includes('hadeshelm') ? 0x3a80ff : 0xa01818, bracers: 0x5a3a1e, beard: true, beardCol: 0x3a2414, skin: 0xc8946a, shield: player.shieldTier > 0 || gr.includes('aigis'), shieldCol: player.shieldTier >= 2 ? 0xb98d3a : 0x8a6a3a, shieldEmblem: 0x1c3a7a, weapon: gr.includes('hephklinge') ? 'fireSword' : gr.includes('poseidon') ? 'trident' : (WEAPONS[player.wTier || 0].model || 'sword'), cape: CAPE_COLORS[nameHash(heroName()) % CAPE_COLORS.length], pants: 0x2e2a26, belt: 0x6a4424, greaves: player.hasArmor || player.aTier >= 2, hair: 0x2a1a0e }, sk, player.bowMode ? { weapon: 'bow' } : player.blitzMode ? { weapon: 'keraunos' } : player.javMode ? { weapon: 'javelin' } : {}, { helmet: true }); }
+function heroLook() { ownWeapons(); const gr = player.gear || []; const sk = (SKINS.find(k => k.id === player.skin) || SKINS[0]).look; return Object.assign({ tunic: 0x24456e, armor: (player.aTier ? ARMORS[player.aTier].col : null) || (player.hasArmor ? 0xb98d3a : null), helmet: true, helmetCol: gr.includes('hadeshelm') ? 0x2a2a34 : (player.aTier >= 2 || player.hasArmor) ? 0xc9a24a : 0x8f6f45, crest: gr.includes('hadeshelm') ? 0x3a80ff : 0xa01818, bracers: 0x5a3a1e, beard: true, beardCol: 0x3a2414, skin: 0xc8946a, shield: curShield() !== 0, shieldCol: (SHIELDS[curShield()].col || 0x8a6a3a), shieldEmblem: (SHIELDS[curShield()].emb || 0x1c3a7a), bowCol: BOWS[curBow()].col, weapon: gr.includes('hephklinge') ? 'fireSword' : gr.includes('poseidon') ? 'trident' : (WEAPONS[player.wTier || 0].model || 'sword'), cape: CAPE_COLORS[nameHash(heroName()) % CAPE_COLORS.length], pants: 0x2e2a26, belt: 0x6a4424, greaves: player.hasArmor || player.aTier >= 2, hair: 0x2a1a0e }, sk, player.bowMode ? { weapon: 'bow' } : player.blitzMode ? { weapon: 'keraunos' } : player.javMode ? { weapon: 'javelin' } : {}, { helmet: true }); }
 
 // ---------- Sammelobjekte ----------
 const ampGeo = (() => { const pts = []; const prof = [[0, 0], [0.18, 0.02], [0.3, 0.25], [0.36, 0.55], [0.3, 0.85], [0.14, 1.0], [0.1, 1.15], [0.16, 1.22], [0.0, 1.22]]; for (const [r, y] of prof) pts.push(new THREE.Vector2(r, y)); return new THREE.LatheGeometry(pts, 12); })();
@@ -4353,9 +4353,10 @@ function talkSmith() {
   const opts = [];
   ownWeapons();
   WEAPONS.forEach((w, i) => { if (player.weapons.includes(i) || w.legend) return; opts.push({ label: 'Waffe: ' + w.name + ' – ' + (player.dmg + w.dmg) + ' Schaden' + (w.reach ? ', Reichweite ' + w.reach : '') + ' – ' + w.cost + ' Drachmen', fn: () => { if (spend(w.cost)) { player.weapons.push(i); player.wTier = i; player.bowMode = player.blitzMode = player.javMode = false; refreshHeroLook(); toast('Neue Waffe: ' + w.name + ' (im Heldenmenü wechselbar)', 'gold'); save(); } talkSmith(); } }); });
+  if (!(player.bows || []).includes('komposit')) opts.push({ label: 'Bogen: Kompositbogen (+40 % Bogenschaden) – 220 Drachmen', fn: () => { if (spend(220)) { player.bows = (player.bows || []).concat(['komposit']); player.bowEq = 'komposit'; refreshHeroLook(); toast('Kompositbogen! Im Ausrüstungsmenü auswählbar.', 'gold'); save(); } talkSmith(); } });
   opts.push({ label: 'Wurfspeere: 10 Stück – 60 Drachmen (du hast ' + (player.javelins || 0) + ')', fn: () => { if (spend(60)) { player.javelins = (player.javelins || 0) + 10; toast('10 Wurfspeere! X wechselt zu den Wurfspeeren.', 'gold'); save(); } talkSmith(); } });
-  if ((player.shieldTier || 0) < 1) opts.push({ label: 'Schild: Holzschild (Blocken möglich) – 40 Drachmen', fn: () => { if (spend(40)) { player.shieldTier = 1; toast('Holzschild! Rechte Maustaste / 🛡 zum Blocken', 'gold'); refreshHeroLook(); save(); } talkSmith(); } });
-  if ((player.shieldTier || 0) < 2) opts.push({ label: 'Schild: Bronzeschild (blockt deutlich mehr) – 150 Drachmen', fn: () => { if (spend(150)) { player.shieldTier = 2; toast('Bronzeschild angelegt!', 'gold'); refreshHeroLook(); save(); } talkSmith(); } });
+  if ((player.shieldTier || 0) < 1) opts.push({ label: 'Schild: Holzschild (Blocken möglich) – 40 Drachmen', fn: () => { if (spend(40)) { player.shieldTier = 1; player.shieldEq = 1; toast('Holzschild! Rechte Maustaste / 🛡 zum Blocken', 'gold'); refreshHeroLook(); save(); } talkSmith(); } });
+  if ((player.shieldTier || 0) < 2) opts.push({ label: 'Schild: Bronzeschild (blockt deutlich mehr) – 150 Drachmen', fn: () => { if (spend(150)) { player.shieldTier = 2; player.shieldEq = 2; toast('Bronzeschild angelegt!', 'gold'); refreshHeroLook(); save(); } talkSmith(); } });
   ARMORS.forEach((a, i) => { if (i > (player.aTier || 0) && !a.legend) opts.push({ label: 'Rüstung: ' + a.name + ' (−' + Math.round(a.red * 100) + ' % Schaden, +' + a.hp + ' Leben) – ' + a.cost + ' Drachmen', fn: () => { if (spend(a.cost)) { player.maxHp += a.hp - ARMORS[player.aTier || 0].hp; player.aTier = i; player.hp = player.maxHp; toast('Neue Rüstung: ' + a.name, 'gold'); refreshHeroLook(); save(); } talkSmith(); } }); });
   opts.push({ label: 'Auf Wiedersehen', fn: () => { } });
   talk([{ who: 'Schmied Hephaistion', text: 'Klirr, klirr! Deine Waffe: ' + WEAPONS[player.wTier || 0].name + ', deine Rüstung: ' + ARMORS[player.aTier || 0].name + ', dein Schild: ' + ['keiner', 'Holzschild', 'Bronzeschild'][player.shieldTier || 0] + '.' + (opts.length === 1 ? ' Du trägst schon das Beste, was ich schmieden kann!' : ' Was soll ich dir schmieden?'), opts }]);
@@ -4670,6 +4671,7 @@ addEventListener('keydown', (e) => {
   if (k === 'KeyG') medusaHead();
   if (k === 'KeyH') townTravelMenu();
   if (k === 'KeyO') armyCommand();
+  if (k === 'KeyL') openEquip();
   if (k === 'KeyC' && !player.flying && !player.bird && !player.adminFly) dodge();
   if (k === 'KeyM') { mapOpen = !mapOpen; $('bigmap').classList.toggle('hidden', !mapOpen); if (mapOpen) { showLeaderboard(); $('mapTown').style.display = myTownSites().length ? '' : 'none'; } }
   if (k === 'Space') { e.preventDefault(); sirenTap(); }
@@ -4719,9 +4721,34 @@ const SKINS = [
 ];
 function skinUnlocked(sk) { if (sk.id === 'assassine') return (S.contractN || 0) >= CONTRACTS.length; if (sk.id === 'olympia') return OLY_EVENTS.every(e => (S.olympia[e.id] || 0) === 3); if (sk.id === 'hades') return player.gear.includes('hadeshelm'); return true; }
 const upLvl = (k) => (player.up && player.up[k]) || 0;
-const bowDamage = () => (12 + upLvl('bow') * 5 + WEAPONS[player.wTier || 0].dmg * 0.5) * (player.gear.includes('hydragift') ? 1.6 : 1) * (player.gear.includes('mondbogen') ? 1.8 : 1);
+const bowDamage = (k) => (12 + upLvl('bow') * 5 + Math.max(0, WEAPONS[player.wTier || 0].dmg) * 0.5) * (player.gear.includes('hydragift') ? 1.6 : 1) * BOWS[k || curBow()].mult;
 
-let heroOpen = false, heroTab = 'gear';
+let heroOpen = false, heroTab = 'equip';
+
+// ---------- Ausrüstung: Waffe, Bogen, Schild ----------
+const SHIELDS = { 0: { name: 'Kein Schild', icon: '✋', desc: 'Kein Blocken möglich' }, 1: { name: 'Holzschild', col: 0x8a6a3a, emb: 0x1c3a7a, mult: 0.35, icon: '🛡', desc: 'Blockt 65 % Schaden' }, 2: { name: 'Bronzeschild', col: 0xb98d3a, emb: 0x1c3a7a, mult: 0.2, icon: '🛡', desc: 'Blockt 80 % Schaden' }, aigis: { name: 'Aigis der Athene', col: 0xe8c46a, emb: 0x5a7a2a, mult: 0.12, icon: '🌟', desc: 'Jeder Block ist eine Parade, blockt 88 %' } };
+const BOWS = { jagd: { name: 'Jagdbogen', mult: 1, col: 0x4a321e, desc: 'Der einfache Bogen' }, komposit: { name: 'Kompositbogen', mult: 1.4, col: 0x6a3a1a, cost: 220, desc: '+40 % Bogenschaden' }, mond: { name: 'Silberbogen der Selene', mult: 1.8, col: 0xdfe8ff, desc: '+80 % Bogenschaden (aus dem Mondtempel)' } };
+function ownedShields() { const o = [0]; if ((player.shieldTier || 0) >= 1) o.push(1); if ((player.shieldTier || 0) >= 2) o.push(2); if (player.gear.includes('aigis')) o.push('aigis'); return o; }
+function curShield() { const o = ownedShields(); if (player.shieldEq !== undefined && player.shieldEq !== null && o.includes(player.shieldEq)) return player.shieldEq; return o[o.length - 1]; }
+function ownedBows() { const o = ['jagd']; if ((player.bows || []).includes('komposit')) o.push('komposit'); if (player.gear.includes('mondbogen')) o.push('mond'); return o; }
+function curBow() { const o = ownedBows(); return o.includes(player.bowEq) ? player.bowEq : o[o.length - 1]; }
+function openEquip() { heroTab = 'equip'; if (!heroOpen) toggleHero(); else renderHero(); }
+function renderEquip(body) {
+  const sec = (title) => { const h = document.createElement('div'); h.className = 'eqhead'; h.textContent = title; body.appendChild(h); const g = document.createElement('div'); g.className = 'eqgrid'; body.appendChild(g); return g; };
+  const card = (g, icon, name, sub, on, fn) => { const b = document.createElement('button'); b.className = 'eqcard' + (on ? ' on' : ''); b.innerHTML = '<span class="ic"></span><span class="nm"></span><span class="sb"></span>'; b.children[0].textContent = icon; b.children[1].textContent = name + (on ? ' ✔' : ''); b.children[2].textContent = sub; b.onclick = fn; g.appendChild(b); };
+  const melee = !player.bowMode && !player.blitzMode && !player.javMode;
+  const icons = { dagger: '🗡', spear: '🔱', axe: '🪓', hammer: '🔨', longsword: '⚔' };
+  const gw = sec('⚔ WAFFE');
+  for (const i of ownWeapons().slice().sort((a, b) => a - b)) { const w = WEAPONS[i]; card(gw, icons[w.model] || '⚔', w.name.split(' (')[0], (player.dmg + w.dmg + upLvl('dmg') * 3) + ' Schaden · Reichweite ' + (w.reach || 3) + (w.knock ? ' · wirft um' : ''), melee && i === player.wTier, () => { player.wTier = i; setWeapon('sword'); save(); renderHero(); }); }
+  if (player.gear.includes('keraunos')) card(gw, '⚡', 'Keraunos', 'Blitzschlag des Zeus', player.blitzMode, () => { setWeapon('blitz'); renderHero(); });
+  if (player.javelins > 0) card(gw, '🎯', 'Wurfspeere ×' + player.javelins, 'werfen', player.javMode, () => { setWeapon('jav'); renderHero(); });
+  const gb = sec('🏹 BOGEN');
+  for (const k of ownedBows()) { const B = BOWS[k]; card(gb, '🏹', B.name, B.desc + ' · ' + Math.round(bowDamage(k)) + ' pro Pfeil', curBow() === k && player.bowMode, () => { player.bowEq = k; setWeapon('bow'); save(); renderHero(); }); }
+  if (!ownedBows().includes('komposit')) { const h = document.createElement('div'); h.className = 'ahint'; h.textContent = 'Den Kompositbogen verkauft der Schmied (220 Drachmen). Den Silberbogen findest du im Mondtempel.'; body.appendChild(h); }
+  const gs = sec('🛡 SCHILD');
+  for (const k of ownedShields()) { const SD = SHIELDS[k]; card(gs, SD.icon, SD.name, SD.desc, curShield() === k, () => { player.shieldEq = k; refreshHeroLook(); save(); renderHero(); toast(k === 0 ? 'Schild abgelegt' : SD.name + ' angelegt', 'gold'); }); }
+  if (ownedShields().length === 1) { const h = document.createElement('div'); h.className = 'ahint'; h.textContent = 'Schilde verkauft der Schmied (Holz 40, Bronze 150 Drachmen).'; body.appendChild(h); }
+}
 function toggleHero() {
   heroOpen = !heroOpen;
   $('heroPanel').classList.toggle('hidden', !heroOpen);
@@ -4730,10 +4757,11 @@ function toggleHero() {
 function renderHero() {
   const body = $('heroBody'); body.textContent = '';
   const tabs = document.createElement('div'); tabs.className = 'htabs';
-  for (const [id, lab] of [['gear', 'Inventar & Waffen'], ['up', 'Upgrades'], ['skin', 'Skins'], ['oly', 'Olympia']]) tabs.appendChild(adminBtn(lab, () => { heroTab = id; renderHero(); }, heroTab === id ? 'on' : ''));
+  for (const [id, lab] of [['equip', '⚔ Ausrüstung'], ['gear', 'Inventar'], ['up', 'Upgrades'], ['skin', 'Skins'], ['oly', 'Olympia']]) tabs.appendChild(adminBtn(lab, () => { heroTab = id; renderHero(); }, heroTab === id ? 'on' : ''));
   body.appendChild(tabs);
   const info = document.createElement('div'); info.className = 'ahint'; info.textContent = '⚱ ' + player.money + ' Drachmen'; body.appendChild(info);
   const row = (label, btn) => { const r = document.createElement('div'); r.className = 'arow'; const s = document.createElement('span'); s.textContent = label; r.appendChild(s); if (btn) r.appendChild(btn); body.appendChild(r); };
+  if (heroTab === 'equip') { renderEquip(body); return; }
   if (heroTab === 'up') {
     for (const [k, u] of Object.entries(UPGRADES)) {
       const l = upLvl(k), cost = u.base * (l + 1);
@@ -5652,9 +5680,9 @@ function setupTouch() {
   mk('use', 'E', 'mid gold', () => pressKey('KeyE', true), () => pressKey('KeyE', false));
   mk('dn', '⤓', 'mid', () => pressKey('KeyC', true), () => pressKey('KeyC', false));
   mk('roll', '💨', 'mid', () => dodge());
-  const side = [['O', '📯', 'KeyO'], ['N', '🪨', 'KeyN'], ['I', '🎒', 'KeyI'], ['V', '⚡↗', 'KeyV'], ['U', '🦅', 'KeyU'], ['J', '🧜', 'KeyJ'], ['K', '♐', 'KeyK'], ['R', '🐎', 'KeyR'], ['F', '✚', 'KeyF'], ['Q', '⚡', 'KeyQ'], ['T', '🪽', 'KeyT'], ['B', '⛵', 'KeyB'], ['G', '🐍', 'KeyG'], ['M', '🗺', 'KeyM'], ['C', '💬', null], ['P', '⚙', 'KeyP']];
+  const side = [['L', '⚔', 'KeyL'], ['O', '📯', 'KeyO'], ['N', '🪨', 'KeyN'], ['I', '🎒', 'KeyI'], ['V', '⚡↗', 'KeyV'], ['U', '🦅', 'KeyU'], ['J', '🧜', 'KeyJ'], ['K', '♐', 'KeyK'], ['R', '🐎', 'KeyR'], ['F', '✚', 'KeyF'], ['Q', '⚡', 'KeyQ'], ['T', '🪽', 'KeyT'], ['B', '⛵', 'KeyB'], ['G', '🐍', 'KeyG'], ['M', '🗺', 'KeyM'], ['C', '💬', null], ['P', '⚙', 'KeyP']];
   const col = document.createElement('div'); col.id = 'tCol'; ui.appendChild(col);
-  const COL = ['R', 'N', 'M', 'wpn', 'V', 'U', 'J', 'K'];
+  const COL = ['L', 'R', 'N', 'M', 'wpn', 'V', 'U', 'J', 'K'];
   const sideMap = Object.fromEntries(side.map(x => [x[0], x]));
   for (const id of COL) {
     if (id === 'wpn') { mk('wpn', '🏹', 'small', () => pressKey('KeyX', true), () => pressKey('KeyX', false), col); continue; }
@@ -5723,8 +5751,8 @@ function updatePlayer(dt) {
     if (TOUCH.jx || TOUCH.jy) { _mv.addScaledVector(_right, TOUCH.jx); _mv.addScaledVector(_fwd, -TOUCH.jy); }
   }
   const wasBlocking = player.blocking;
-  if (canMove && mouse.right && !(player.shieldTier > 0 || player.gear.includes('aigis')) && !player._noShieldT) { player._noShieldT = 1; toast('Du hast noch keinen Schild – der Schmied verkauft einen.'); setTimeout(() => player._noShieldT = 0, 4000); }
-  player.blocking = canMove && mouse.right && !player.mounted && !player.swimming && (player.shieldTier > 0 || player.gear.includes('aigis'));
+  if (canMove && mouse.right && curShield() === 0 && !player._noShieldT) { player._noShieldT = 1; toast(ownedShields().length > 1 ? 'Kein Schild angelegt – im Ausrüstungsmenü (🛡) auswählen.' : 'Du hast noch keinen Schild – der Schmied verkauft einen.'); setTimeout(() => player._noShieldT = 0, 4000); }
+  player.blocking = canMove && mouse.right && !player.mounted && !player.swimming && curShield() !== 0;
   if (player.blocking && !wasBlocking) player.blockStart = clock.elapsedTime;
   const moving = _mv.lengthSq() > 0;
   if (moving) _mv.normalize();
@@ -6381,7 +6409,7 @@ function init() {
   $('btnNew').onclick = () => startGame(false);
   const qb = $('btnQual'); if (qb) { const lbl = () => qb.textContent = QUALITY === 'hoch' ? 'Hoch' : 'Mittel (schneller)'; lbl(); qb.onclick = () => { setQuality(QUALITY === 'hoch' ? 'mittel' : 'hoch'); lbl(); }; }
   $('btnLoad').onclick = () => startGame(true);
-  window.__hellas = { AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
+  window.__hellas = { openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
   loop();
 }
 setTimeout(init, 30);

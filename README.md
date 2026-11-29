@@ -117,6 +117,8 @@ Der Server läuft unter https://hellas-server.cedrikve.workers.dev, der Code lie
 
 ## Kampf, Arena & Gefolge
 
+- **Ausrüstungsmenü** (⚔-Knopf oben rechts, Taste L oder Heldenmenü → Ausrüstung): Waffe, Bogen und Schild per Antippen wählen. Bögen: Jagdbogen, Kompositbogen (beim Schmied) und Silberbogen der Selene. Schilde: Holzschild, Bronzeschild und Aigis; du kannst den Schild auch ablegen.
+
 - **Neue Waffen beim Schmied:** Speer (große Reichweite), Langschwert, Doppelaxt, Kriegshammer (wirft Gegner um) und Wurfspeere zum Werfen (10 Stück für 60 Drachmen). Gekaufte Waffen wechselst du im Heldenmenü.
 - **Ausweichrolle:** Taste C oder der 💨-Knopf. Kurz unverwundbar, kostet Ausdauer.
 - **Arena von Athen:** Fünf Wellen von Banditen bis zum Champion. Gold für jede Welle. Beim ersten Sieg gibt es die legendäre **Rüstung des Achilles** (−45 % Schaden, +130 Leben).
