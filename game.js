@@ -2221,6 +2221,7 @@ function damageEnemy(e, dmg, crit = false) {
   if (e.hp <= 0) killEnemy(e);
 }
 function killEnemy(e) {
+  if (e.isBountyBoss && S.bounty && S.bounty.contract) { S.contractN = (S.contractN || 0) + 1; setTimeout(() => toast('Auftrag erfüllt! Kehre zur Schattengilde zurück.', 'gold'), 1500); }
   if (e.type === 'hydra') { S.hydraDead = true; setTimeout(() => gainGear('hydragift'), 600); }
   setTimeout(checkLegends, 100);
   e.dead = true; e.deadT = 0; e.respawn = 100;
@@ -2574,7 +2575,7 @@ function drawBigMap() {
     const lab = !T ? 'Siedlungsplatz (frei)' : T.name + (isMine(T) ? ' (deine Stadt)' : isMember(T) ? ' (Bürger)' : ' – ' + T.ownerName);
     ctx.font = '700 14px Alegreya Sans, sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText(lab, x, y + 30); ctx.fillStyle = col; ctx.fillText(lab, x, y + 30);
   }
-  DUNGEONS.forEach(d => { if (!d.reward && !S.foundD.includes(d.idx)) return; const [x, y] = MP(d.at[0], d.at[1]); ctx.fillStyle = S.bossDead.includes(d.key) || (d.chest && d.chest.opened) ? '#6a5a70' : '#b05aff'; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.font = '600 13px Alegreya Sans, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(d.name, x, y - 10); ctx.fillStyle = '#e8d0ff'; ctx.fillText(d.name, x, y - 10); });
+  DUNGEONS.forEach(d => { if ((!d.reward || d.hidden) && !S.foundD.includes(d.idx)) return; const [x, y] = MP(d.at[0], d.at[1]); ctx.fillStyle = S.bossDead.includes(d.key) || (d.chest && d.chest.opened) ? '#6a5a70' : '#b05aff'; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.font = '600 13px Alegreya Sans, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(d.name, x, y - 10); ctx.fillStyle = '#e8d0ff'; ctx.fillText(d.name, x, y - 10); });
   S.found.forEach(i => { const r = RUINS[i]; if (!r) return; const [x, y] = MP(r.x, r.z); ctx.fillStyle = r.chest.opened ? '#8a8070' : '#ffd24a'; ctx.fillRect(x - 5, y - 5, 10, 10); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.strokeRect(x - 5, y - 5, 10, 10); ctx.font = '600 13px Alegreya Sans, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(r.name, x, y + 20); ctx.fillStyle = '#fff3d0'; ctx.fillText(r.name, x, y + 20); });
   ctx.textAlign = 'center'; ctx.font = '700 18px Cinzel, serif'; ctx.fillText('N', W / 2, 24);
 }
@@ -2677,6 +2678,8 @@ const DOCK_TITLES = { piraeus: 'Piräus', kreta: 'Kreta', thera: 'Thera', seriph
 const DOCK_PRICE = { piraeus: 10, kreta: 10, thera: 15, seriphos: 15, sirenen: 12, ithaka: 20, troja: 25, rhodos: 25, ephesos: 22 };
 const GEAR = {
   fluchring: { name: 'Ring von Nekronesos', desc: 'Ein verfluchter Ring aus dem Gold der Toten: +10 Schaden.' },
+  mondbogen: { name: 'Silberbogen der Selene', desc: 'Pfeile aus Mondlicht: +80 % Bogenschaden.' },
+  herakleskeule: { name: 'Keule des Herakles', desc: 'Die legendäre Keule: +30 Schaden.' },
   hippogreif: { name: 'Hippogreif', desc: 'Halb Adler, halb Pferd: T zum Fliegen – deutlich schneller als Pegasus!' },
   hydragift: { name: 'Pfeile mit Hydragift', desc: 'Deine Pfeile machen 60 % mehr Schaden.' },
   hephklinge: { name: 'Klinge des Hephaistos', desc: 'Eine glühende Götterklinge: +25 Schaden' },
@@ -2787,6 +2790,7 @@ function spawnDungeonEnemies() {
     def.R.forEach((r, i) => {
       if (i === 0) return;
       if (r.boss) { const e = spawnEnemy(def.boss, r.x, r.z, def.bossOver); e.dungeon = def.idx; e.key = def.key; return; }
+      if (def.peaceful || !def.enemies.length) return;
       const n = 2 + Math.floor(rand() * 2) + (i === def.R.length - 1 ? 1 : 0);
       for (let k = 0; k < n; k++) { const e = spawnEnemy(pick(def.enemies), r.x + rr(-r.W / 3, r.W / 3), r.z + rr(-r.L / 3, r.L / 3)); e.dungeon = def.idx; }
     });
@@ -3207,6 +3211,7 @@ function gainGear(k) {
   player.gear.push(k);
   if (k === 'hephklinge') player.dmg += 25;
   if (k === 'fluchring') player.dmg += 10;
+  if (k === 'herakleskeule') player.dmg += 30;
   if (k === 'poseidon') player.dmg += 15;
   banner(GEAR[k].name, GEAR[k].desc);
   toast('Göttlicher Schatz: ' + GEAR[k].name, 'gold');
@@ -4501,11 +4506,12 @@ const SKINS = [
   { id: 'schatten', name: 'Schattenkrieger', cost: 300, look: { tunic: 0x1a1a22, armor: 0x2a2a34, helmetCol: 0x1a1a22, cape: 0x0a0a10, crest: 0x6a1a8a, shieldCol: 0x2a2a34, shieldEmblem: 0x6a1a8a, pants: 0x101014 } },
   { id: 'gold', name: 'Goldener Held', cost: 450, look: { tunic: 0xf2ecdc, armor: 0xe8c46a, helmetCol: 0xe8c46a, cape: 0xe8c46a, crest: 0xffffff, shieldCol: 0xe8c46a, shieldEmblem: 0xffffff } },
   { id: 'olympia', name: 'Olympiasieger', unlock: 'Gewinne in Olympia alle 5 Goldmedaillen', look: { tunic: 0xffffff, cape: 0xe8c46a, crest: 0x5a7a2a, armor: 0xf2ecdc, shieldEmblem: 0x5a7a2a } },
+  { id: 'assassine', name: 'Meister der Schatten', unlock: 'Erfülle alle 6 Aufträge der Schattengilde', look: { tunic: 0x1a1a1e, armor: 0x2a2228, helmetCol: 0x1a1a1e, cape: 0x3a0a0a, crest: 0x6a0a0a, shieldCol: 0x2a2228, shieldEmblem: 0x8a1010, pants: 0x101014 } },
   { id: 'hades', name: 'Herr der Unterwelt', unlock: 'Besiege Kerberos in der Unterwelt', look: { tunic: 0x1a1a1a, armor: 0x2a2a34, helmetCol: 0x2a2a34, cape: 0x1a3a2a, crest: 0x40ff90, shieldEmblem: 0x40ff90 } },
 ];
-function skinUnlocked(sk) { if (sk.id === 'olympia') return OLY_EVENTS.every(e => (S.olympia[e.id] || 0) === 3); if (sk.id === 'hades') return player.gear.includes('hadeshelm'); return true; }
+function skinUnlocked(sk) { if (sk.id === 'assassine') return (S.contractN || 0) >= CONTRACTS.length; if (sk.id === 'olympia') return OLY_EVENTS.every(e => (S.olympia[e.id] || 0) === 3); if (sk.id === 'hades') return player.gear.includes('hadeshelm'); return true; }
 const upLvl = (k) => (player.up && player.up[k]) || 0;
-const bowDamage = () => (12 + upLvl('bow') * 5 + WEAPONS[player.wTier || 0].dmg * 0.5) * (player.gear.includes('hydragift') ? 1.6 : 1);
+const bowDamage = () => (12 + upLvl('bow') * 5 + WEAPONS[player.wTier || 0].dmg * 0.5) * (player.gear.includes('hydragift') ? 1.6 : 1) * (player.gear.includes('mondbogen') ? 1.8 : 1);
 
 let heroOpen = false, heroTab = 'gear';
 function toggleHero() {
@@ -4768,6 +4774,82 @@ function throwJavelin() {
 // ============================================================
 GEAR.keraunos = { name: 'Keraunos – Blitz des Zeus', desc: 'X: Blitzwaffe wählen (Schlag mit Kettenblitz) · V: Blitz werfen' };
 GEAR.blitzvogel = { name: 'Gestalt des Blitzadlers', desc: 'U: Verwandle dich in den Blitzadler – fliege und schleudere Blitze' };
+// ============================================================
+// Geheime Orte: Mondtempel, Schatzkammer, unterirdische Stadt, Assassinen-Gilde
+// ============================================================
+THEMES.moon = { wall: 0x3a4a6a, floor: 0x2a3450, col: 0xc8d8ff, fire: 0xb0d0ff, light: 0xe0ecff, H: 11, pool: 0x6a8aff };
+THEMES.gold = { wall: 0x7a6230, floor: 0x5a4a28, col: 0xe8c46a, fire: 0xffd040, light: 0xffe890, H: 10, pool: 0xffc830 };
+THEMES.city = { wall: 0x6a5a48, floor: 0x5a4c3c, col: 0x9a8a70, fire: 0xffb060, light: 0xffd8a0, H: 13, pool: 0x4a8aa0 };
+THEMES.guild = { wall: 0x4a4250, floor: 0x3a3440, col: 0x6a6070, fire: 0xff3a3a, light: 0xff7070, H: 7, pool: 0x5a1010 };
+function findSecretSpot(lon, lat, range, minH, maxH = 140) {
+  const [cx, cz] = ll(lon, lat);
+  for (let k = 0; k < 3000; k++) {
+    const x = cx + rr(-range, range), z = cz + rr(-range, range), h = heightAt(x, z), sl = slopeAt(x, z);
+    if (h < minH || h > maxH || sl > 0.9 || inCity(x, z, 1.2) || roadDist(x, z) < 10 || !isFree(x, z, 10)) continue;
+    const r = downhillRot(x, z); if (heightAt(x + Math.sin(r) * 6, z + Math.cos(r) * 6) < 1.5) continue;
+    return [x, z];
+  }
+  return null;
+}
+// Versteckter Eingang: nur ein Spalt im Fels mit Ranken – nicht auf der Karte, bis man ihn findet
+function buildHiddenEntrance(def) {
+  const [x, z] = def.at, rot = downhillRot(x, z), f = new Frame(x, z, rot);
+  const rk = lam(0x7a7064), ivy = lam(0x3f5f2a);
+  f.put(G.rock, rk, -1.8, 1.2, 0, 0.3, 0.2, 0, 2.2, 2.8, 2); f.put(G.rock, rk, 1.8, 1.0, 0.2, 0.5, 0.4, 0, 2, 2.4, 2); f.put(G.rock, rk, 0, 2.6, -0.4, 0.2, 0.1, 0, 2.6, 1.2, 1.8);
+  f.box(lam(0x050505), 0, 0, -0.6, 1.1, 2.2, 0.4);
+  for (let k = 0; k < 5; k++) f.put(G.sphere, ivy, rr(-1.6, 1.6), rr(1.4, 3.2), 0.6, 0, 0, 0, rr(0.6, 1.1), rr(0.4, 0.8), 0.4);
+  for (const s of [-1, 1]) { const [wx, wz] = f.w(s * 1.8, 0); circleCol(wx, wz, 1.4); }
+  def.out = f.w(0, 4); reserve(x, z, 6);
+  const [ix, iz] = f.w(0, 1.4);
+  interactables.push({ pos: () => new V3(ix, heightAt(ix, iz), iz), label: () => S.foundD.includes(def.idx) ? 'Betreten: ' + def.name : 'Ein verborgener Spalt im Fels … hineinkriechen', r: 3, fn: () => { if (!S.foundD.includes(def.idx)) { toast('Du hast einen geheimen Ort entdeckt: ' + def.name + '!', 'gold'); sfx('quest'); } enterDungeon(def); } });
+}
+const CONTRACTS = [
+  { name: 'Lysias der Verräter', at: 'theben', reward: 200, text: 'Lysias verkauft Spartas Pläne an die Perser. Er versteckt sich bei Theben.' },
+  { name: 'Der Giftmischer Phokion', at: 'korinth', reward: 260, text: 'Phokion hat drei Ratsherren vergiftet. Er lauert vor Korinth.' },
+  { name: 'Kleon der Sklavenhändler', at: 'olympia', reward: 320, text: 'Kleon entführt Kinder aus den Dörfern. Er lagert nahe Olympia.' },
+  { name: 'Die Spionin Melitta', at: 'delphi', reward: 380, text: 'Melitta fälscht die Sprüche des Orakels. Sie wartet bei Delphi.' },
+  { name: 'Hauptmann Brasidas', at: 'sparta', reward: 450, text: 'Ein bestechlicher Hauptmann, der Hunger über ganze Dörfer bringt. Er ist bei Sparta.' },
+  { name: 'Archon Theramenes', at: 'troja', reward: 600, text: 'Der Strippenzieher hinter allem. Er hat sich in Troja verschanzt. Dies ist dein letzter Auftrag.' },
+];
+function talkGuild() {
+  const n = S.contractN || 0;
+  if (S.bounty && S.bounty.contract) { talk([{ who: 'Meisterin der Schatten', text: 'Dein Ziel ist ' + S.bounty.name + '. Kehre erst zurück, wenn der Auftrag erledigt ist. Sein Versteck ist auf deiner Karte mit ☠ markiert.', opts: [{ label: 'Auftrag abbrechen', fn: () => cancelBounty() }, { label: 'Ich gehe', fn: () => { } }] }]); return; }
+  if (n >= CONTRACTS.length) { talk([{ who: 'Meisterin der Schatten', text: 'Du bist jetzt einer von uns – ein Meister der Schatten. Das Gewand der Gilde steht dir zu (Heldenmenü → Skins).' }]); return; }
+  const C = CONTRACTS[n];
+  talk([{ who: 'Meisterin der Schatten', text: (n === 0 ? 'Niemand findet uns, außer wir wollen es. Du hast uns gefunden – also bist du nützlich. ' : '') + 'Auftrag ' + (n + 1) + ' von ' + CONTRACTS.length + ': ' + C.text + ' Belohnung: ' + C.reward + ' Drachmen.', opts: [
+    { label: 'Auftrag annehmen', fn: () => { if (S.bounty) { toast('Erledige zuerst dein offenes Kopfgeld.'); return; } const L = LOCS[C.at]; const a = rand() * 6.28; let x = L.x + Math.cos(a) * (L.r + 40), z = L.z + Math.sin(a) * (L.r + 40); for (let k = 0; k < 40 && heightAt(x, z) < 2; k++) { x = L.x + rr(-120, 120); z = L.z + rr(-120, 120); } acceptBounty({ name: C.name, x, z, reward: C.reward, contract: true }); } },
+    { label: 'Nicht jetzt', fn: () => { } }] }]);
+}
+function buildSecretPlaces() {
+  const mk = (d, spot) => { if (!spot) return; d.at = spot; d.hidden = true; buildDungeonInterior(d); buildHiddenEntrance(d); };
+  // Mondtempel der Selene – nur nachts geöffnet
+  const moon = { key: 'mondtempel', name: 'Mondtempel der Selene', sub: 'Nur im Mondlicht öffnen sich seine Tore', theme: 'moon', rooms: 3, enemies: ['schatten', 'harpyie'], boss: 'dryade', bossOver: { name: 'Hüterin des Mondes', hp: 900, dmg: 22, boss: true, money: [260, 260] }, reward: 'mondbogen', req: () => isNight(), reqMsg: 'Die silbernen Tore sind fest verschlossen. Sie öffnen sich nur nachts (20 bis 5 Uhr).' };
+  const msp = findSecretSpot(22.5, 38.55, 160, 45);
+  if (msp) { moon.at = msp; buildDungeonInterior(moon); buildEntrance(moon); }
+  // Riesige Schatzkammer des Atreus – versteckter Eingang bei Mykene
+  mk({ key: 'schatzkammer', name: 'Schatzkammer des Atreus', sub: 'Gold, so weit das Auge reicht – und ihr Wächter', theme: 'gold', rooms: 5, enemies: ['guard', 'skelett'], boss: 'talos', bossOver: { name: 'Wächter der Schatzkammer', hp: 1700, boss: true, money: [500, 500] }, reward: 'herakleskeule', vault: true }, findSecretSpot(22.75, 37.73, 120, 8));
+  // Unterirdische Stadt – eine verborgene Zivilisation
+  mk({ key: 'unterstadt', name: 'Hypogaia, die Stadt unter der Erde', sub: 'Eine verborgene Zivilisation', theme: 'city', rooms: 4, enemies: [], peaceful: true }, findSecretSpot(22.2, 37.65, 150, 25));
+  // Assassinen-Gilde – Geheimgang bei Athen
+  mk({ key: 'gilde', name: 'Versteck der Schattengilde', sub: 'Hier werden geheime Aufträge vergeben', theme: 'guild', rooms: 2, enemies: [], peaceful: true }, findSecretSpot(23.80, 38.06, 90, 4));
+  const U = DUNGEONS.find(d => d.key === 'unterstadt'), Gd = DUNGEONS.find(d => d.key === 'gilde'), V = DUNGEONS.find(d => d.key === 'schatzkammer');
+  if (U) {
+    const F = new Frame(0, 0, 0, U.O.y), wl = lam(0x8a7a60), rf = lam(0x5a4a3a);
+    U.R.forEach((r, i) => { if (i === 0) return; for (let k = 0; k < 4; k++) { const hx = r.x + (k % 2 ? 1 : -1) * (r.W / 2 - 4), hz = r.z + (k < 2 ? -1 : 1) * (r.L / 4); F.box(wl, hx, 0, hz, 4.5, 3.6, 4.5, true); F.put(G.prism, rf, hx, 3.6, hz, 0, Math.PI / 2, 0, 5, 1.2, 5); F.box(lam(0x1a1410), hx + (k % 2 ? -2.26 : 2.26), 0, hz, 0.05, 2.2, 1.2); } const cr = new THREE.Mesh(G.sphere, lam(0x90e0ff, 0x4090c0)); cr.position.set(r.x, U.O.y + r.H - 1.5, r.z); cr.scale.setScalar(1.6); scene.add(cr); fires.push(cr); });
+    const look = (c) => ({ skin: 0xd8c8b8, tunic: c, pants: 0x3a3a4a, hair: 0xe8e8f0, eyes: 0x90e0ff });
+    const r1 = U.R[1], r2 = U.R[2], r3 = U.R[3];
+    addNPC('Ältester Kryptos', r1.x, r1.z, Object.assign(look(0x4a5a7a), { beard: true, weapon: 'staff', cape: 0x2a3a5a }), function () { talk([{ who: this.name, text: 'Willkommen in Hypogaia, Wanderer von oben. Vor tausend Jahren flohen unsere Ahnen vor dem Zorn der Titanen unter die Erde. Seither leben wir im Licht der Kristalle. Erzähle niemandem von uns!' }]); });
+    addNPC('Kristallhändlerin Lampra', r2.x - 3, r2.z, look(0x6a4a7a), function () { talk([{ who: this.name, text: 'Wir handeln mit Dingen, die es oben nicht gibt.', opts: [
+      { label: 'Leuchtende Ambrosia ×5 (60 Drachmen)', fn: () => { if (spend(60)) { player.potions += 5; toast('+5 Ambrosia', 'gold'); } } },
+      { label: 'Kristall der Stärke: +5 Schaden (400 Drachmen)', fn: () => { if (S.crystal) { toast('Du hast schon einen.'); return; } if (spend(400)) { S.crystal = true; player.dmg += 5; banner('Kristall der Stärke', '+5 Schaden für immer.'); save(); } } },
+      { label: 'Auf Wiedersehen', fn: () => { } }] }]); });
+    addNPC('Heilerin Phota', r3.x + 3, r3.z, look(0x3a6a5a), function () { player.hp = player.maxHp; player.stamina = 100; for (const a of allies) a.hp = a.maxHp; talk([{ who: this.name, text: 'Das Wasser der Tiefe heilt jede Wunde. Du bist wieder bei voller Kraft.' }]); sfx('drink'); });
+    for (let i = 0; i < 5; i++) { const r = U.R[1 + (i % 3)]; addNPC(pick(['Bürger', 'Bürgerin']) + ' von Hypogaia', r.x + rr(-6, 6), r.z + rr(-6, 6), look(pick([0x4a5a7a, 0x5a4a6a, 0x3a5a5a])), function () { talk([{ who: this.name, text: pick(['Ist es wahr, dass oben eine riesige Lampe am Himmel hängt?', 'Unsere Kristalle wachsen nur, wenn man ihnen Lieder singt.', 'Die Wachen sagen, oben gibt es Wesen namens „Ziegen“. Unheimlich!', 'Wir essen Pilze. Viele, viele Pilze.']) }]); }, 4); }
+  }
+  if (Gd) { const r = Gd.R[1]; addNPC('Meisterin der Schatten', r.x, r.z + 4, { skin: 0xc8a080, tunic: 0x1a1a1e, pants: 0x101014, veil: 0x111111, cape: 0x3a0a0a, weapon: 'dagger', eyes: 0xff5050 }, talkGuild); for (let i = 0; i < 3; i++) addNPC('Schattenläufer', r.x + rr(-6, 6), r.z + rr(-6, 6), { tunic: 0x1a1a1e, pants: 0x101014, veil: 0x2a0a0a, weapon: 'dagger' }, function () { talk([{ who: this.name, text: pick(['…', 'Sprich mit der Meisterin.', 'Wir sind überall. Und nirgends.']) }]); }, 3); }
+  if (V) V.R.forEach((r, i) => { if (i === 0 || r.boss) return; for (const s of [-1, 1]) addChest(r.x + s * (r.W / 2 - 3), V.O.y, r.z, s > 0 ? -Math.PI / 2 : Math.PI / 2, 2); const F = new Frame(0, 0, 0, V.O.y); for (let k = 0; k < 6; k++) F.put(G.cyl, lam(0xe8c46a, 0x3a2a00), r.x + rr(-r.W / 3, r.W / 3), 0.2 + k * 0.05, r.z + rr(-r.L / 3, r.L / 3), 0, 0, 0, rr(0.8, 1.6), 0.4, rr(0.8, 1.6)); });
+  finalizeStatic();
+}
 THEMES.storm = { wall: 0x2a2e3a, floor: 0x22252e, col: 0x4a5060, fire: 0x9ad0ff, light: 0xa8ccff, H: 10, pool: 0x3a6aff };
 const ZEUS_ALTARS = [
   { name: 'Altar von Dodona', x: LOCS.dodona.x + 12, z: LOCS.dodona.z - 6 },
@@ -5953,7 +6035,7 @@ function init() {
   buildTerrain();
   buildAthens(); buildDelphi(); buildOlympia(); buildSparta(); buildPiraeus(); buildKreta(); buildMisc();
   buildIslands();
-  buildTownBases(); buildIslandLinks(); buildRuins(); buildOldRuins(); buildDungeons(); buildMythForests(); buildAncientWorld(); buildSirenRocks(); buildServices(); buildQuizNPCs(); buildZeusQuest(); buildArena(); buildQuarrels(); buildRoads(); buildTraffic();
+  buildTownBases(); buildIslandLinks(); buildRuins(); buildOldRuins(); buildDungeons(); buildSecretPlaces(); buildMythForests(); buildAncientWorld(); buildSirenRocks(); buildServices(); buildQuizNPCs(); buildZeusQuest(); buildArena(); buildQuarrels(); buildRoads(); buildTraffic();
   interactables.push({ pos: () => { const id = boardableShip(); const r = id && NET.others.get(id); return r ? new V3(r.pos.x, player.pos.y, r.pos.z) : new V3(1e9, 0, 1e9); }, r: 16, active: () => !!boardableShip(), label: () => { const id = boardableShip(); const r = NET.others.get(id); return 'An Bord der Trireme von ' + (r ? r.name : '?') + ' (' + (shipCrew(id).length + 1) + '/10)'; }, fn: boardShip });
   interactables.push({ pos: () => player.pos, r: 5, active: () => !!player.riding, label: 'Von Bord gehen', fn: () => leaveShip() });
   buildVegetation();
@@ -5984,7 +6066,7 @@ function init() {
   $('btnNew').onclick = () => startGame(false);
   const qb = $('btnQual'); if (qb) { const lbl = () => qb.textContent = QUALITY === 'hoch' ? 'Hoch' : 'Mittel (schneller)'; lbl(); qb.onclick = () => { setQuality(QUALITY === 'hoch' ? 'mittel' : 'hoch'); lbl(); }; }
   $('btnLoad').onclick = () => startGame(true);
-  window.__hellas = { SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
+  window.__hellas = { talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
   loop();
 }
 setTimeout(init, 30);

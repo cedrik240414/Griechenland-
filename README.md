@@ -130,6 +130,14 @@ Der Server läuft unter https://hellas-server.cedrikve.workers.dev, der Code lie
 - **Insel der Piraten** zwischen Kreta und Rhodos mit Lager, Piraten und Piratenkapitän.
 - **Nekronesos, die verfluchte Insel** im Südosten: Flüstern, Blitze und Untote, die sich nachts erheben. Nur nachts segelt das **Schiff des Todes** mit Geisterpiraten (großer Schatz beim Entern). Die verfluchte Truhe öffnet sich nur nachts.
 
+## Geheime Orte
+
+- **Versteckte Höhlen:** Unscheinbare Spalten im Fels mit Ranken. Sie stehen nicht auf der Karte, bis du sie findest, und führen zu geheimen Orten:
+  - **Schatzkammer des Atreus** bei Mykene: fünf Hallen voller Gold, viele Truhen und ein riesiger Wächter. Legendäre Beute: die Keule des Herakles (+30 Schaden).
+  - **Hypogaia, die Stadt unter der Erde:** Eine verborgene Zivilisation im Kristalllicht mit Ältestem, Händlerin (Kristall der Stärke) und Heilerin.
+  - **Versteck der Schattengilde** bei Athen: Die Meisterin der Schatten vergibt 6 geheime Aufträge. Wer alle erfüllt, erhält das Gewand „Meister der Schatten“.
+- **Mondtempel der Selene** in den Bergen: öffnet sich nur nachts (20 bis 5 Uhr). Belohnung: Silberbogen der Selene (+80 % Bogenschaden).
+
 ## Steuerung
 
 | Taste | Aktion |
