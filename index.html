@@ -65,7 +65,7 @@
   .tbtn.big { width:96px; height:96px; right:calc(34px + env(safe-area-inset-right)); bottom:40px; font-size:40px; }
   .tbtn.mid { width:64px; height:64px; }
   .tbtn.gold { color:var(--gold); font-family:'Cinzel',serif; font-weight:700; }
-  #tb_blk { right:150px; bottom:34px; } #tb_jmp { right:140px; bottom:118px; } #tb_use { right:56px; bottom:150px; } #tb_dn { right:214px; bottom:110px; }
+  #tb_blk { right:150px; bottom:34px; } #tb_jmp { right:140px; bottom:118px; } #tb_use { right:56px; bottom:150px; } #tb_dn { right:214px; bottom:110px; } #tb_roll { right:236px; bottom:30px; }
   .tbtn.small { width:46px; height:46px; font-size:20px; right:calc(18px + env(safe-area-inset-right)); }
   #tCol { position:absolute; top:250px; right:calc(18px + env(safe-area-inset-right)); display:flex; flex-direction:column; gap:8px; pointer-events:none; }
   #tCol .tbtn.small { position:static; pointer-events:auto; }
@@ -138,6 +138,7 @@
   #heroPanel .invw.on { background:rgba(232,196,106,.32); border-color:var(--gold); }
   #heroPanel .invw.pass { cursor:default; opacity:.85; }
   #heroPanel .invw .ic { grid-row:1 / span 2; font-size:24px; align-self:center; }
+  #heroPanel .invsel { display:flex; flex-wrap:wrap; gap:4px; } #heroPanel .invmini { font:inherit; font-size:12px; color:#f3e9d2; background:rgba(232,196,106,.08); border:1px solid rgba(232,196,106,.35); border-radius:8px; padding:4px 7px; } #heroPanel .invmini.on { background:rgba(232,196,106,.35); }
   #heroPanel .invw .nm { font-size:15px; } #heroPanel .invw .sb { font-size:12px; opacity:.75; }
   #heroPanel h3 { margin:0 0 4px; font-family:'Cinzel',serif; color:var(--gold); }
   #heroClose { position:absolute; top:10px; right:12px; font-size:20px; background:none; border:none; color:#bfb293; cursor:pointer; }
@@ -294,6 +295,8 @@
       <b>M</b><span>Karte &amp; Heldenrangliste</span>
       <b>H</b><span>Zur eigenen Stadt reisen</span>
       <b>N</b><span>Kriegsgerät rufen / abstellen</span>
+      <b>C</b><span>Ausweichrolle (in der Luft: sinken)</span>
+      <b>O</b><span>Befehl an dein Gefolge: folgen / halten / angreifen</span>
       <b>Enter</b><span>Chat (online)</span>
       <b>1 – 9</b><span>Antwort im Gespräch wählen</span>
       <b>P</b><span>Admin-Menü (nur Admins)</span>

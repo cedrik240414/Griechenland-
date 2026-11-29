@@ -115,6 +115,13 @@ Der Server läuft unter https://hellas-server.cedrikve.workers.dev, der Code lie
 - **Hippogreif:** Auf einer einsamen Insel am Südwestrand der Karte. Langsam nähern, mit E verbeugen und still stehen. Danach fliegst du mit T, deutlich schneller als mit Pegasus.
 - **Hydra von Lerna:** Im Sumpf bei Argos. Für jeden abgeschlagenen Kopf wachsen zwei nach, und sie heilt sich. Iolaos gibt dir eine Fackel, mit der die Wunden ausgebrannt werden. Belohnung: Pfeile mit Hydragift (+60 % Bogenschaden).
 
+## Kampf, Arena & Gefolge
+
+- **Neue Waffen beim Schmied:** Speer (große Reichweite), Langschwert, Doppelaxt, Kriegshammer (wirft Gegner um) und Wurfspeere zum Werfen (10 Stück für 60 Drachmen). Gekaufte Waffen wechselst du im Heldenmenü.
+- **Ausweichrolle:** Taste C oder der 💨-Knopf. Kurz unverwundbar, kostet Ausdauer.
+- **Arena von Athen:** Fünf Wellen von Banditen bis zum Champion. Gold für jede Welle. Beim ersten Sieg gibt es die legendäre **Rüstung des Achilles** (−45 % Schaden, +130 Leben).
+- **Befehle ans Gefolge:** Taste O oder 📯: folgen, Stellung halten oder alle Feinde angreifen. Bis zu 30 Söldner marschieren in Reihen.
+
 ## Steuerung
 
 | Taste | Aktion |

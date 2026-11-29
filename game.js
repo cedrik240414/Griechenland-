@@ -331,7 +331,7 @@ function updateGrass() {
       const ix = Math.round((x + HALF) / CELL), iz = Math.round((z + HALF) / CELL); if (ix < 0 || iz < 0 || ix > SEG || iz > SEG) continue;
       const ci = (iz * (SEG + 1) + ix) * 3, r = terrainColorsSRGB[ci] / 255, gg = terrainColorsSRGB[ci + 1] / 255, b = terrainColorsSRGB[ci + 2] / 255;
       if (gg < r * 0.9 || gg < 0.3 || (r > 0.6 && b > 0.5)) continue; // kein Gras auf Fels, Sand, Wegen, Schnee
-      if (onTrack(x, z)) continue;
+      if (onTrack(x, z) || (ARENA.x && Math.hypot(x - ARENA.x, z - ARENA.z) < ARENA.R + 1.5)) continue;
       dummy.position.set(x, h - 0.03, z); dummy.rotation.set(0, rot, 0); dummy.scale.set(sc, sc * (0.8 + rnd() * 0.6), sc); dummy.updateMatrix();
       im.setMatrixAt(k, dummy.matrix);
       const v = 0.85 + rnd() * 0.3; c.setRGB(r * v * 1.05, gg * v * 1.12, b * v * 0.9, THREE.SRGBColorSpace); im.setColorAt(k, c);
@@ -1513,6 +1513,9 @@ function makeHumanoid(o = {}) {
   if (o.weapon === 'trident') { W(0, -0.3, 0); mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.5, 6), lam(0x2a8a8a), 0, 0, 0.55, weapon).rotation.x = Math.PI / 2; for (const sx of [-0.11, 0, 0.11]) mesh(new THREE.ConeGeometry(0.035, 0.38, 5), M.gold, sx, 0, 2.0, weapon).rotation.x = Math.PI / 2; mesh(new THREE.BoxGeometry(0.28, 0.04, 0.04), M.gold, 0, 0, 1.8, weapon); }
   if (o.weapon === 'bow') { W(0, -0.3, 0, foreL); const R = 0.55, arcG = new THREE.TorusGeometry(R, 0.03, 6, 18, Math.PI); arcG.rotateZ(Math.PI); arcG.rotateY(Math.PI / 2); const arc = mesh(arcG, M.darkwood, 0, R * 0.55, 0, weapon); arc.scale.set(1, 0.55, 1); mesh(new THREE.BoxGeometry(0.01, 0.01, R * 2), lam(0xf2ecdc), 0, R * 0.55, 0, weapon); mesh(new THREE.BoxGeometry(0.08, 0.12, 0.08), lam(0x3a2a1a), 0, 0, 0, weapon); }
   if (o.weapon === 'keraunos') { W(0, -0.3, 0.03); const bm = lam(0xfff6a0, 0xffd020); [[0, 0.2, 0.5], [0.1, 0.55, -0.6], [0, 0.95, 0.5]].forEach(([x, z, r]) => { const m = mesh(new THREE.BoxGeometry(0.08, 0.08, 0.45), bm, x, 0, z, weapon); m.rotation.y = r; }); }
+  if (o.weapon === 'longsword') { W(0, -0.3, 0.03); mesh(new THREE.BoxGeometry(0.065, 0.025, 1.15), steel, 0, 0, 0.66, weapon); mesh(new THREE.BoxGeometry(0.3, 0.045, 0.05), M.bronze, 0, 0, 0.07, weapon); mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 6), M.darkwood, 0, 0, -0.06, weapon).rotation.x = Math.PI / 2; }
+  if (o.weapon === 'hammer') { W(0, -0.3, 0); mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.3, 6), M.wood, 0, 0, 0.45, weapon).rotation.x = Math.PI / 2; mesh(new THREE.BoxGeometry(0.22, 0.22, 0.4), lam(0x6a6a6a), 0, 0, 1.05, weapon).rotation.y = Math.PI / 2; }
+  if (o.weapon === 'javelin') { W(0, -0.3, 0); mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.8, 6), M.wood, 0, 0, 0.3, weapon).rotation.x = Math.PI / 2; mesh(new THREE.ConeGeometry(0.045, 0.22, 6), steel, 0, 0, 1.25, weapon).rotation.x = Math.PI / 2; }
   if (o.weapon === 'club') { W(0, -0.3, 0); mesh(new THREE.CylinderGeometry(0.15, 0.06, 1.3, 7), M.darkwood, 0, 0, 0.55, weapon).rotation.x = Math.PI / 2; }
   if (o.weapon === 'staff') { W(0, -0.3, 0); mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.9, 6), M.darkwood, 0, 0.3, 0.05, weapon); }
   if (o.scale) g.scale.setScalar(o.scale);
@@ -1738,7 +1741,7 @@ function questTarget() {
 // ---------- Speichern ----------
 function saveData() {
     const sp = curD ? { x: curD.out[0], z: curD.out[1] } : player.pos;
-  return ({ v: 3, S, p: { x: sp.x, z: sp.z, hp: player.hp, maxHp: player.maxHp, money: player.money, potions: player.potions, dmg: player.dmg, blessed: player.blessed, hasArmor: player.hasArmor, hasBlade: player.hasBlade, relics: player.relics, shieldTier: player.shieldTier, gear: player.gear, hasShip: player.hasShip, chiron: player.chiron, wTier: player.wTier, aTier: player.aTier, horse: player.horse, horses: player.horses, prevRide: player.prevRide, shipTier: player.shipTier, wanted: player.wanted, allies: allies.map(a => ({ type: a.type, hp: Math.round(a.hp) })), up: player.up, skins: player.skins, skin: player.skin } });
+  return ({ v: 3, S, p: { x: sp.x, z: sp.z, hp: player.hp, maxHp: player.maxHp, money: player.money, potions: player.potions, dmg: player.dmg, blessed: player.blessed, hasArmor: player.hasArmor, hasBlade: player.hasBlade, relics: player.relics, shieldTier: player.shieldTier, gear: player.gear, hasShip: player.hasShip, chiron: player.chiron, wTier: player.wTier, aTier: player.aTier, horse: player.horse, horses: player.horses, prevRide: player.prevRide, weapons: player.weapons, javelins: player.javelins, shipTier: player.shipTier, wanted: player.wanted, allies: allies.map(a => ({ type: a.type, hp: Math.round(a.hp) })), up: player.up, skins: player.skins, skin: player.skin } });
 }
 function save() {
   try { localStorage.setItem(saveKey(), JSON.stringify(saveData())); } catch (e) { /* ignorieren */ }
@@ -2162,6 +2165,7 @@ function buildEnemies() {
 }
 function hurtPlayer(dmg, from) {
   if (player.dead || player.adminFly) return;
+  if ((player.iframe || 0) > clock.elapsedTime) { floatText(player.pos.x, player.pos.y + 2.4, player.pos.z, 'Ausgewichen!', '#c8f0ff'); return; }
   if (player.blocking) {
     const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
     const dx = from.x - player.pos.x, dz = from.z - player.pos.z, d = Math.hypot(dx, dz) || 1;
@@ -2312,7 +2316,7 @@ function updateEnemy(e, dt) {
   else if (m.legs) { animateQuad(m, e.speedNow, dt); for (const h of (m.heads || [m.head])) h.rotation.x = e.atkAnim > 0 ? -Math.sin(e.atkAnim * Math.PI) * 0.6 : 0; }
   else animateHumanoid(m, e.speedNow, dt, { attack: e.atkAnim });
 }
-function canRevive(e) { return e.type !== 'minotaur' && e.type !== 'gigant' && !e.def.boss && !e.def.hunter && !e.bountyOf && !(e.site && isMine(townsState()[e.site])) && !(e.ruin !== undefined && RUINS[e.ruin].chest.opened); }
+function canRevive(e) { return !e.arena && e.type !== 'minotaur' && e.type !== 'gigant' && !e.def.boss && !e.def.hunter && !e.bountyOf && !(e.site && isMine(townsState()[e.site])) && !(e.ruin !== undefined && RUINS[e.ruin].chest.opened); }
 function revive(e) { e.dead = false; e.hp = e.maxHp; e.x = e.home[0]; e.z = e.home[1]; e.state = 'idle'; e.m.root.rotation.z = 0; e.m.root.visible = true; }
 
 // ---------- Spieler-Angriffe ----------
@@ -2326,10 +2330,12 @@ function playerAttack() {
   if (player.form === 'siren') { sirenSong(); return; }
   if (player.blitzMode) { blitzStrike(); return; }
   if (player.bowMode) { shootArrow(); return; }
+  if (player.javMode) { throwSpearJ(); return; }
   if (player.atkCd > 0) return;
-  player.atkCd = 0.55; player.atkAnim = 1;
+  const WPN = WEAPONS[player.wTier || 0];
+  player.atkCd = WPN.cd || 0.55; player.atkAnim = 1;
   let fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
-  const reach = (player.form === 'centaur' ? 4.2 : player.mounted ? (HORSES[player.horse].war ? 4.6 : 3.8) : 3.0) + (player.gear.includes('poseidon') ? 1.2 : 0);
+  const reach = (player.form === 'centaur' ? 4.2 : player.mounted ? (HORSES[player.horse].war ? 4.6 : 3.8) : (WPN.reach || 3.0)) + (player.gear.includes('poseidon') ? 1.2 : 0);
   // Sanftes Auto-Zielen: nächsten Gegner im weiten Kegel vor der Kamera anvisieren
   let tgt = null, best = 1e9;
   for (const e of enemies) {
@@ -2348,7 +2354,8 @@ function playerAttack() {
     if (d < reach + er && player.pos.y > e.y - (player.flying ? 6 : 3.5) && player.pos.y < e.y + Math.max(player.flying ? 6 : 3.5, (e.def.top || 2) * 0.8) && (d < 1 || (dx * fx + dz * fz) / d > 0.4)) {
       const crit = rand() < 0.15;
       damageEnemy(e, playerDamage() * rr(0.85, 1.15) * (crit ? 2 : 1) * (player.form === 'centaur' ? 1.3 : 1), crit);
-      if (!e.dead && !e.def.charge && !e.def.boss) { const k = 1.2 / (d || 1); const p = { x: e.x + dx * k, z: e.z + dz * k }; if (e.def.fly || groundAt(p.x, p.z) > -0.5) { resolveCollisions(p, e.def.r); e.x = p.x; e.z = p.z; } }
+      if (WPN.knock && !e.dead && !e.def.boss) { e.stunT = 1.2; floatText(e.x, e.y + 2.6, e.z, 'Umgeworfen!', '#9ad0ff'); }
+      if (!e.dead && !e.def.charge && !e.def.boss) { const k = (WPN.knock ? 3.5 : 1.2) / (d || 1); const p = { x: e.x + dx * k, z: e.z + dz * k }; if (e.def.fly || groundAt(p.x, p.z) > -0.5) { resolveCollisions(p, e.def.r); e.x = p.x; e.z = p.z; } }
     }
   }
 }
@@ -2387,7 +2394,7 @@ function refreshHeroLook() {
   hero.root.position.copy(p); hero.root.rotation.y = r; scene.add(hero.root);
   netSendLook();
 }
-function heroLook() { const gr = player.gear || []; const sk = (SKINS.find(k => k.id === player.skin) || SKINS[0]).look; return Object.assign({ tunic: 0x24456e, armor: (player.aTier ? ARMORS[player.aTier].col : null) || (player.hasArmor ? 0xb98d3a : null), helmet: true, helmetCol: gr.includes('hadeshelm') ? 0x2a2a34 : (player.aTier >= 2 || player.hasArmor) ? 0xc9a24a : 0x8f6f45, crest: gr.includes('hadeshelm') ? 0x3a80ff : 0xa01818, bracers: 0x5a3a1e, beard: true, beardCol: 0x3a2414, skin: 0xc8946a, shield: player.shieldTier > 0 || gr.includes('aigis'), shieldCol: player.shieldTier >= 2 ? 0xb98d3a : 0x8a6a3a, shieldEmblem: 0x1c3a7a, weapon: gr.includes('hephklinge') ? 'fireSword' : gr.includes('poseidon') ? 'trident' : (WEAPONS[player.wTier || 0].model || 'sword'), cape: CAPE_COLORS[nameHash(heroName()) % CAPE_COLORS.length], pants: 0x2e2a26, belt: 0x6a4424, greaves: player.hasArmor || player.aTier >= 2, hair: 0x2a1a0e }, sk, player.bowMode ? { weapon: 'bow' } : player.blitzMode ? { weapon: 'keraunos' } : {}, { helmet: true }); }
+function heroLook() { ownWeapons(); const gr = player.gear || []; const sk = (SKINS.find(k => k.id === player.skin) || SKINS[0]).look; return Object.assign({ tunic: 0x24456e, armor: (player.aTier ? ARMORS[player.aTier].col : null) || (player.hasArmor ? 0xb98d3a : null), helmet: true, helmetCol: gr.includes('hadeshelm') ? 0x2a2a34 : (player.aTier >= 2 || player.hasArmor) ? 0xc9a24a : 0x8f6f45, crest: gr.includes('hadeshelm') ? 0x3a80ff : 0xa01818, bracers: 0x5a3a1e, beard: true, beardCol: 0x3a2414, skin: 0xc8946a, shield: player.shieldTier > 0 || gr.includes('aigis'), shieldCol: player.shieldTier >= 2 ? 0xb98d3a : 0x8a6a3a, shieldEmblem: 0x1c3a7a, weapon: gr.includes('hephklinge') ? 'fireSword' : gr.includes('poseidon') ? 'trident' : (WEAPONS[player.wTier || 0].model || 'sword'), cape: CAPE_COLORS[nameHash(heroName()) % CAPE_COLORS.length], pants: 0x2e2a26, belt: 0x6a4424, greaves: player.hasArmor || player.aTier >= 2, hair: 0x2a1a0e }, sk, player.bowMode ? { weapon: 'bow' } : player.blitzMode ? { weapon: 'keraunos' } : player.javMode ? { weapon: 'javelin' } : {}, { helmet: true }); }
 
 // ---------- Sammelobjekte ----------
 const ampGeo = (() => { const pts = []; const prof = [[0, 0], [0.18, 0.02], [0.3, 0.25], [0.36, 0.55], [0.3, 0.85], [0.14, 1.0], [0.1, 1.15], [0.16, 1.22], [0.0, 1.22]]; for (const [r, y] of prof) pts.push(new THREE.Vector2(r, y)); return new THREE.LatheGeometry(pts, 12); })();
@@ -3459,12 +3466,17 @@ const HORSES = {
   katapult: { name: 'Katapult (Steinschleuder)', cost: 1200, speed: [10, 15], col: 0x3a2a1e, chariot: true, siege: 'katapult', style: 'katapult' },
 };
 const WEAPONS = [
-  { name: 'Kleiner Dolch', cost: 0, dmg: -6, model: 'dagger' }, { name: 'Bronzeschwert', cost: 40, dmg: 0 }, { name: 'Eisenschwert', cost: 80, dmg: 6 },
+  { name: 'Kleiner Dolch', cost: 0, dmg: -6, model: 'dagger', reach: 2.6, cd: 0.4 }, { name: 'Kurzschwert (Bronze)', cost: 40, dmg: 0 }, { name: 'Eisenschwert', cost: 80, dmg: 6 },
   { name: 'Kopis (Hiebschwert)', cost: 180, dmg: 12 }, { name: 'Xiphos des Champions', cost: 350, dmg: 20 },
+  { name: 'Speer (große Reichweite)', cost: 120, dmg: 8, model: 'spear', reach: 4.4, cd: 0.6 },
+  { name: 'Langschwert', cost: 260, dmg: 16, model: 'longsword', reach: 3.6, cd: 0.7 },
+  { name: 'Doppelaxt (Labrys)', cost: 320, dmg: 26, model: 'axe', reach: 3.1, cd: 0.9 },
+  { name: 'Kriegshammer (wirft Gegner um)', cost: 480, dmg: 36, model: 'hammer', reach: 3.0, cd: 1.15, knock: true },
 ];
 const ARMORS = [
   { name: 'Keine Rüstung (Tunika)', cost: 0, red: 0, hp: 0 }, { name: 'Leinenpanzer', cost: 70, red: 0.1, hp: 20, col: 0xe8e0cc },
   { name: 'Schuppenpanzer', cost: 160, red: 0.2, hp: 40, col: 0x8a7a5a }, { name: 'Hoplitenrüstung', cost: 320, red: 0.3, hp: 70, col: 0xd8b050 },
+  { name: 'Rüstung des Achilles (legendär)', cost: 0, red: 0.45, hp: 130, col: 0xf0c850, legend: true },
 ];
 const SHIPS = [
   null, { name: 'Fischerboot', cost: 80, speed: [16, 22], scale: 0.6, sail: 0xd8d0b8 },
@@ -3492,6 +3504,7 @@ function findSpotNear(L, rMin, rMax, rad) {
 const TAVERN_NAMES = ['Zum Trojanischen Pferd', 'Zur Sirene', 'Zum Koloss', 'Zur Eule der Athene', 'Zum Goldenen Widder', 'Zum Durstigen Zyklopen', 'Die Lachende Amphore', 'Zum Einäugigen Polyphem', 'Zur Weinrebe des Dionysos', 'Zum Fliegenden Pegasus', 'Die Rostige Lanze', 'Zum Schlafenden Kentauren', 'Die Salzige Möwe', 'Zum Bronzenen Stier'];
 const KEEPERS = ['Wirt Glaukos', 'Wirtin Thalia', 'Wirt Nikias', 'Wirtin Eudora', 'Wirt Lysandros', 'Wirtin Agathe', 'Wirt Dorkas', 'Wirtin Myrto', 'Wirt Bion', 'Wirtin Korinna', 'Wirt Phaidon', 'Wirtin Ismene', 'Wirt Kallias', 'Wirtin Nausikaa'];
 const RUMORS = [
+  'Vor den Toren Athens steht die Arena. Wer fünf Wellen übersteht, bekommt die Rüstung des Achilles!',
   'Ganz im Südwesten, am Rand der bekannten Welt, soll auf einer einsamen Insel ein Hippogreif leben. Verbeuge dich vor ihm, dann lässt er dich vielleicht reiten!',
   'In den Sümpfen von Lerna bei Argos haust die Hydra. Schlägt man ihr einen Kopf ab, wachsen zwei nach – außer man brennt die Wunde mit Feuer aus.',
   'Wildpferde grasen in Thessalien. Wer sich langsam nähert, kann eines zähmen.',
@@ -3626,7 +3639,9 @@ function updateAllies(dt) {
     a.cd -= dt; a.atk = Math.max(0, a.atk - dt * 2.6);
     if (t - a.lastHit > 6) a.hp = Math.min(a.maxHp, a.hp + dt * 3);
     let tgt = null, best = 18;
-    for (const e of enemies) { if (e.dead || e.stoned > 0 || e.oly) continue; const d = Math.hypot(e.x - a.x, e.z - a.z); if (d < best && Math.hypot(e.x - P.x, e.z - P.z) < 30) { best = d; tgt = e; } }
+    const anchor = ARMY.mode === 'halten' && ARMY.hold ? ARMY.hold : P, range = ARMY.mode === 'angriff' ? 70 : ARMY.mode === 'halten' ? 20 : 30;
+    if (ARMY.mode === 'angriff') best = 70;
+    for (const e of enemies) { if (e.dead || e.stoned > 0 || e.oly || (e.site && isMember(townsState()[e.site]))) continue; const d = Math.hypot(e.x - a.x, e.z - a.z); if (d < best && Math.hypot(e.x - anchor.x, e.z - anchor.z) < range) { best = d; tgt = e; } }
     let tx, tz, spd = 0;
     if (tgt) {
       tx = tgt.x; tz = tgt.z;
@@ -3634,13 +3649,13 @@ function updateAllies(dt) {
       if (best > reach) spd = 8;
       else if (a.cd <= 0) { a.cd = 1.2; a.atk = 1; damageEnemy(tgt, a.def.dmg * rr(0.85, 1.15)); }
     } else {
-      const ang = player.yaw + Math.PI + (i - (allies.length - 1) / 2) * 0.7;
-      tx = P.x + Math.sin(ang) * (3 + i * 0.6); tz = P.z + Math.cos(ang) * (3 + i * 0.6);
+      const row = Math.floor(i / 5), col = i % 5 - 2, fy = player.yaw, bx = ARMY.mode === 'halten' && ARMY.hold ? ARMY.hold.x : P.x - Math.sin(fy) * (3 + row * 1.8), bz = ARMY.mode === 'halten' && ARMY.hold ? ARMY.hold.z : P.z - Math.cos(fy) * (3 + row * 1.8);
+      tx = bx + Math.cos(fy) * col * 1.6 - (ARMY.mode === 'halten' ? Math.sin(fy) * row * 1.8 : 0); tz = bz - Math.sin(fy) * col * 1.6 - (ARMY.mode === 'halten' ? Math.cos(fy) * row * 1.8 : 0);
       const d = Math.hypot(tx - a.x, tz - a.z);
       if (d > 1.2) spd = Math.min(player.mounted ? 26 : 13, 4 + d * 1.5);
     }
     const dd = Math.hypot(tx - a.x, tz - a.z);
-    if (Math.hypot(P.x - a.x, P.z - a.z) > 60) { a.x = P.x - Math.sin(player.yaw) * 3 + (i - 1.5); a.z = P.z - Math.cos(player.yaw) * 3; }
+    if (ARMY.mode !== 'halten' && Math.hypot(P.x - a.x, P.z - a.z) > (ARMY.mode === 'angriff' ? 110 : 60)) { a.x = P.x - Math.sin(player.yaw) * 3 + (i - 1.5); a.z = P.z - Math.cos(player.yaw) * 3; }
     else if (spd > 0 && dd > 0.01) {
       const q = { x: a.x + (tx - a.x) / dd * spd * dt, z: a.z + (tz - a.z) / dd * spd * dt };
       resolveCollisions(q, 0.45); a.speedNow = Math.hypot(q.x - a.x, q.z - a.z) / dt; a.x = q.x; a.z = q.z;
@@ -3889,12 +3904,85 @@ function setHorseModel() {
   horse = H.chariot ? makeChariot(H.style) : makeHorse(H.col);
   horse.root.visible = vis; scene.add(horse.root);
 }
+function ownWeapons() { if (!player.weapons) player.weapons = Array.from({ length: Math.min(4, player.wTier || 0) + 1 }, (_, i) => i); if (!player.weapons.includes(player.wTier || 0)) player.weapons.push(player.wTier || 0); return player.weapons; }
+// ---------- Arena von Athen ----------
+const ARENA = { x: 0, z: 0, R: 22, run: null };
+const ARENA_WAVES = [
+  [['bandit', 4]], [['soldat', 3], ['wolf', 2]], [['satyr', 2], ['zentaur', 2]], [['baer', 2], ['zyklop', 1]], [['kopfgeld', 1, { name: 'Champion der Arena', hp: 900, dmg: 26 }], ['soldat', 2]],
+];
+function buildArena() {
+  const L = LOCS.athen; let sp = null, bestV = 1e9;
+  for (let k = 0; k < 500; k++) { const a = rand() * 6.283, r = rr(L.r * 1.3, L.r * 3.2), x = L.x + Math.cos(a) * r, z = L.z + Math.sin(a) * r, h0 = heightAt(x, z); if (h0 < 2 || !isFree(x, z, 30) || roadDist(x, z) < 30) continue; let v = 0; for (let q = 0; q < 12; q++) { const b = q / 12 * 6.283; for (const rad of [12, 26]) v = Math.max(v, Math.abs(heightAt(x + Math.cos(b) * rad, z + Math.sin(b) * rad) - h0)); } if (v < bestV) { bestV = v; sp = [x, z]; } }
+  if (!sp) return;
+  reserve(sp[0], sp[1], 30); ARENA.x = sp[0]; ARENA.z = sp[1];
+  let top = heightAt(sp[0], sp[1]); for (let q = 0; q < 24; q++) { const b = q / 24 * 6.283; for (const rad of [6, 12, 18, 23]) top = Math.max(top, heightAt(sp[0] + Math.cos(b) * rad, sp[1] + Math.sin(b) * rad)); }
+  const f = new Frame(sp[0], sp[1], 0, top + 0.15), R = ARENA.R, sand = lam(0xd8c08a);
+  f.put(G.cyl, sand, 0, -2.5, 0, 0, 0, 0, R * 2 + 1, 5, R * 2 + 1); f.platform(0, 0, R * 1.9, R * 1.9, 0.02);
+  for (const sx of [-1, 1]) { f.put(G.box, M.stone2, 0, -1.2, sx * (R + 3), 0, 0, 0, 5, 2.4, 6); f.platform(0, sx * (R + 3), 5, 6, 0.02); }
+  for (const sx of [-1, 1]) { const [ex, ez] = f.w(0, sx * (R + 16)), hE = heightAt(ex, ez), dh = f.y - hE; if (dh <= 0.5) continue; const N2 = Math.ceil(dh / 0.45); for (let k = 0; k < N2; k++) { const zz = sx * (R + 6 + k * 10 / N2), yy = -(k + 1) * dh / (N2 + 1); f.put(G.box, M.stone2, 0, yy - 1.2, zz, 0, 0, 0, 5, 2.4, 10 / N2 + 0.1); f.platform(0, zz, 5, 10 / N2 + 0.1, yy + 0.02); } }
+  const n = 28;
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2, gate = i === 0 || i === n / 2; const cx = Math.sin(a) * R, cz = Math.cos(a) * R, w = 2 * Math.PI * R / n + 0.3;
+    if (!gate) { f.put(G.box, M.stone, cx, 1.6, cz, 0, a, 0, w, 3.2, 1.0); const [wx, wz] = f.w(cx, cz); circleCol(wx, wz, 1.6); }
+    for (let k = 1; k <= 3; k++) { const rr2 = R + 0.6 + k * 1.5; if (!gate) f.put(G.box, M.marble2, Math.sin(a) * rr2, 2.6 + k * 0.9, Math.cos(a) * rr2, 0, a, 0, 2 * Math.PI * rr2 / n + 0.3, 1.0, 1.5); }
+    if (i % 2 === 0 && !gate) f.put(G.col, M.marble, Math.sin(a) * (R + 6), 3.5 + 3.5, Math.cos(a) * (R + 6), 0, 0, 0, 0.8, 7, 0.8);
+  }
+  for (const sx of [-1, 1]) { f.put(G.col, M.marble, sx * 2.6, 3, R, 0, 0, 0, 0.9, 6, 0.9); f.put(G.box, M.marble, 0, 6.3, R, 0, 0, 0, 6.6, 0.7, 1.2); }
+  f.put(G.box, M.red, 0, 7.2, R, 0, 0, 0, 2.4, 1.4, 0.1);
+  const [nx, nz] = f.w(4, R + 4);
+  addNPC('Arenameister Kallikles', nx, nz, { tunic: 0x8a1a1a, armor: 0xc99a42, helmet: true, crest: 0xe8c46a, beard: true, cape: 0x6a1010, greaves: true }, talkArena);
+  LOCS.arena = { x: sp[0], z: sp[1], r: R + 6, name: 'Arena von Athen', sub: 'Kämpfe um Ruhm und Gold', h: f.y }; LOC_LIST.push(LOCS.arena);
+}
+function talkArena() {
+  if (ARENA.run) { talk([{ who: 'Arenameister Kallikles', text: 'Kämpfe! Das Volk will Blut sehen! Welle ' + (ARENA.run.wave + 1) + ' von 5.', opts: [{ label: 'Aufgeben', fn: () => arenaEnd(false, 'Du hast aufgegeben.') }, { label: 'Weiter', fn: () => { } }] }]); return; }
+  const best = S.arenaBest || 0;
+  talk([{ who: 'Arenameister Kallikles', text: 'Willkommen in der Arena von Athen! Fünf Wellen von Gegnern – Banditen, Soldaten, Kentauren, Bären, ein Zyklop und zuletzt der Champion. ' + (S.arenaWon ? 'Du bist bereits Champion – aber Gold gibt es jedes Mal!' : 'Wer alle fünf übersteht, erhält die legendäre Rüstung des Achilles!') + ' Bestleistung: Welle ' + best + '/5.', opts: [
+    { label: '⚔ Kampf beginnen (20 Drachmen Startgeld)', fn: () => { if (spend(20)) arenaStart(); } }, { label: 'Später', fn: () => { } }] }]);
+}
+function arenaStart() {
+  ARENA.run = { wave: 0, list: [], pause: 1.5 };
+  player.pos.set(ARENA.x, groundAt(ARENA.x, ARENA.z - 10), ARENA.z - 10); if (player.mounted) dismount();
+  banner('Die Arena tobt!', 'Welle 1 von 5 – bleib in der Arena!'); sfx('quest');
+}
+function arenaSpawnWave() {
+  const R = ARENA.run, def = ARENA_WAVES[R.wave];
+  for (const [type, n, over] of def) for (let i = 0; i < n; i++) { const a = rand() * 6.28, r = rr(6, 14); const e = spawnEnemy(type, ARENA.x + Math.sin(a) * r, ARENA.z + Math.cos(a) * r + 6, over); e.arena = true; e.state = 'chase'; e.home = [ARENA.x, ARENA.z]; R.list.push(e); }
+  toast('Welle ' + (R.wave + 1) + ': ' + def.map(([t, n, o]) => n + '× ' + ((o && o.name) || EDEF[t].name)).join(', '), 'gold');
+}
+function arenaEnd(win, msg) {
+  const R = ARENA.run; if (!R) return; ARENA.run = null;
+  for (const e of R.list) removeEnemy(e);
+  S.arenaBest = Math.max(S.arenaBest || 0, R.wave + (win ? 0 : 0));
+  if (win) {
+    S.arenaBest = 5; addMoney(600);
+    if (!S.arenaWon) { S.arenaWon = true; const old = ARMORS[player.aTier || 0].hp; player.aTier = ARMORS.length - 1; player.maxHp += ARMORS[player.aTier].hp - old; player.hp = player.maxHp; refreshHeroLook(); banner('Champion der Arena!', 'Du erhältst die legendäre Rüstung des Achilles und 600 Drachmen!'); }
+    else banner('Champion der Arena!', '600 Drachmen Preisgeld!');
+    sfx('quest');
+  } else toast(msg || 'Die Arena ist verloren.');
+  save();
+}
+function updateArena(dt) {
+  const R = ARENA.run; if (!R) return;
+  if (player.dead) { arenaEnd(false, 'Du bist in der Arena gefallen.'); return; }
+  if (Math.hypot(player.pos.x - ARENA.x, player.pos.z - ARENA.z) > ARENA.R + 4) { arenaEnd(false, 'Du hast die Arena verlassen – Kampf verloren.'); return; }
+  if (R.pause > 0) { R.pause -= dt; if (R.pause <= 0) arenaSpawnWave(); return; }
+  for (const e of R.list) if (!e.dead) { e.state = 'chase'; e.home = [ARENA.x, ARENA.z]; }
+  if (R.list.length && R.list.every(e => e.dead)) {
+    const reward = 40 * (R.wave + 1); addMoney(reward); S.arenaBest = Math.max(S.arenaBest || 0, R.wave + 1);
+    for (const e of R.list) removeEnemy(e); R.list = [];
+    R.wave++;
+    if (R.wave >= ARENA_WAVES.length) { arenaEnd(true); return; }
+    banner('Welle geschafft!', '+' + reward + ' Drachmen – Welle ' + (R.wave + 1) + ' von 5 folgt …'); R.pause = 4;
+  }
+}
 function talkSmith() {
   const opts = [];
-  WEAPONS.forEach((w, i) => { if (i > (player.wTier || 0)) opts.push({ label: 'Waffe: ' + w.name + ' (' + (player.dmg + w.dmg) + ' Schaden statt ' + (player.dmg + WEAPONS[player.wTier || 0].dmg) + ') – ' + w.cost + ' Drachmen', fn: () => { if (spend(w.cost)) { player.wTier = i; toast('Neue Waffe: ' + w.name, 'gold'); save(); } talkSmith(); } }); });
+  ownWeapons();
+  WEAPONS.forEach((w, i) => { if (player.weapons.includes(i)) return; opts.push({ label: 'Waffe: ' + w.name + ' – ' + (player.dmg + w.dmg) + ' Schaden' + (w.reach ? ', Reichweite ' + w.reach : '') + ' – ' + w.cost + ' Drachmen', fn: () => { if (spend(w.cost)) { player.weapons.push(i); player.wTier = i; player.bowMode = player.blitzMode = player.javMode = false; refreshHeroLook(); toast('Neue Waffe: ' + w.name + ' (im Heldenmenü wechselbar)', 'gold'); save(); } talkSmith(); } }); });
+  opts.push({ label: 'Wurfspeere: 10 Stück – 60 Drachmen (du hast ' + (player.javelins || 0) + ')', fn: () => { if (spend(60)) { player.javelins = (player.javelins || 0) + 10; toast('10 Wurfspeere! X wechselt zu den Wurfspeeren.', 'gold'); save(); } talkSmith(); } });
   if ((player.shieldTier || 0) < 1) opts.push({ label: 'Schild: Holzschild (Blocken möglich) – 40 Drachmen', fn: () => { if (spend(40)) { player.shieldTier = 1; toast('Holzschild! Rechte Maustaste / 🛡 zum Blocken', 'gold'); refreshHeroLook(); save(); } talkSmith(); } });
   if ((player.shieldTier || 0) < 2) opts.push({ label: 'Schild: Bronzeschild (blockt deutlich mehr) – 150 Drachmen', fn: () => { if (spend(150)) { player.shieldTier = 2; toast('Bronzeschild angelegt!', 'gold'); refreshHeroLook(); save(); } talkSmith(); } });
-  ARMORS.forEach((a, i) => { if (i > (player.aTier || 0)) opts.push({ label: 'Rüstung: ' + a.name + ' (−' + Math.round(a.red * 100) + ' % Schaden, +' + a.hp + ' Leben) – ' + a.cost + ' Drachmen', fn: () => { if (spend(a.cost)) { player.maxHp += a.hp - ARMORS[player.aTier || 0].hp; player.aTier = i; player.hp = player.maxHp; toast('Neue Rüstung: ' + a.name, 'gold'); refreshHeroLook(); save(); } talkSmith(); } }); });
+  ARMORS.forEach((a, i) => { if (i > (player.aTier || 0) && !a.legend) opts.push({ label: 'Rüstung: ' + a.name + ' (−' + Math.round(a.red * 100) + ' % Schaden, +' + a.hp + ' Leben) – ' + a.cost + ' Drachmen', fn: () => { if (spend(a.cost)) { player.maxHp += a.hp - ARMORS[player.aTier || 0].hp; player.aTier = i; player.hp = player.maxHp; toast('Neue Rüstung: ' + a.name, 'gold'); refreshHeroLook(); save(); } talkSmith(); } }); });
   opts.push({ label: 'Auf Wiedersehen', fn: () => { } });
   talk([{ who: 'Schmied Hephaistion', text: 'Klirr, klirr! Deine Waffe: ' + WEAPONS[player.wTier || 0].name + ', deine Rüstung: ' + ARMORS[player.aTier || 0].name + ', dein Schild: ' + ['keiner', 'Holzschild', 'Bronzeschild'][player.shieldTier || 0] + '.' + (opts.length === 1 ? ' Du trägst schon das Beste, was ich schmieden kann!' : ' Was soll ich dir schmieden?'), opts }]);
 }
@@ -4206,6 +4294,8 @@ addEventListener('keydown', (e) => {
   if (k === 'KeyB') toggleShip();
   if (k === 'KeyG') medusaHead();
   if (k === 'KeyH') townTravelMenu();
+  if (k === 'KeyO') armyCommand();
+  if (k === 'KeyC' && !player.flying && !player.bird && !player.adminFly) dodge();
   if (k === 'KeyM') { mapOpen = !mapOpen; $('bigmap').classList.toggle('hidden', !mapOpen); if (mapOpen) { showLeaderboard(); $('mapTown').style.display = myTownSites().length ? '' : 'none'; } }
   if (k === 'Space') { e.preventDefault(); sirenTap(); }
 });
@@ -4289,13 +4379,15 @@ function renderHero() {
       row(sk.name + (sk.unlock && !unl ? ' – ' + sk.unlock : ''), btn);
     }
   } else if (heroTab === 'gear') {
-    const cur = player.bowMode ? 'bow' : player.blitzMode ? 'blitz' : 'sword';
+    const cur = player.bowMode ? 'bow' : player.blitzMode ? 'blitz' : player.javMode ? 'jav' : 'sword';
     const grid = document.createElement('div'); grid.className = 'invgrid'; body.appendChild(grid);
     const left = document.createElement('div'), right = document.createElement('div'); right.className = 'invweapons'; grid.appendChild(left); grid.appendChild(right);
     const lrow = (label) => { const r = document.createElement('div'); r.className = 'arow'; const sp = document.createElement('span'); sp.textContent = label; r.appendChild(sp); left.appendChild(r); };
     const wh = document.createElement('div'); wh.className = 'invhead'; wh.textContent = 'Waffen'; right.appendChild(wh);
     const weapons = [['sword', '⚔', WEAPONS[player.wTier || 0].name, Math.round(playerDamage()) + ' Schaden'], ['bow', '🏹', 'Bogen', Math.round(bowDamage()) + ' pro Pfeil']];
     if (player.gear.includes('keraunos')) weapons.push(['blitz', '⚡', 'Keraunos', 'Blitze werfen und schlagen']);
+    if (ownWeapons().length > 1) { const sel = document.createElement('div'); sel.className = 'invsel'; for (const i of player.weapons.slice().sort((a, b) => a - b)) { const b = document.createElement('button'); b.className = 'invmini' + (i === player.wTier && cur === 'sword' ? ' on' : ''); b.textContent = WEAPONS[i].name.split(' (')[0]; b.onclick = () => { player.wTier = i; player.bowMode = player.blitzMode = player.javMode = false; document.body.classList.remove('bow'); refreshHeroLook(); save(); renderHero(); }; sel.appendChild(b); } right.appendChild(sel); }
+    if (player.javelins > 0) weapons.push(['jav', '🎯', 'Wurfspeere ×' + player.javelins, 'werfen']);
     for (const [w, ic, name, sub] of weapons) {
       const b = document.createElement('button'); b.className = 'invw' + (cur === w ? ' on' : '');
       b.innerHTML = '<span class="ic"></span><span class="nm"></span><span class="sb"></span>';
@@ -4594,20 +4686,56 @@ function zeusShrine() {
 // ---------- Keraunos: Schlagen & Werfen ----------
 function setWeapon(w) {
   if (w === 'blitz' && !player.gear.includes('keraunos')) { toast('Den Keraunos gibt dir nur Zeus.'); return; }
-  player.bowMode = w === 'bow'; player.blitzMode = w === 'blitz';
-  document.body.classList.toggle('bow', player.bowMode || player.blitzMode);
+  player.bowMode = w === 'bow'; player.blitzMode = w === 'blitz'; player.javMode = w === 'jav' && player.javelins > 0;
+  document.body.classList.toggle('bow', player.bowMode || player.blitzMode || player.javMode);
   refreshHeroLook();
-  toast(w === 'bow' ? '🏹 Bogen ausgerüstet – zielen und Angriff drücken' : w === 'blitz' ? '⚡ Keraunos ausgerüstet' : '⚔ Schwert ausgerüstet');
+  toast(w === 'bow' ? '🏹 Bogen ausgerüstet – zielen und Angriff drücken' : w === 'blitz' ? '⚡ Keraunos ausgerüstet' : w === 'jav' ? '🎯 Wurfspeere bereit' : '⚔ ' + WEAPONS[player.wTier || 0].name + ' ausgerüstet');
 }
 function cycleWeapon() {
   if (player.sailing || player.bird) return;
   const has = player.gear.includes('keraunos');
-  if (!player.bowMode && !player.blitzMode) player.bowMode = true;
-  else if (player.bowMode) { player.bowMode = false; player.blitzMode = has; }
+  if (!player.bowMode && !player.blitzMode && !player.javMode) player.bowMode = true;
+  else if (player.bowMode) { player.bowMode = false; if ((player.javelins || 0) > 0) player.javMode = true; else player.blitzMode = has; }
+  else if (player.javMode) { player.javMode = false; player.blitzMode = has; }
   else player.blitzMode = false;
   document.body.classList.toggle('bow', player.bowMode || player.blitzMode);
   refreshHeroLook();
-  toast(player.bowMode ? '🏹 Bogen bereit' : player.blitzMode ? '⚡ Keraunos bereit – Angriff = Blitzschlag, V = Blitz werfen' : '⚔ Schwert gezogen');
+  toast(player.javMode ? '🎯 Wurfspeere bereit (' + player.javelins + ') – Angriff = werfen' : player.bowMode ? '🏹 Bogen bereit' : player.blitzMode ? '⚡ Keraunos bereit – Angriff = Blitzschlag, V = Blitz werfen' : '⚔ Schwert gezogen');
+}
+
+// ---------- Ausweichrolle, Wurfspeere, Befehle ans Gefolge ----------
+function dodge() {
+  if (player.dead || player.mounted || player.swimming || player.flying || player.bird || player.sailing || player.riding || dialog) return;
+  if ((player.dodgeCd || 0) > clock.elapsedTime) return;
+  if (player.stamina < 18) { toast('Zu erschöpft zum Ausweichen.'); return; }
+  player.stamina -= 18; player.dodgeCd = clock.elapsedTime + 0.7; player.iframe = clock.elapsedTime + 0.4;
+  let dx = _mv.x, dz = _mv.z; if (Math.hypot(dx, dz) < 0.1) { dx = -Math.sin(player.yaw); dz = -Math.cos(player.yaw); }
+  const l = Math.hypot(dx, dz) || 1; const v = player.vel || (player.vel = new V3());
+  v.x = dx / l * 15; v.z = dz / l * 15; player.rollT = 0.4; sfx('swing');
+}
+function throwSpearJ() {
+  if (player.atkCd > 0) return;
+  if (!(player.javelins > 0)) { player.javMode = false; refreshHeroLook(); toast('Keine Wurfspeere mehr – der Schmied verkauft neue.'); return; }
+  player.javelins--; player.atkCd = 0.8; player.atkAnim = 1; sfx('swing');
+  camera.getWorldDirection(_cdir);
+  const o = new V3(player.pos.x, player.pos.y + 1.8, player.pos.z);
+  let target = camera.position.clone().addScaledVector(_cdir, 60), best = 0.12;
+  for (const e of enemies) { if (e.dead) continue; const c = new V3(e.x, e.y + (e.def.top || 2) * 0.55, e.z), v = c.clone().sub(camera.position), d = v.length(); if (d > 55) continue; const ang = Math.acos(clamp(v.normalize().dot(_cdir), -1, 1)); if (ang < best) { best = ang; target = c; } }
+  const dist = target.distanceTo(o); target.y += dist * dist * 9.8 / (2 * 38 * 38);
+  const vel = target.sub(o).normalize().multiplyScalar(38); player.yaw = Math.atan2(vel.x, vel.z);
+  const g = new THREE.Group(); const a = new THREE.Mesh(ARROW_GEO, M.wood); a.scale.set(1.6, 1.6, 2.2); g.add(a); const tip = new THREE.Mesh(ARROW_TIP, lam(0xd8d8d0)); tip.scale.set(1.6, 1.6, 2.4); g.add(tip);
+  g.position.copy(o); scene.add(g); arrows.push({ g, vel, t: 5, stuck: 0, dmg: 30 + playerDamage() * 0.9 });
+  if (player.javelins <= 0) { player.javMode = false; refreshHeroLook(); }
+}
+const ARMY = { mode: 'folgen', hold: null };
+function armyCommand() {
+  if (!allies.length) { toast('Du hast kein Gefolge. Söldner gibt es in Tavernen.'); return; }
+  const order = ['folgen', 'halten', 'angriff'];
+  ARMY.mode = order[(order.indexOf(ARMY.mode) + 1) % 3];
+  if (ARMY.mode === 'halten') ARMY.hold = { x: player.pos.x, z: player.pos.z };
+  const txt = { folgen: '📯 Befehl: Mir folgen!', halten: '🛡 Befehl: Stellung halten!', angriff: '⚔ Befehl: Angriff auf alle Feinde!' }[ARMY.mode];
+  toast(txt, 'gold'); sfx('quest');
+  for (const a of allies.slice(0, 6)) floatText(a.x, a.y + 2.4, a.z, ARMY.mode === 'folgen' ? 'Jawohl!' : ARMY.mode === 'halten' ? 'Wir halten!' : 'Für Hellas!', '#ffe9b0');
 }
 function blitzStrike() {
   if (player.atkCd > 0) return;
@@ -5066,7 +5194,8 @@ function setupTouch() {
   mk('jmp', '⤒', 'mid', () => pressKey('Space', true), () => pressKey('Space', false));
   mk('use', 'E', 'mid gold', () => pressKey('KeyE', true), () => pressKey('KeyE', false));
   mk('dn', '⤓', 'mid', () => pressKey('KeyC', true), () => pressKey('KeyC', false));
-  const side = [['N', '🪨', 'KeyN'], ['I', '🎒', 'KeyI'], ['V', '⚡↗', 'KeyV'], ['U', '🦅', 'KeyU'], ['J', '🧜', 'KeyJ'], ['K', '♐', 'KeyK'], ['R', '🐎', 'KeyR'], ['F', '✚', 'KeyF'], ['Q', '⚡', 'KeyQ'], ['T', '🪽', 'KeyT'], ['B', '⛵', 'KeyB'], ['G', '🐍', 'KeyG'], ['M', '🗺', 'KeyM'], ['C', '💬', null], ['P', '⚙', 'KeyP']];
+  mk('roll', '💨', 'mid', () => dodge());
+  const side = [['O', '📯', 'KeyO'], ['N', '🪨', 'KeyN'], ['I', '🎒', 'KeyI'], ['V', '⚡↗', 'KeyV'], ['U', '🦅', 'KeyU'], ['J', '🧜', 'KeyJ'], ['K', '♐', 'KeyK'], ['R', '🐎', 'KeyR'], ['F', '✚', 'KeyF'], ['Q', '⚡', 'KeyQ'], ['T', '🪽', 'KeyT'], ['B', '⛵', 'KeyB'], ['G', '🐍', 'KeyG'], ['M', '🗺', 'KeyM'], ['C', '💬', null], ['P', '⚙', 'KeyP']];
   const col = document.createElement('div'); col.id = 'tCol'; ui.appendChild(col);
   const COL = ['R', 'N', 'M', 'wpn', 'V', 'U', 'J', 'K'];
   const sideMap = Object.fromEntries(side.map(x => [x[0], x]));
@@ -5097,7 +5226,7 @@ function updateTouchUI() {
   const show = (id, v) => { v = !!v; const b = TOUCH.btns[id]; if (b && (b.style.display === 'none') === v) b.style.display = v ? '' : 'none'; };
   const fly = player.flying || player.adminFly || player.bird;
   show('dn', fly); show('sQ', player.blessed); show('sT', player.gear.includes('pegasus')); show('sG', player.gear.includes('pegasus'));
-  show('sN', ownedSieges().length > 0); show('sB', player.hasShip); show('sV', player.gear.includes('keraunos')); show('sU', player.gear.includes('blitzvogel')); show('sJ', player.gear.includes('sirene')); show('sK', player.gear.includes('kentaur')); show('sC', NET.online); show('sP', !!(NET.account && NET.account.admin));
+  show('sN', ownedSieges().length > 0); show('sO', allies.length > 0); show('roll', !fly && !player.sailing && !player.mounted); show('sB', player.hasShip); show('sV', player.gear.includes('keraunos')); show('sU', player.gear.includes('blitzvogel')); show('sJ', player.gear.includes('sirene')); show('sK', player.gear.includes('kentaur')); show('sC', NET.online); show('sP', !!(NET.account && NET.account.admin));
   show('use', !!nearInter || !!dialog || player.sailing);
   { const b = TOUCH.btns.use; if (b) { const lab = player.sailing && !nearInter && !dialog ? '⚓' : 'E'; if (b.textContent !== lab) b.textContent = lab; } }
   { const b = TOUCH.btns.wpn; if (b) { const lab = player.bowMode ? '⚔' : '🏹'; if (b.textContent !== lab) b.textContent = lab; } }
@@ -5173,7 +5302,7 @@ function updatePlayer(dt) {
   }
   const acc = player.swimming ? 2.6 : !player.onGround ? 1.2 : player.mounted ? 3.2 : player.form === 'centaur' ? 4.5 : player.blocking ? 14 : 9;
   const brake = player.swimming ? 2.2 : !player.onGround ? 0.4 : player.mounted ? 2.6 : 11;
-  const kk = 1 - Math.exp(-(moving ? acc : brake) * dt);
+  const kk = (player.rollT || 0) > 0 ? 0 : 1 - Math.exp(-(moving ? acc : brake) * dt);
   vel.x += (_mv.x * tSpeed - vel.x) * kk; vel.z += (_mv.z * tSpeed - vel.z) * kk;
   P.x += vel.x * dt; P.z += vel.z * dt;
   if (moving && player.atkAnim <= 0 && !player.blocking) player.yaw = angLerp(player.yaw, Math.atan2(_mv.x, _mv.z), Math.min(1, dt * (player.mounted ? 5 : 11)));
@@ -5210,6 +5339,7 @@ function updatePlayer(dt) {
   hero.root.position.set(P.x, P.y + hy + (riding ? 1.0 : player.swimming ? -0.85 : 0), P.z);
   hero.root.rotation.y = player.yaw;
   animateHumanoid(hero, player.mounted || riding ? 0 : player.speedNow, dt, { attack: player.atkAnim, block: player.blocking, sitting: player.mounted || riding, bow: player.bowMode });
+  if ((player.rollT || 0) > 0) { player.rollT -= dt; const k = 1 - Math.max(0, player.rollT) / 0.4; hero.root.rotation.x = Math.sin(k * Math.PI) * 1.1; hero.root.position.y -= Math.sin(k * Math.PI) * 0.5; } else if (!(HIPPO_ISLE.bow > 0)) hero.root.rotation.x = 0;
   if (player.form) hero.root.visible = false;
   hippo.root.visible = riding; if (riding) { hippo.root.position.set(P.x, P.y - 0.4, P.z); hippo.root.rotation.y = player.yaw; animateQuad(hippo, player.speedNow * 0.4, dt); }
   pegasus.root.visible = false; ship.root.visible = false;
@@ -5565,7 +5695,7 @@ function updateHUD() {
 
 function animateWorld(dt, t) {
   U_TIME.value = t; updateGrass();
-  if (started && !paused) { updateTraffic(dt); updateQuarrels(dt); updateWildlife(dt); if ((checkFoal.t = (checkFoal.t || 0) + dt) > 2) { checkFoal.t = 0; checkFoal(); } }
+  if (started && !paused) { updateTraffic(dt); updateQuarrels(dt); updateWildlife(dt); updateArena(dt); if ((checkFoal.t = (checkFoal.t || 0) + dt) > 2) { checkFoal.t = 0; checkFoal(); } }
   for (const f of fires) { f.scale.y = (f.userData.base || (f.userData.base = f.scale.y)) * (1 + Math.sin(t * 13 + f.position.x) * 0.15 + Math.sin(t * 7.3) * 0.08); f.rotation.y += dt * 2; }
   for (const c of clouds) { c.position.x += dt * 4; if (c.position.x > player.pos.x + 1700) c.position.x -= 3400; }
   water.position.set(player.pos.x, Math.sin(t * 0.6) * 0.08, player.pos.z);
@@ -5659,7 +5789,7 @@ function init() {
   buildTerrain();
   buildAthens(); buildDelphi(); buildOlympia(); buildSparta(); buildPiraeus(); buildKreta(); buildMisc();
   buildIslands();
-  buildTownBases(); buildIslandLinks(); buildRuins(); buildOldRuins(); buildDungeons(); buildMythForests(); buildAncientWorld(); buildSirenRocks(); buildServices(); buildQuizNPCs(); buildZeusQuest(); buildQuarrels(); buildRoads(); buildTraffic();
+  buildTownBases(); buildIslandLinks(); buildRuins(); buildOldRuins(); buildDungeons(); buildMythForests(); buildAncientWorld(); buildSirenRocks(); buildServices(); buildQuizNPCs(); buildZeusQuest(); buildArena(); buildQuarrels(); buildRoads(); buildTraffic();
   interactables.push({ pos: () => { const id = boardableShip(); const r = id && NET.others.get(id); return r ? new V3(r.pos.x, player.pos.y, r.pos.z) : new V3(1e9, 0, 1e9); }, r: 16, active: () => !!boardableShip(), label: () => { const id = boardableShip(); const r = NET.others.get(id); return 'An Bord der Trireme von ' + (r ? r.name : '?') + ' (' + (shipCrew(id).length + 1) + '/10)'; }, fn: boardShip });
   interactables.push({ pos: () => player.pos, r: 5, active: () => !!player.riding, label: 'Von Bord gehen', fn: () => leaveShip() });
   buildVegetation();
@@ -5690,7 +5820,7 @@ function init() {
   $('btnNew').onclick = () => startGame(false);
   const qb = $('btnQual'); if (qb) { const lbl = () => qb.textContent = QUALITY === 'hoch' ? 'Hoch' : 'Mittel (schneller)'; lbl(); qb.onclick = () => { setQuality(QUALITY === 'hoch' ? 'mittel' : 'hoch'); lbl(); }; }
   $('btnLoad').onclick = () => startGame(true);
-  window.__hellas = { updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
+  window.__hellas = { ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
   loop();
 }
 setTimeout(init, 30);
