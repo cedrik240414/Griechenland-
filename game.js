@@ -43,6 +43,7 @@ const COAST = {
 };
 // Inseln als Ellipsen: [Länge, Breite, Radius Länge°, Radius Breite°, Drehung°]
 const ISLES = [
+  [19.4, 35.0, 0.12, 0.09, 0], // Insel des Hippogreifs (Südwestrand)
   [19.88, 39.62, 0.12, 0.33, -35], [20.55, 38.22, 0.22, 0.13, -20], [20.67, 38.4, 0.09, 0.14, 10], [20.82, 37.78, 0.13, 0.12, 0], [20.65, 38.72, 0.08, 0.12, 0],
   [22.98, 36.24, 0.09, 0.13, 0], [23.48, 37.74, 0.07, 0.05, 0], [23.47, 37.93, 0.08, 0.05, 0], [24.85, 37.83, 0.15, 0.07, -35], [25.12, 37.6, 0.11, 0.05, -30],
   [25.36, 37.45, 0.07, 0.04, 0], [25.27, 37.4, 0.06, 0.06, 0], [25.47, 37.07, 0.12, 0.14, 0], [25.15, 37.07, 0.08, 0.08, 0], [24.42, 36.71, 0.13, 0.06, 0],
@@ -1898,8 +1899,217 @@ const EDEF = {
   kerberos: { hp: 1100, dmg: 30, speed: 8, range: 3.9, aggro: 30, cd: 1.6, name: 'Kerberos', money: [250, 250], r: 1.6, hitR: 2.2, top: 4.6, charge: true, boss: true },
   talos: { hp: 1400, dmg: 36, speed: 5.5, range: 4.3, aggro: 30, cd: 2.0, name: 'Talos, der Bronzeriese', money: [300, 300], r: 1.4, hitR: 2.0, top: 6.6, charge: true, boss: true },
   skylla: { hp: 1200, dmg: 28, speed: 2.5, range: 6.5, aggro: 32, cd: 1.3, name: 'Skylla', money: [280, 280], r: 2.4, hitR: 2.8, top: 6.6, boss: true },
+  baer: { hp: 170, dmg: 18, speed: 8.5, range: 2.5, aggro: 17, cd: 1.6, name: 'Braunbär', money: [8, 22], r: 0.9, hitR: 1.1, top: 2.4 },
+  hydra: { hp: 1300, dmg: 30, speed: 3.5, range: 6.5, aggro: 30, cd: 1.5, name: 'Hydra von Lerna', money: [400, 400], r: 2.2, hitR: 3.0, top: 6.5, boss: true },
   medusa: { hp: 950, dmg: 24, speed: 6, range: 2.6, aggro: 30, cd: 1.4, name: 'Medusa', money: [260, 260], r: 0.6, hitR: 0.6, top: 2.8, boss: true, gaze: true },
 };
+// ============================================================
+// Tierwelt: Bären, Hirsche, Wildpferde, Adler, Hippogreif, Hydra
+// ============================================================
+function makeBear(col = 0x5a3a22) {
+  const g = new THREE.Group(), dk = darker(col, 0.6), lt = darker(col, 1.2) & 0xffffff;
+  charMesh([
+    [SPH(), col, 0, 1.15, -0.25, 0, 0, 0, 0.62, 0.6, 0.85, 0.3], [SPH(), col, 0, 1.3, 0.45, 0, 0, 0, 0.66, 0.68, 0.62, 0.25],
+    [SPH(), dk, 0, 1.55, 0.55, 0, 0, 0, 0.5, 0.28, 0.4], [SPH(), col, 0, 1.0, 0.1, 0, 0, 0, 0.5, 0.4, 0.9],
+  ], 0, g);
+  const head = new THREE.Group(); head.position.set(0, 1.4, 1.12); g.add(head);
+  charMesh([[SPH(), col, 0, 0, 0, 0, 0, 0, 0.34, 0.3, 0.33], [SPH(), lt, 0, -0.08, 0.3, 0, 0, 0, 0.17, 0.14, 0.2], [SPH(), 0x111111, 0, -0.04, 0.48, 0, 0, 0, 0.06, 0.05, 0.05],
+    [SPH(), col, -0.22, 0.24, -0.04, 0, 0, 0, 0.09, 0.09, 0.06], [SPH(), col, 0.22, 0.24, -0.04, 0, 0, 0, 0.09, 0.09, 0.06],
+    [SPH(), 0x140a04, -0.13, 0.08, 0.27, 0, 0, 0, 0.035, 0.035, 0.03], [SPH(), 0x140a04, 0.13, 0.08, 0.27, 0, 0, 0, 0.035, 0.035, 0.03]], 0, head);
+  const legs = [], lower = [];
+  for (const [x, z, fr] of [[-0.36, 0.55, 1], [0.36, 0.55, 1], [-0.34, -0.6, 0], [0.34, -0.6, 0]]) {
+    const p = new THREE.Group(); p.position.set(x, 1.0, z); g.add(p);
+    charMesh([[CYL(0.2, 0.17, 0.55, 9), col, 0, -0.25, 0]], 0, p);
+    const k = new THREE.Group(); k.position.set(0, -0.52, 0); p.add(k);
+    charMesh([[CYL(0.16, 0.15, 0.4, 9), col, 0, -0.18, 0], [SPH(), dk, 0, -0.42, 0.08, 0, 0, 0, 0.19, 0.09, 0.25]], 0, k);
+    legs.push(p); lower.push(k);
+  }
+  return { root: g, legs, lower, head, phase: 0 };
+}
+function makeDeer(stag) {
+  const g = new THREE.Group(), col = 0x9a6a3a, lt = 0xe8d8c0;
+  charMesh([[SPH(), col, 0, 1.15, 0, 0, 0, 0, 0.3, 0.33, 0.75, 0.3], [SPH(), lt, 0, 1.0, 0.05, 0, 0, 0, 0.22, 0.18, 0.6], [CYL(0.09, 0.15, 0.6, 8), col, 0, 1.5, 0.62, -0.55, 0, 0], [SPH(), lt, 0, 1.22, -0.72, 0, 0, 0, 0.1, 0.12, 0.06]], 0, g);
+  const head = new THREE.Group(); head.position.set(0, 1.82, 0.85); g.add(head);
+  const hp = [[SPH(), col, 0, 0, 0, 0, 0, 0, 0.12, 0.13, 0.16], [CYL(0.04, 0.08, 0.26, 7), col, 0, -0.04, 0.17, Math.PI / 2, 0, 0], [SPH(), 0x111111, 0, -0.03, 0.31, 0, 0, 0, 0.035, 0.03, 0.03],
+    [cgeo('dear', () => new THREE.ConeGeometry(0.05, 0.2, 5)), col, -0.12, 0.12, -0.05, 0, 0, 0.9], [cgeo('dear', () => new THREE.ConeGeometry(0.05, 0.2, 5)), col, 0.12, 0.12, -0.05, 0, 0, -0.9]];
+  if (stag) for (const s of [-1, 1]) { hp.push([CYL(0.02, 0.03, 0.55, 5), 0xe0d0b0, s * 0.1, 0.36, -0.04, -0.2, 0, -s * 0.35]); for (let k = 0; k < 3; k++) hp.push([CYL(0.015, 0.02, 0.24, 5), 0xe0d0b0, s * (0.15 + k * 0.03), 0.3 + k * 0.13, 0.04, 0.7, 0, -s * 0.7]); }
+  charMesh(hp, 0, head);
+  const legs = [], lower = [];
+  for (const [x, z] of [[-0.14, 0.45], [0.14, 0.45], [-0.14, -0.5], [0.14, -0.5]]) { const p = new THREE.Group(); p.position.set(x, 1.0, z); g.add(p); charMesh([[CYL(0.07, 0.04, 0.5, 6), col, 0, -0.24, 0]], 0, p); const k = new THREE.Group(); k.position.set(0, -0.48, 0); p.add(k); charMesh([[CYL(0.035, 0.03, 0.48, 6), col, 0, -0.24, 0], [SPH(), 0x2a1a10, 0, -0.5, 0.02, 0, 0, 0, 0.04, 0.03, 0.05]], 0, k); legs.push(p); lower.push(k); }
+  return { root: g, legs, lower, head, phase: 0 };
+}
+function makeEagle() {
+  const g = new THREE.Group(), br = 0x4a3020, wh = 0xf0ece0;
+  charMesh([[SPH(), br, 0, 0, 0, 0, 0, 0, 0.3, 0.26, 0.75], [SPH(), wh, 0, 0.12, 0.7, 0, 0, 0, 0.2, 0.19, 0.22], [cgeo('beak', () => new THREE.ConeGeometry(0.11, 0.42, 6)), 0xe8b030, 0, 0.08, 0.95, Math.PI / 2 + 0.3, 0, 0, 0.6, 0.6, 0.6], [BOXG(), br, 0, 0, -0.85, 0, 0, 0, 0.5, 0.04, 0.5]], 0, g);
+  const wings = [];
+  for (const s of [-1, 1]) { const w = new THREE.Group(); w.position.set(s * 0.22, 0.05, 0.05); g.add(w); const p = [[BOXG(), br, s * 1.0, 0, 0, 0, 0, 0, 2.0, 0.06, 0.7, 0.2]]; for (let k = 0; k < 5; k++) p.push([BOXG(), 0x3a2418, s * (1.8 + k * 0.12), 0, -0.1 - k * 0.07, 0, s * (0.3 + k * 0.15), 0, 0.12, 0.03, 0.8]); charMesh(p, 0, w); wings.push(w); }
+  return { root: g, wings };
+}
+function makeHippogriff(col = 0xc8a070) {
+  const p = makeHorse(col, false, true);
+  const head = new THREE.Group(); head.position.set(0, 2.15, 1.25); p.root.add(head);
+  charMesh([[CYL(0.2, 0.32, 0.8, 10), 0xf2ece0, 0, -0.25, -0.15, 0.55, 0, 0], [SPH(), 0xf2ece0, 0, 0.12, 0.05, 0, 0, 0, 0.26, 0.26, 0.3], [cgeo('hbeak', () => new THREE.ConeGeometry(0.12, 0.45, 6)), 0xe8b030, 0, 0.02, 0.38, Math.PI / 2 + 0.45, 0, 0],
+    [SPH(), 0xd08a10, -0.15, 0.2, 0.2, 0, 0, 0, 0.05, 0.05, 0.04], [SPH(), 0xd08a10, 0.15, 0.2, 0.2, 0, 0, 0, 0.05, 0.05, 0.04], [BOXG(), 0x8a6a4a, 0, 0.36, -0.1, -0.4, 0, 0, 0.08, 0.2, 0.3]], 0, head);
+  p.head = head; p.wings = [];
+  for (const s of [-1, 1]) { const w = new THREE.Group(); w.position.set(s * 0.42, 1.8, 0.35); p.root.add(w); const wp = [[BOXG(), 0x8a6a4a, s * 1.1, 0, 0, 0, 0, 0, 2.2, 0.08, 1.0, 0.2]]; for (let k = 0; k < 6; k++) wp.push([BOXG(), k % 2 ? 0x6a4a30 : 0x9a7a5a, s * (2.1 + k * 0.16), 0, -0.15 - k * 0.08, 0, s * (0.25 + k * 0.12), 0, 0.16, 0.04, 1.2]); charMesh(wp, 0, w); p.wings.push(w); }
+  return p;
+}
+function makeHydra() {
+  const g = new THREE.Group(), C = 0x2f5a2a, B = 0x6a8a3a;
+  charMesh([[SPH(), C, 0, 1.6, 0, 0, 0, 0, 1.8, 1.3, 2.4, 0.35], [SPH(), B, 0, 1.0, 0.3, 0, 0, 0, 1.4, 0.8, 1.9], [CYL(0.9, 0.2, 4.0, 10), C, 0, 1.0, -3.2, Math.PI / 2 - 0.2, 0, 0]], 0, g);
+  for (const [x, z] of [[-1.3, 1.2], [1.3, 1.2], [-1.3, -1.2], [1.3, -1.2]]) charMesh([[CYL(0.35, 0.3, 1.2, 8), C, x, 0.6, z], [SPH(), 0x1a2a14, x, 0.05, z + 0.25, 0, 0, 0, 0.4, 0.15, 0.5]], 0, g);
+  const necks = [];
+  for (let i = 0; i < 9; i++) {
+    const a = (i - 4) * 0.28, n = new THREE.Group(); n.position.set(Math.sin(a) * 1.0, 2.4, 1.6 + Math.cos(a) * 0.2); n.rotation.z = -a * 0.9; g.add(n);
+    const parts = [];
+    for (let k = 0; k < 6; k++) parts.push([SPH(), k % 2 ? C : B, Math.sin(a) * k * 0.15, 0.4 + k * 0.55, k * 0.22, 0, 0, 0, 0.3 - k * 0.02, 0.36, 0.3 - k * 0.02]);
+    parts.push([SPH(), C, Math.sin(a) * 0.9, 3.75, 1.55, 0, 0, 0, 0.36, 0.3, 0.55], [BOXG(), 0x1a2a14, Math.sin(a) * 0.9, 3.58, 1.85, 0.25, 0, 0, 0.4, 0.1, 0.5], [SPH(), 0xffd020, Math.sin(a) * 0.9 - 0.18, 3.88, 1.85, 0, 0, 0, 0.06, 0.06, 0.05], [SPH(), 0xffd020, Math.sin(a) * 0.9 + 0.18, 3.88, 1.85, 0, 0, 0, 0.06, 0.06, 0.05]);
+    for (const s of [-1, 1]) parts.push([cgeo('hfang', () => new THREE.ConeGeometry(0.04, 0.16, 4)), 0xf0f0e0, Math.sin(a) * 0.9 + s * 0.12, 3.48, 2.0, Math.PI, 0, 0]);
+    charMesh(parts, 0x081408, n); necks.push(n);
+  }
+  return { root: g, necks };
+}
+function hydraHit(e, dmg) {
+  e.chop = (e.chop || 0) + dmg;
+  while (e.chop >= 120 && e.heads > 0) {
+    e.chop -= 120; e.heads--;
+    floatText(e.x, e.y + 8, e.z, 'Kopf abgeschlagen!', '#ffd24a', true);
+    if (S.torch || player.gear.includes('hephklinge')) floatText(e.x, e.y + 6.8, e.z, 'Mit der Fackel ausgebrannt – er wächst nicht nach!', '#ff9a4a');
+    else { (e.regrow = e.regrow || []).push(clock.elapsedTime + 6); }
+  }
+  if (e.heads <= 0 && !e.dead) { e.hp = 0; }
+}
+function updateHydra(e, dt) {
+  if (S.hydraDead) { e.dead = true; e.deadT = 99; e.m.root.visible = false; return; }
+  e.heads = e.heads ?? 5;
+  if (e.regrow && e.regrow.length && clock.elapsedTime > e.regrow[0]) { e.regrow.shift(); e.heads = Math.min(9, e.heads + 2); e.hp = Math.min(e.maxHp, e.hp + 160); floatText(e.x, e.y + 8, e.z, 'Zwei neue Köpfe wachsen nach!', '#9aff7a', true); sfx('hurt'); }
+  e.def = Object.assign({}, e.def, { dmg: 10 + e.heads * 4 });
+  if (e.m.necks) e.m.necks.forEach((n, i) => { n.visible = i < e.heads; });
+}
+
+// ---------- Friedliche Tiere: Hirsche, Wildpferde, Adler, der Hippogreif ----------
+const WILD = [];
+const WILD_BREEDS = { wildpferd: 0.8, nisaios: 0.15, goldmaehne: 0.05 };
+function wildHorseBreed(rare) { const r = rand(); if (rare && r < 0.45) return 'nisaios'; if (r < 0.05) return 'goldmaehne'; if (r < 0.15) return 'nisaios'; return 'wildpferd'; }
+function addWild(kind, x, z, extra = {}) {
+  let m;
+  if (kind === 'hirsch') m = makeDeer(rand() < 0.4);
+  else if (kind === 'pferd') m = makeHorse(HORSES[extra.breed].col, false);
+  else if (kind === 'adler') m = makeEagle();
+  else if (kind === 'hippogreif') { m = makeHippogriff(); m.root.scale.setScalar(1.15); }
+  scene.add(m.root);
+  const w = Object.assign({ kind, m, x, z, home: [x, z], yaw: rand() * 6.28, state: 'graze', t: rand() * 4, sp: 0, y: groundAt(x, z), flee: 0 }, extra);
+  m.root.position.set(x, w.y, z); WILD.push(w); return w;
+}
+function buildWildlife() {
+  const herds = [[22.4, 39.5, 1], [22.0, 39.3, 0], [22.75, 37.7, 0], [23.1, 38.4, 0], [21.9, 37.6, 0]];
+  for (const [lo, la, rare] of herds) { const [cx, cz] = ll(lo, la); for (let i = 0; i < 5; i++) { const x = cx + rr(-25, 25), z = cz + rr(-25, 25); if (heightAt(x, z) < 1.5) continue; addWild('pferd', x, z, { breed: wildHorseBreed(rare) }); } }
+  for (const F of FORESTS) for (let i = 0; i < 4; i++) { const x = F.x + rr(-F.r * 0.7, F.r * 0.7), z = F.z + rr(-F.r * 0.7, F.r * 0.7); if (heightAt(x, z) > 1.5) addWild('hirsch', x, z); }
+  for (const k of ['olymp', 'delphi', 'sparta', 'kreta']) { const L = LOCS[k]; if (L) for (let i = 0; i < 2; i++) addWild('adler', L.x + rr(-60, 60), L.z + rr(-60, 60), { r: rr(40, 90), alt: rr(90, 150), ph: rand() * 6.28 }); }
+  const [hx, hz] = ll(19.4, 35.0); HIPPO_ISLE.x = hx; HIPPO_ISLE.z = hz;
+  if (!player.gear.includes('hippogreif')) HIPPO_ISLE.w = addWild('hippogreif', hx + 8, hz + 4);
+  // Bären in den Wäldern und Bergen
+  for (const F of FORESTS) if (!F.myth) for (let i = 0; i < 2; i++) { const x = F.x + rr(-F.r * 0.5, F.r * 0.5), z = F.z + rr(-F.r * 0.5, F.r * 0.5); if (heightAt(x, z) > 2) spawnEnemy('baer', x, z); }
+}
+const HIPPO_ISLE = { x: 0, z: 0, w: null, bow: 0 };
+function buildLerna() {
+  const [cx, cz] = ll(22.74, 37.5); let x = cx, z = cz, best = -1e9;
+  for (let k = 0; k < 600; k++) { const tx = cx + rr(-180, 180), tz = cz + rr(-180, 180), h = heightAt(tx, tz); if (h < 2 || h > 40 || slopeAt(tx, tz) > 0.3) continue; let m = 1e9; for (const L of LOC_LIST) m = Math.min(m, Math.hypot(tx - L.x, tz - L.z) - L.r); for (const F of FORESTS.concat(typeof MYTH_FORESTS !== 'undefined' ? MYTH_FORESTS : [])) m = Math.min(m, Math.hypot(tx - F.x, tz - F.z) - (F.r || 60) - 20); if (roadDist(tx, tz) < 25) continue; if (m > best) { best = m; x = tx; z = tz; } }
+  LERNA.x = x; LERNA.z = z;
+  // Sumpf: dunkle Tümpel, tote Bäume, Nebelsteine
+  const mud = lam(0x2a3a1e), pond = lam(0x1e3a2a, 0x061008), dead = lam(0x3a3024);
+  for (let i = 0; i < 9; i++) { const px = x + rr(-26, 26), pz = z + rr(-26, 26), h = heightAt(px, pz); addStatic(G.cyl, i % 2 ? pond : mud, px, h + 0.04, pz, 0, rand() * 3, 0, rr(5, 11), 0.08, rr(4, 9)); }
+  for (let i = 0; i < 10; i++) { const px = x + rr(-34, 34), pz = z + rr(-34, 34), h = heightAt(px, pz); if (Math.hypot(px - x, pz - z) < 10) continue; addStatic(G.cyl8, dead, px, h + 2, pz, rr(-0.15, 0.15), 0, rr(-0.15, 0.15), 0.35, 4, 0.35); addStatic(G.cyl8, dead, px + 0.5, h + 3.4, pz, 0, 0, 0.9, 0.15, 1.8, 0.15); }
+  reserve(x, z, 30);
+  LERNA.e = spawnEnemy('hydra', x, z); LERNA.e.heads = 5;
+  const [ix, iz] = [x + 30, z + 18];
+  addNPC('Iolaos, Neffe des Herakles', ix, iz, { tunic: 0x7a4a2a, armor: 0x8a7a5a, beard: true, hair: 0x3a2a1a, weapon: 'staff', cape: 0x5a2a1a }, function () {
+    if (S.hydraDead) { talk([{ who: this.name, text: 'Du hast die Hydra bezwungen – wie einst mein Onkel Herakles! Ganz Argos singt von dir.' }]); return; }
+    if (S.torch) { talk([{ who: this.name, text: 'Du hast meine Fackel. Schlag der Hydra die Köpfe ab – das Feuer brennt die Wunden aus, sodass keine neuen nachwachsen!' }]); return; }
+    talk([{ who: this.name, text: 'Dort im Sumpf lauert die Hydra! Für jeden Kopf, den man ihr abschlägt, wachsen zwei nach. Herakles und ich haben es so gemacht: Ich brenne die Wunden mit einer Fackel aus. Nimm sie!', opts: [{ label: 'Fackel nehmen', fn: () => { S.torch = true; save(); banner('Fackel des Iolaos', 'Abgeschlagene Hydra-Köpfe wachsen nicht mehr nach.'); sfx('quest'); } }, { label: 'Ich schaffe das ohne Feuer', fn: () => { } }] }]);
+  });
+  finalizeStatic();
+  LOCS.lerna = { x, z, r: 30, name: 'Sumpf von Lerna', sub: 'Hort der Hydra', h: heightAt(x, z) };
+  LOC_LIST.push(LOCS.lerna);
+  // Interaktionen für Tiere
+  interactables.push({ pos: () => { const w = nearestWild('pferd', 4.5); return w ? new V3(w.x, w.y, w.z) : new V3(1e9, 0, 1e9); }, r: 4.5, active: () => !!nearestWild('pferd', 4.5) && !WILD.some(w => w.taming), label: () => { const w = nearestWild('pferd', 4.5); return 'Zähmen: ' + (w ? HORSES[w.breed].name.replace('Gezähmtes ', '') : 'Wildpferd'); }, fn: startTame });
+  interactables.push({ pos: () => { const w = HIPPO_ISLE.w; return w ? new V3(w.x, w.y, w.z) : new V3(1e9, 0, 1e9); }, r: 6, active: () => HIPPO_ISLE.w && !HIPPO_ISLE.w.gone && !player.gear.includes('hippogreif') && !(HIPPO_ISLE.bow > 0), label: 'Vor dem Hippogreif verbeugen', fn: bowToHippogriff });
+}
+const LERNA = { x: 0, z: 0, e: null };
+
+const _wv = new V3();
+function updateWildlife(dt) {
+  const P = player.pos, t = clock.elapsedTime, fast = player.speedNow > 8 || player.mounted || player.atkAnim > 0;
+  for (const w of WILD) {
+    if (w.gone) continue;
+    const d = Math.hypot(w.x - P.x, w.z - P.z);
+    const vis = d < 260 && !curD; w.m.root.visible = vis; if (!vis) continue;
+    if (w.kind === 'adler') {
+      w.ph += dt * 0.35; const L = w.home; w.x = L[0] + Math.cos(w.ph) * w.r; w.z = L[1] + Math.sin(w.ph) * w.r;
+      w.m.root.position.set(w.x, heightAt(w.x, w.z) * 0 + w.alt, w.z); w.m.root.rotation.set(0, w.ph + Math.PI, -0.35);
+      const f = Math.sin(t * 2.2 + w.ph * 4) * 0.25 * (Math.sin(t * 0.3 + w.r) > 0.6 ? 1 : 0.15); w.m.wings[0].rotation.z = f; w.m.wings[1].rotation.z = -f; continue;
+    }
+    if (w.kind === 'hippogreif') { updateHippogriffWild(w, dt, d); continue; }
+    // Flucht oder Grasen
+    const scary = (w.kind === 'hirsch' && d < 18 && player.speedNow > 2.5) || (w.kind === 'pferd' && d < 16 && fast);
+    if (scary && !w.taming) { w.state = 'flee'; w.flee = 4; }
+    let sp = 0;
+    if (w.state === 'flee') {
+      w.flee -= dt; if (w.flee <= 0) w.state = 'graze';
+      const a = Math.atan2(w.x - P.x, w.z - P.z); w.yaw = angLerp(w.yaw, a, Math.min(1, dt * 4)); sp = w.kind === 'hirsch' ? 13 : 15;
+    } else {
+      w.t -= dt;
+      if (w.t <= 0) { w.t = rr(3, 8); w.walk = rand() < 0.45; if (w.walk) { const a = rand() * 6.28; w.tx = w.home[0] + Math.cos(a) * 20; w.tz = w.home[1] + Math.sin(a) * 20; } }
+      if (w.taming) { w.walk = false; w.yaw = angLerp(w.yaw, Math.atan2(player.pos.x - w.x, player.pos.z - w.z), Math.min(1, dt * 2)); }
+      if (w.walk && w.tx !== undefined) { const dx = w.tx - w.x, dz = w.tz - w.z, dd = Math.hypot(dx, dz); if (dd > 1) { w.yaw = angLerp(w.yaw, Math.atan2(dx, dz), Math.min(1, dt * 2)); sp = 1.6; } else w.walk = false; }
+    }
+    if (sp) { const nx = w.x + Math.sin(w.yaw) * sp * dt, nz = w.z + Math.cos(w.yaw) * sp * dt; if (heightAt(nx, nz) > 0.8 && Math.hypot(nx - w.home[0], nz - w.home[1]) < 90) { w.x = nx; w.z = nz; } else { w.yaw += 1.5; } }
+    w.y = groundAt(w.x, w.z); w.m.root.position.set(w.x, w.y, w.z); w.m.root.rotation.y = w.yaw;
+    animateQuad(w.m, sp, dt);
+    // Kopf beim Grasen senken (Pferde trinken / fressen)
+    if (w.m.head) w.m.head.rotation.x = lerp(w.m.head.rotation.x, sp < 0.5 && !w.taming ? (w.kind === 'pferd' ? 2.9 : 0.9) : (w.kind === 'pferd' ? 2.05 : 0), Math.min(1, dt * 2));
+    if (w.taming) { w.taming.t += dt; if (d > 5 || player.speedNow > 4) { w.taming = null; toast('Das Wildpferd ist unruhig geworden. Bleib ruhig und nah dran!'); } else if (w.taming.t > 4) tameDone(w); else if (Math.floor(w.taming.t * 2) !== w.taming.last) { w.taming.last = Math.floor(w.taming.t * 2); floatText(w.x, w.y + 3, w.z, '♥'.repeat(1 + Math.floor(w.taming.t)), '#ffb0c0'); } }
+  }
+}
+function nearestWild(kind, r) { let b = null, bd = r; for (const w of WILD) { if (w.gone || w.kind !== kind) continue; const d = Math.hypot(w.x - player.pos.x, w.z - player.pos.z); if (d < bd) { bd = d; b = w; } } return b; }
+function startTame() {
+  const w = nearestWild('pferd', 4.5); if (!w) return;
+  if (player.mounted) { toast('Steig zuerst ab – zu Fuß und langsam nähern!'); return; }
+  w.taming = { t: 0, last: -1 }; w.state = 'graze'; toast('Ganz ruhig … bleib 4 Sekunden still neben dem Pferd.');
+}
+function tameDone(w) {
+  w.taming = null; w.gone = true; w.m.root.visible = false; scene.remove(w.m.root);
+  const k = w.breed; if (!player.horses.includes(k)) player.horses.push(k);
+  banner('Gezähmt: ' + HORSES[k].name, k === 'wildpferd' ? 'Ein treues Wildpferd. Beim Stallmeister kannst du es reiten.' : 'Eine seltene Rasse! Sehr schnell und ausdauernd.'); sfx('quest');
+  player.horse = k; setHorseModel(); save();
+  setTimeout(() => { const x = w.home[0] + rr(-20, 20), z = w.home[1] + rr(-20, 20); if (heightAt(x, z) > 1) addWild('pferd', x, z, { breed: wildHorseBreed(false) }); }, 240000);
+}
+function updateHippogriffWild(w, dt, d) {
+  if (player.gear.includes('hippogreif')) { w.gone = true; scene.remove(w.m.root); return; }
+  const t = clock.elapsedTime, H = HIPPO_ISLE;
+  if (d < 9 && player.speedNow > 5 && !w.trust) { w.fly = 3; if (!w.warned) { w.warned = 1; toast('Der Hippogreif ist stolz und scheu. Nähere dich langsam und verbeuge dich (E).'); } }
+  if (w.fly > 0) { w.fly -= dt; const a = t * 0.8; w.x = H.x + Math.cos(a) * 20; w.z = H.z + Math.sin(a) * 14; w.y = lerp(w.y, groundAt(w.x, w.z) + 9, Math.min(1, dt * 2)); w.yaw = a + Math.PI / 2; const f = Math.sin(t * 7) * 0.7; w.m.wings[0].rotation.z = 0.3 + f; w.m.wings[1].rotation.z = -0.3 - f; animateQuad(w.m, 0, dt); }
+  else { w.y = lerp(w.y, groundAt(w.x, w.z), Math.min(1, dt * 3)); w.m.wings[0].rotation.z = 0.9; w.m.wings[1].rotation.z = -0.9; if (d < 20) w.yaw = angLerp(w.yaw, Math.atan2(player.pos.x - w.x, player.pos.z - w.z), Math.min(1, dt * 2)); animateQuad(w.m, 0, dt); }
+  w.m.root.position.set(w.x, w.y, w.z); w.m.root.rotation.y = w.yaw;
+  if (H.bow > 0) { if (d > 6 || player.speedNow > 1.5) { H.bow = 0; hero.root.rotation.x = 0; toast('Du hast dich bewegt – der Hippogreif misstraut dir.'); } else { H.bow += dt; hero.root.rotation.x = 0.5; if (H.bow > 3.5) { H.bow = 0; hero.root.rotation.x = 0; w.trust = 1; w.gone = true; scene.remove(w.m.root); gainGear('hippogreif'); sfx('quest'); } } }
+}
+function bowToHippogriff() { const w = HIPPO_ISLE.w; if (!w || w.gone) return; if (w.fly > 0) { toast('Warte, bis er gelandet ist.'); return; } HIPPO_ISLE.bow = 0.01; toast('Du verbeugst dich tief … bleib ganz still.'); }
+// Zuchtpferde beim Stallmeister
+function breedHorses() {
+  const own = player.horses.filter(k => !HORSES[k].chariot && !HORSES[k].siege);
+  if (own.length < 2) { toast('Du brauchst mindestens zwei eigene Pferde zum Züchten.'); return; }
+  if (S.foalAt) { toast('Es wird schon ein Fohlen erwartet.'); return; }
+  if (!spend(300)) return;
+  const best = own.reduce((a, k) => Math.max(a, HORSES[k].speed[1]), 0);
+  S.foalAt = Date.now() + 180000; S.foalFast = best >= 48; save();
+  toast('Deine Pferde werden gepaart. In 3 Minuten ist das Fohlen da!', 'gold');
+}
+function checkFoal() {
+  if (!S.foalAt || Date.now() < S.foalAt) return;
+  const k = S.foalFast ? 'hellasblut' : 'zuchtpferd'; S.foalAt = 0;
+  if (!player.horses.includes(k)) player.horses.push(k);
+  banner('Ein Fohlen ist geboren!', HORSES[k].name + ' – beim Stallmeister auswählbar.'); sfx('quest'); save();
+}
 function spawnEnemy(type, x, z, over) {
   let model;
   if (type === 'wolf') model = makeWolf(pick([0x6e6a64, 0x5a5550, 0x7d7468]));
@@ -1912,6 +2122,8 @@ function spawnEnemy(type, x, z, over) {
   else if (type === 'satyr') model = makeHumanoid({ skin: 0xc99a6e, tunic: 0xc99a6e, pants: 0x5a3a22, hair: 0x3a2a1a, beard: true, horns: true, weapon: 'club' });
   else if (type === 'dryade') model = makeHumanoid({ skin: 0x7aa060, glow: 0x1a3a10, tunic: 0x4a7a3a, pants: 0x3a6a2a, hair: 0x2a6a1a, wreath: true, eyes: 0xb0ff80, weapon: 'staff' });
   else if (type === 'eber') model = makeBoar(0x4a3424, false);
+  else if (type === 'baer') model = makeBear(pick([0x5a3a22, 0x4a2e1a, 0x6a4a2e]));
+  else if (type === 'hydra') model = makeHydra();
   else if (type === 'eber_boss') model = makeBoar(0x3a2418, true);
   else if (type === 'loewe') model = makeLion();
   else if (type === 'kopfgeld') model = makeHumanoid({ tunic: 0x2a1a1a, armor: 0x4a3a2a, helmet: true, helmetCol: 0x3a3a3a, crest: 0x111111, weapon: 'axe', cape: 0x3a0a0a, beard: true, pants: 0x1a1a1a, scale: 1.15 });
@@ -1991,6 +2203,7 @@ function die() {
 }
 function damageEnemy(e, dmg, crit = false) {
   e.hp -= dmg; e.flashT = 0.15; e.state = 'chase';
+  if (e.type === 'hydra') hydraHit(e, dmg);
   if (e.type === 'gigant' && e.gi !== undefined) { S.gigHp = S.gigHp || []; S.gigHp[e.gi] = Math.max(1, Math.round(e.hp)); }
   if (!e.def.boss && !e.def.bossLike && !e.def.charge && (e.def.hitR || 0.3) < 1 && e.x !== undefined) { const kx = e.x - player.pos.x, kz = e.z - player.pos.z, kd = Math.hypot(kx, kz) || 1; e.kb = { x: kx / kd * Math.min(10, 3 + dmg * 0.05), z: kz / kd * Math.min(10, 3 + dmg * 0.05), t: 0.18 }; }
   floatText(e.x, e.y + (e.def.top || (e.type === 'wolf' ? 1.7 : 2.4)), e.z, String(Math.round(dmg)) + (crit ? '!' : ''), crit ? '#ffd24a' : '#ffffff', crit);
@@ -1998,6 +2211,7 @@ function damageEnemy(e, dmg, crit = false) {
   if (e.hp <= 0) killEnemy(e);
 }
 function killEnemy(e) {
+  if (e.type === 'hydra') { S.hydraDead = true; setTimeout(() => gainGear('hydragift'), 600); }
   setTimeout(checkLegends, 100);
   e.dead = true; e.deadT = 0; e.respawn = 100;
   if (e.site && !isMine(townsState()[e.site]) && !isMember(townsState()[e.site])) { player.crimeKills = (player.crimeKills || 0) + 1; if (player.crimeKills % 2 === 0) addCrime(1); }
@@ -2015,6 +2229,7 @@ function killEnemy(e) {
   if (e.def.boss && e.key) { banner(e.def.name + ' ist besiegt!', 'Öffne den Schatz am Ende der Halle.'); if (!S.bossDead.includes(e.key)) S.bossDead.push(e.key); sfx('quest'); save(); }
 }
 function updateEnemy(e, dt) {
+  if (e.type === 'hydra' && !e.dead) updateHydra(e, dt);
   const P = player.pos;
   let tgtAlly = null;
   if (allies.length && !e.dead && e.state === 'chase') { let best = Math.hypot(P.x - e.x, P.z - e.z); for (const a of allies) { const da = Math.hypot(a.x - e.x, a.z - e.z); if (da < best - 1 && da < 25) { best = da; tgtAlly = a; } } }
@@ -2447,6 +2662,8 @@ const DOCKS = {};
 const DOCK_TITLES = { piraeus: 'Piräus', kreta: 'Kreta', thera: 'Thera', seriphos: 'Seriphos', ithaka: 'Ithaka', troja: 'Troja', rhodos: 'Rhodos', ephesos: 'Ephesos', sirenen: 'die Sireneninsel' };
 const DOCK_PRICE = { piraeus: 10, kreta: 10, thera: 15, seriphos: 15, sirenen: 12, ithaka: 20, troja: 25, rhodos: 25, ephesos: 22 };
 const GEAR = {
+  hippogreif: { name: 'Hippogreif', desc: 'Halb Adler, halb Pferd: T zum Fliegen – deutlich schneller als Pegasus!' },
+  hydragift: { name: 'Pfeile mit Hydragift', desc: 'Deine Pfeile machen 60 % mehr Schaden.' },
   hephklinge: { name: 'Klinge des Hephaistos', desc: 'Eine glühende Götterklinge: +25 Schaden' },
   hadeshelm: { name: 'Helm des Hades', desc: 'Du erleidest 30 % weniger Schaden' },
   poseidon: { name: 'Dreizack des Poseidon & Hippokamp', desc: '+15 Schaden, mehr Reichweite – und im Wasser reitest du ein Seepferd!' },
@@ -2798,13 +3015,15 @@ function talkFerry(from) {
   opts.push({ label: 'Nein danke.', fn: () => { } });
   talk([{ who: 'Fährmann', text: from === 'piraeus' ? 'Meine Schiffe fahren durch die ganze Ägäis: Kreta, Thera, Seriphos, Ithaka, Troja, Rhodos und Ephesos. Zur Sireneninsel fährt niemand freiwillig – dafür brauchst du ein eigenes Schiff!' : 'Wohin soll ich dich bringen, Wanderer?', opts }]);
 }
+let PEG0 = null, HIPPOM = null;
 function toggleFly() {
-  if (!player.gear.includes('pegasus')) { toast('Besiege Medusa auf Seriphos, um Pegasus zu erhalten.'); return; }
+  if (!player.gear.includes('pegasus') && !player.gear.includes('hippogreif')) { toast('Besiege Medusa auf Seriphos (Pegasus) oder zähme den Hippogreif auf der Insel im Südwesten.'); return; }
+  { if (!PEG0) PEG0 = pegasus; const want = player.gear.includes('hippogreif') ? (HIPPOM || (HIPPOM = makeHippogriff(), HIPPOM.root.visible = false, scene.add(HIPPOM.root), HIPPOM)) : PEG0; if (pegasus !== want) { pegasus.root.visible = false; pegasus = want; } }
   if (curD) { toast('Unter der Erde kann Pegasus nicht fliegen.'); return; }
   if (player.flying) { stopFlying(false); return; }
   if (player.mounted) dismount(); if (player.sailing) return;
   player.flying = true; pegasus.root.visible = true; player.vy = 0; player.pos.y += 1;
-  toast('Pegasus! Leertaste: steigen · C: sinken · T: landen'); sfx('quest');
+  toast((pegasus === HIPPOM ? 'Hippogreif' : 'Pegasus') + '! Leertaste: steigen · C: sinken · T: landen'); sfx('quest');
 }
 function stopFlying(force) {
   const g = Math.max(groundAt(player.pos.x, player.pos.z), -0.5);
@@ -3229,6 +3448,11 @@ const HORSES = {
   karren: { name: 'Bauernkarren', cost: 90, speed: [22, 32], col: 0x6b4325, chariot: true, style: 'karren' },
   reisewagen: { name: 'Reisewagen mit Dach', cost: 220, speed: [27, 40], col: 0x8a6a4a, chariot: true, style: 'reise' },
   wagen: { name: 'Streitwagen', cost: 450, speed: [30, 46], col: 0xece6dc, chariot: true, war: true, style: 'streit' },
+  wildpferd: { name: 'Gezähmtes Wildpferd', cost: 0, speed: [25, 39], col: 0x8a6a4a, wild: true },
+  nisaios: { name: 'Nisäisches Pferd (selten)', cost: 0, speed: [31, 48], col: 0xd8c8a8, wild: true },
+  goldmaehne: { name: 'Goldmähne (sehr selten)', cost: 0, speed: [35, 55], col: 0xc8a040, wild: true },
+  zuchtpferd: { name: 'Zuchtpferd', cost: 0, speed: [30, 46], col: 0x5a3a22, wild: true },
+  hellasblut: { name: 'Hellasblut (Zucht)', cost: 0, speed: [38, 58], col: 0x2a1a12, wild: true },
   prunkwagen: { name: 'Goldener Prunkwagen', cost: 900, speed: [34, 52], col: 0xf4f0ea, chariot: true, war: true, style: 'prunk' },
   skorpion: { name: 'Skorpion (Pfeilgeschütz)', cost: 700, speed: [13, 20], col: 0x5a3a22, chariot: true, siege: 'skorpion', style: 'skorpion' },
   rammbock: { name: 'Rammbock', cost: 550, speed: [11, 18], col: 0x5a3a22, chariot: true, siege: 'rammbock', style: 'rammbock' },
@@ -3268,6 +3492,9 @@ function findSpotNear(L, rMin, rMax, rad) {
 const TAVERN_NAMES = ['Zum Trojanischen Pferd', 'Zur Sirene', 'Zum Koloss', 'Zur Eule der Athene', 'Zum Goldenen Widder', 'Zum Durstigen Zyklopen', 'Die Lachende Amphore', 'Zum Einäugigen Polyphem', 'Zur Weinrebe des Dionysos', 'Zum Fliegenden Pegasus', 'Die Rostige Lanze', 'Zum Schlafenden Kentauren', 'Die Salzige Möwe', 'Zum Bronzenen Stier'];
 const KEEPERS = ['Wirt Glaukos', 'Wirtin Thalia', 'Wirt Nikias', 'Wirtin Eudora', 'Wirt Lysandros', 'Wirtin Agathe', 'Wirt Dorkas', 'Wirtin Myrto', 'Wirt Bion', 'Wirtin Korinna', 'Wirt Phaidon', 'Wirtin Ismene', 'Wirt Kallias', 'Wirtin Nausikaa'];
 const RUMORS = [
+  'Ganz im Südwesten, am Rand der bekannten Welt, soll auf einer einsamen Insel ein Hippogreif leben. Verbeuge dich vor ihm, dann lässt er dich vielleicht reiten!',
+  'In den Sümpfen von Lerna bei Argos haust die Hydra. Schlägt man ihr einen Kopf ab, wachsen zwei nach – außer man brennt die Wunde mit Feuer aus.',
+  'Wildpferde grasen in Thessalien. Wer sich langsam nähert, kann eines zähmen.',
   'Man sagt, im Hain der Dryaden ganz im Norden liegt ein Schatz – aber die Baumgeister verteidigen ihn.',
   'Im Wald von Nemea haust ein Löwe, dessen Fell kein Schwert durchdringt … fast keines.',
   'Ein riesiger Eber verwüstet die Felder bei Kalydon im Westen.',
@@ -3481,13 +3708,15 @@ function cancelBounty() { S.bounty = null; for (const e of enemies.filter(e => e
 
 // ---------- Stall, Schmied, Schiffsbauer ----------
 function talkStable(wagons) {
-  const opts = Object.entries(HORSES).filter(([, h]) => !!h.chariot === !!wagons && !h.siege).map(([k, h]) => {
+  const opts = Object.entries(HORSES).filter(([k, h]) => !!h.chariot === !!wagons && !h.siege && (!h.wild || player.horses.includes(k))).map(([k, h]) => {
     const own = player.horses.includes(k);
     return { label: (own ? (player.horse === k ? '✔ ' : 'Reiten: ') : 'Kaufen: ') + h.name + ' – Tempo ' + h.speed[1] + (own ? '' : ' (' + h.cost + ' Drachmen)'), fn: () => {
       if (!own) { if (!spend(h.cost)) return; player.horses.push(k); toast(h.name + ' gehört jetzt dir!', 'gold'); }
       player.horse = k; setHorseModel(); save(); talkStable(wagons);
     } };
   });
+  if (!wagons) opts.push({ label: S.foalAt ? '🐴 Fohlen kommt in ' + Math.max(0, Math.ceil((S.foalAt - Date.now()) / 1000)) + ' s' : '🐴 Zwei deiner Pferde züchten (300 Drachmen)', fn: () => { breedHorses(); } });
+  if (!wagons) opts.push({ label: 'Wo finde ich seltene Pferde?', fn: () => talk([{ who: 'Stallmeister', text: 'In den Ebenen Thessaliens um Larissa grasen Wildpferde – manchmal sogar das edle Nisäische Pferd oder eine Goldmähne. Nähere dich langsam zu Fuß und drücke E, um eines zu zähmen. Wer zwei Pferde hat, kann bei mir züchten.', opts: [{ label: 'Zurück', fn: () => talkStable(false) }] }]) });
   opts.push({ label: 'Auf Wiedersehen', fn: () => { } });
   talk([{ who: wagons ? 'Wagenbauer Pelops' : 'Stallmeister', text: (wagons ? 'Räder, Achsen, Pferde – ich baue die schnellsten Wagen von Hellas! Streit- und Prunkwagen geben dir im Kampf +30 % Schaden.' : 'Die besten Pferde von Hellas!') + ' Dein aktuelles Gefährt: ' + HORSES[player.horse].name + '. (R zum Rufen)', opts }]);
 }
@@ -4024,7 +4253,7 @@ const SKINS = [
 ];
 function skinUnlocked(sk) { if (sk.id === 'olympia') return OLY_EVENTS.every(e => (S.olympia[e.id] || 0) === 3); if (sk.id === 'hades') return player.gear.includes('hadeshelm'); return true; }
 const upLvl = (k) => (player.up && player.up[k]) || 0;
-const bowDamage = () => 12 + upLvl('bow') * 5 + WEAPONS[player.wTier || 0].dmg * 0.5;
+const bowDamage = () => (12 + upLvl('bow') * 5 + WEAPONS[player.wTier || 0].dmg * 0.5) * (player.gear.includes('hydragift') ? 1.6 : 1);
 
 let heroOpen = false, heroTab = 'gear';
 function toggleHero() {
@@ -5021,7 +5250,7 @@ function updateSailing(dt, moving, sprint) {
   pegasus.root.visible = false; hippo.root.visible = false;
 }
 function updateFlying(dt, moving, sprint, canMove) {
-  const P = player.pos, t = clock.elapsedTime, sp = sprint ? 50 : 32;
+  const P = player.pos, t = clock.elapsedTime, sp = (sprint ? 50 : 32) * (pegasus === HIPPOM ? 1.45 : 1);
   if (moving) { P.x += _mv.x * sp * dt; P.z += _mv.z * sp * dt; player.yaw = angLerp(player.yaw, Math.atan2(_mv.x, _mv.z), Math.min(1, dt * 6)); }
   let vy = 0; if (canMove && keys.Space) vy = 15; if (canMove && (keys.KeyC || keys.ControlLeft)) vy = -18;
   P.y += vy * dt;
@@ -5336,7 +5565,7 @@ function updateHUD() {
 
 function animateWorld(dt, t) {
   U_TIME.value = t; updateGrass();
-  if (started && !paused) { updateTraffic(dt); updateQuarrels(dt); }
+  if (started && !paused) { updateTraffic(dt); updateQuarrels(dt); updateWildlife(dt); if ((checkFoal.t = (checkFoal.t || 0) + dt) > 2) { checkFoal.t = 0; checkFoal(); } }
   for (const f of fires) { f.scale.y = (f.userData.base || (f.userData.base = f.scale.y)) * (1 + Math.sin(t * 13 + f.position.x) * 0.15 + Math.sin(t * 7.3) * 0.08); f.rotation.y += dt * 2; }
   for (const c of clouds) { c.position.x += dt * 4; if (c.position.x > player.pos.x + 1700) c.position.x -= 3400; }
   water.position.set(player.pos.x, Math.sin(t * 0.6) * 0.08, player.pos.z);
@@ -5445,7 +5674,7 @@ function init() {
   hippo = makeHippo(); hippo.root.visible = false; scene.add(hippo.root);
   ship = makeShip(); ship.root.visible = false; scene.add(ship.root);
   torch = new THREE.PointLight(0xffa050, 0, 32, 1.6); scene.add(torch);
-  buildNPCs(); buildIslandNPCs(); buildInteractables(); buildEnemies(); spawnMythCreatures(); spawnDungeonEnemies();
+  buildNPCs(); buildIslandNPCs(); buildInteractables(); buildEnemies(); buildWildlife(); buildLerna(); spawnMythCreatures(); spawnDungeonEnemies();
   buildPickups();
   buildMapCanvas();
   resizeOverlay();
@@ -5461,7 +5690,7 @@ function init() {
   $('btnNew').onclick = () => startGame(false);
   const qb = $('btnQual'); if (qb) { const lbl = () => qb.textContent = QUALITY === 'hoch' ? 'Hoch' : 'Mittel (schneller)'; lbl(); qb.onclick = () => { setQuality(QUALITY === 'hoch' ? 'mittel' : 'hoch'); lbl(); }; }
   $('btnLoad').onclick = () => startGame(true);
-  window.__hellas = { travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
+  window.__hellas = { updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
   loop();
 }
 setTimeout(init, 30);

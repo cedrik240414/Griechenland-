@@ -107,6 +107,14 @@ Der Server läuft unter https://hellas-server.cedrikve.workers.dev, der Code lie
 - **Anlegen per Touch:** Beim Segeln erscheint unten der ⚓-Knopf (oder E); Land wird im Umkreis von 45 m gesucht.
 - **SVE-Studios-Intro** mit Logo-Animation beim Start (antippen zum Überspringen).
 
+## Tierwelt & Fabelwesen
+
+- **Tiere mit eigenem Verhalten:** Hirsche grasen und flüchten, wenn du rennst. Wildpferde ziehen in Herden durch Thessalien, Argolis und Böotien und senken zum Fressen den Kopf. Braunbären greifen an, wenn du ihnen zu nahe kommst. Adler kreisen über den Bergen.
+- **Pferde zähmen:** Langsam zu Fuß nähern und E drücken, dann 4 Sekunden ruhig bleiben. Seltene Rassen: Nisäisches Pferd und Goldmähne.
+- **Pferdezucht:** Beim Stallmeister zwei eigene Pferde für 300 Drachmen paaren. Nach 3 Minuten kommt ein Zuchtpferd oder das schnelle Hellasblut zur Welt.
+- **Hippogreif:** Auf einer einsamen Insel am Südwestrand der Karte. Langsam nähern, mit E verbeugen und still stehen. Danach fliegst du mit T, deutlich schneller als mit Pegasus.
+- **Hydra von Lerna:** Im Sumpf bei Argos. Für jeden abgeschlagenen Kopf wachsen zwei nach, und sie heilt sich. Iolaos gibt dir eine Fackel, mit der die Wunden ausgebrannt werden. Belohnung: Pfeile mit Hydragift (+60 % Bogenschaden).
+
 ## Steuerung
 
 | Taste | Aktion |
