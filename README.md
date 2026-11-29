@@ -138,6 +138,15 @@ Der Server läuft unter https://hellas-server.cedrikve.workers.dev, der Code lie
   - **Versteck der Schattengilde** bei Athen: Die Meisterin der Schatten vergibt 6 geheime Aufträge. Wer alle erfüllt, erhält das Gewand „Meister der Schatten“.
 - **Mondtempel der Selene** in den Bergen: öffnet sich nur nachts (20 bis 5 Uhr). Belohnung: Silberbogen der Selene (+80 % Bogenschaden).
 
+## Fischen, Haus, Handel & kleine Quests
+
+- **Fischen:** Fischer Nikias in Piräus verkauft eine Angel. Am Ufer oder Steg E drücken, bei „BISS!“ schnell nochmal E. Fänge: Sardine, Goldbrasse, Tintenfisch, Thunfisch und ganz selten der Goldene Fisch des Poseidon.
+- **Kochen:** In Tavernen, am Lagerfeuer oder an deinem Herd: Gebratener Fisch, Fischeintopf (schnelle Heilung) oder Festmahl (+20 % Schaden). Gegessen wird im Heldenmenü.
+- **Eigenes Haus in Athen:** Makler Eumenes verkauft es für 800 Drachmen. Drinnen richtest du es ein: Bett (schlafen bis zum Morgen), Herd (kochen), Truhe (täglich 1 Ambrosia), Statue der Athene, Teppich, Tisch, Waffenständer und Olivenbäumchen.
+- **Handel:** Händler in Athen, Korinth, Sparta, Rhodos, Ephesos, Troja und Kreta. Olivenöl, Wein, Keramik, Marmor, Gewürze und Purpur sind je nach Stadt billig oder gefragt. Mit Karren oder Schiff passt mehr Ladung drauf.
+- **Überfälle:** Banditen überfallen manchmal ein Dorf in deiner Nähe (🔥 auf der Karte). Die Bewohner fliehen; besiegst du die Plünderer, gibt es Gold.
+- **Kleine Quests:** Herold Stentor an der Agora in Athen hat 12 Aufträge, darunter „Der verschwundene Händler“, „Der Verräter Spartas“, „Das goldene Schwert“ und „Der Wächter der Unterwelt“. Aktive Quests stehen mit 📜 auf der Karte.
+
 ## Steuerung
 
 | Taste | Aktion |

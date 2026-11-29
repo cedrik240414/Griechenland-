@@ -620,6 +620,7 @@ function campfire(x, z) {
   for (let i = 0; i < 4; i++) f.put(G.cyl8, M.darkwood, 0, 0.15, 0, 0, i * Math.PI / 4, Math.PI / 2, 0.18, 1.6, 0.18);
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; f.put(G.sphere, M.stone2, Math.cos(a) * 1.0, 0.1, Math.sin(a) * 1.0, 0, 0, 0, 0.45, 0.35, 0.45); }
   const fm = new THREE.Mesh(G.cone, M.fire); fm.position.set(x, f.y + 0.75, z); fm.scale.set(0.9, 1.2, 0.9); scene.add(fm); fires.push(fm);
+  interactables.push({ pos: () => new V3(x, f.y, z), r: 3, active: () => fishCount() > 0, label: 'Am Lagerfeuer kochen', fn: () => cookMenu('Lagerfeuer') });
 }
 function fountain(x, z) {
   reserve(x, z, 3.5);
@@ -2221,6 +2222,7 @@ function damageEnemy(e, dmg, crit = false) {
   if (e.hp <= 0) killEnemy(e);
 }
 function killEnemy(e) {
+  if (e.sq) { S.sqKill = S.sqKill || {}; S.sqKill[e.sq] = true; }
   if (e.isBountyBoss && S.bounty && S.bounty.contract) { S.contractN = (S.contractN || 0) + 1; setTimeout(() => toast('Auftrag erfüllt! Kehre zur Schattengilde zurück.', 'gold'), 1500); }
   if (e.type === 'hydra') { S.hydraDead = true; setTimeout(() => gainGear('hydragift'), 600); }
   setTimeout(checkLegends, 100);
@@ -2323,7 +2325,7 @@ function updateEnemy(e, dt) {
   else if (m.legs) { animateQuad(m, e.speedNow, dt); for (const h of (m.heads || [m.head])) h.rotation.x = e.atkAnim > 0 ? -Math.sin(e.atkAnim * Math.PI) * 0.6 : 0; }
   else animateHumanoid(m, e.speedNow, dt, { attack: e.atkAnim });
 }
-function canRevive(e) { return !e.arena && !e.boarding && !e.cursed && e.type !== 'minotaur' && e.type !== 'gigant' && !e.def.boss && !e.def.hunter && !e.bountyOf && !(e.site && isMine(townsState()[e.site])) && !(e.ruin !== undefined && RUINS[e.ruin].chest.opened); }
+function canRevive(e) { return !e.arena && !e.raid && !e.sq && !e.boarding && !e.cursed && e.type !== 'minotaur' && e.type !== 'gigant' && !e.def.boss && !e.def.hunter && !e.bountyOf && !(e.site && isMine(townsState()[e.site])) && !(e.ruin !== undefined && RUINS[e.ruin].chest.opened); }
 function revive(e) { e.dead = false; e.hp = e.maxHp; e.x = e.home[0]; e.z = e.home[1]; e.state = 'idle'; e.m.root.rotation.z = 0; e.m.root.visible = true; }
 
 // ---------- Spieler-Angriffe ----------
@@ -2563,6 +2565,8 @@ function drawBigMap() {
   ctx.font = '15px Alegreya Sans, sans-serif'; ctx.fillStyle = '#fff3d0'; ctx.fillText('Rätsel: ' + S.quiz.length + '/' + QUIZZERS.length + '   ·   Amphoren: ' + S.amph.length + '/40   ·   Relikte: ' + player.relics.length + '/6   ·   Tempel entdeckt: ' + S.found.length + '/' + RUINS.length + '   ·   [M] schließen   ·   Zoom: zwei Finger / Mausrad', 20, 58); ctx.fillText('🚩 freier Siedlungsplatz (hier kannst du eine Stadt gründen)   ·   🏛 Stadt: gold = deine, blau = Bürger, rot = fremd', 20, 80);
   ctx.textAlign = 'center';
   ctx.textAlign = 'center'; ctx.font = '700 14px Alegreya Sans, sans-serif';
+  for (const [qx, qz, qn] of sqMarkers()) { const [x, y] = MP(qx, qz); ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('📜', x, y + 6); ctx.font = '600 13px Alegreya Sans, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(qn, x, y + 22); ctx.fillStyle = '#ffe9b0'; ctx.fillText(qn, x, y + 22); }
+  if (RAID.on) { const [x, y] = MP(RAID.on.L.x, RAID.on.L.z); ctx.font = '20px sans-serif'; ctx.fillText('🔥', x, y + 6); }
   for (const q2 of QUIZZERS) { const [x, y] = MP(q2.x, q2.z); ctx.fillStyle = S.quiz.includes(q2.id) ? '#4a5a6a' : '#1a3a5a'; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); ctx.fillStyle = S.quiz.includes(q2.id) ? '#9aa' : '#8fe0ff'; ctx.fillText(S.quiz.includes(q2.id) ? '✓' : '?', x, y + 5); }
   for (const tv of TAVERNS) { const [x, y] = MP(tv.x, tv.z); ctx.fillText('🍺', x + 12, y + 14); }
   if (S.bounty) { const [x, y] = MP(S.bounty.x, S.bounty.z); ctx.fillStyle = '#e0402a'; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText('☠', x, y + 5); }
@@ -2782,8 +2786,7 @@ function buildDungeonInterior(def) {
   interactables.push({ pos: () => new V3(r0.x, O.y, r0.z - r0.L / 2 + 1.8), label: 'Zurück an die Oberfläche', r: 3.2, fn: exitDungeon });
   // Schatz
   const rl = rooms[rooms.length - 1];
-  const ch = addChest(rl.x, O.y, rl.z + rl.L / 2 - 4, Math.PI, def.reward ? 3 : 2);
-  ch.dungeon = idx; def.chest = ch;
+  if (!def.noChest) { const ch = addChest(rl.x, O.y, rl.z + rl.L / 2 - 4, Math.PI, def.reward ? 3 : 2); ch.dungeon = idx; def.chest = ch; }
 }
 function spawnDungeonEnemies() {
   for (const def of DUNGEONS) {
@@ -3635,6 +3638,7 @@ const WEAPONS = [
   { name: 'Langschwert', cost: 260, dmg: 16, model: 'longsword', reach: 3.6, cd: 0.7 },
   { name: 'Doppelaxt (Labrys)', cost: 320, dmg: 26, model: 'axe', reach: 3.1, cd: 0.9 },
   { name: 'Kriegshammer (wirft Gegner um)', cost: 480, dmg: 36, model: 'hammer', reach: 3.0, cd: 1.15, knock: true },
+  { name: 'Goldenes Schwert (legendär)', cost: 0, dmg: 30, model: 'longsword', reach: 3.5, cd: 0.6, legend: true },
 ];
 const ARMORS = [
   { name: 'Keine Rüstung (Tunika)', cost: 0, red: 0, hp: 0 }, { name: 'Leinenpanzer', cost: 70, red: 0.1, hp: 20, col: 0xe8e0cc },
@@ -3744,10 +3748,214 @@ function buildServices() {
     addNPC('Schiffsbauer Argos', x, z, { tunic: 0x3a5a7a, pants: 0x2a3a4a, beard: true, hair: 0x6a5a4a }, talkShipwright);
   }
 }
+// ============================================================
+// Fischen & Kochen, eigenes Haus, Handel, Überfälle, kleine Quests
+// ============================================================
+const FISH = [
+  { k: 'sardine', name: 'Sardine', p: 0.42, val: 4 }, { k: 'brasse', name: 'Goldbrasse', p: 0.28, val: 8 }, { k: 'tintenfisch', name: 'Tintenfisch', p: 0.15, val: 12 },
+  { k: 'thunfisch', name: 'Thunfisch', p: 0.11, val: 20 }, { k: 'goldfisch', name: 'Goldener Fisch des Poseidon', p: 0.04, val: 120 },
+];
+const DISHES = [
+  { k: 'gebraten', name: 'Gebratener Fisch', need: { any: 1 }, heal: 45, desc: '+45 Leben' },
+  { k: 'eintopf', name: 'Fischeintopf (Kakavia)', need: { any: 3 }, heal: 100, buff: 'regen', desc: '+100 Leben, schnelle Heilung 2 Min.' },
+  { k: 'festmahl', name: 'Festmahl mit Thunfisch', need: { thunfisch: 1, any: 2 }, heal: 999, buff: 'power', desc: 'volle Heilung, +20 % Schaden für 2 Min.' },
+];
+function fishCount() { return Object.values(S.fish || {}).reduce((a, b) => a + b, 0); }
+function waterAhead(turn) { const P = player.pos; for (let d = 1; d <= 7; d += 1.5) { const x = P.x + Math.sin(player.yaw) * d, z = P.z + Math.cos(player.yaw) * d; if (heightAt(x, z) < -0.8) return [x, z]; } for (let a = 0; a < 6.28; a += 0.5) { const x = P.x + Math.sin(a) * 4, z = P.z + Math.cos(a) * 4; if (heightAt(x, z) < -0.8) { if (turn) player.yaw = a; return [x, z]; } } return null; }
+const FISHING = { on: false, t: 0, bite: 0, bob: null };
+function startFishing() {
+  if (!S.rod) { toast('Du brauchst eine Angel – Fischer Nikias in Piräus verkauft eine.'); return; }
+  if (FISHING.on) { reelIn(); return; }
+  const w = waterAhead(true); if (!w) { toast('Stell dich ans Wasser, um zu angeln.'); return; }
+  FISHING.on = true; FISHING.t = rr(2.5, 7); FISHING.bite = 0;
+  if (!FISHING.bob) { FISHING.bob = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), lam(0xd02020)); scene.add(FISHING.bob); }
+  FISHING.bob.visible = true; FISHING.bob.position.set(w[0], 0.05, w[1]);
+  toast('Angel ausgeworfen … warte auf einen Biss, dann E!');
+}
+function reelIn() {
+  const ok = FISHING.bite > 0; FISHING.on = false; FISHING.bob.visible = false;
+  if (!ok) { toast('Zu früh! Der Fisch ist weg.'); return; }
+  let r = rand(), f = FISH[0]; for (const x of FISH) { if (r < x.p) { f = x; break; } r -= x.p; }
+  S.fish = S.fish || {}; S.fish[f.k] = (S.fish[f.k] || 0) + 1; S.fishCaught = (S.fishCaught || 0) + 1;
+  floatText(player.pos.x, player.pos.y + 2.4, player.pos.z, '🐟 ' + f.name + '!', f.k === 'goldfisch' ? '#ffd24a' : '#bfe8ff', f.k === 'goldfisch'); sfx('coin'); save();
+}
+function updateFishing(dt) {
+  if (!FISHING.on) return;
+  if (player.speedNow > 1 || player.sailing || dialog) { FISHING.on = false; FISHING.bob.visible = false; return; }
+  const t = clock.elapsedTime;
+  if (FISHING.bite > 0) { FISHING.bite -= dt; FISHING.bob.position.y = -0.15 + Math.sin(t * 30) * 0.08; if (FISHING.bite <= 0) { FISHING.on = false; FISHING.bob.visible = false; toast('Zu spät – der Fisch hat den Köder gestohlen.'); } return; }
+  FISHING.t -= dt; FISHING.bob.position.y = 0.05 + Math.sin(t * 2) * 0.04;
+  if (FISHING.t <= 0) { FISHING.bite = 1.3; floatText(player.pos.x, player.pos.y + 2.6, player.pos.z, 'BISS! Jetzt E!', '#ffd24a', true); sfx('block'); }
+}
+function cookMenu(where) {
+  const n = fishCount(); S.food = S.food || {};
+  const opts = DISHES.map(d => ({ label: 'Kochen: ' + d.name + ' (' + d.desc + ')', fn: () => cook(d, where) }));
+  opts.push({ label: 'Fang verkaufen (' + Object.entries(S.fish || {}).reduce((a, [k, c]) => a + c * FISH.find(f => f.k === k).val, 0) + ' Drachmen)', fn: () => { let m = 0; for (const [k, c] of Object.entries(S.fish || {})) m += c * FISH.find(f => f.k === k).val; S.fish = {}; if (m) addMoney(m); save(); } });
+  opts.push({ label: 'Fertig', fn: () => { } });
+  talk([{ who: where, text: 'Dein Fang: ' + (n ? Object.entries(S.fish).filter(([, c]) => c).map(([k, c]) => c + '× ' + FISH.find(f => f.k === k).name).join(', ') : 'nichts') + '. Gekochte Speisen: ' + (Object.entries(S.food).filter(([, c]) => c).map(([k, c]) => c + '× ' + DISHES.find(d => d.k === k).name).join(', ') || 'keine') + '. (Essen im Heldenmenü)', opts }]);
+}
+function takeFish(n, special) {
+  const F = S.fish || {}; if (special) { if (!(F[special] > 0)) return false; }
+  const total = fishCount() - (special ? 1 : 0); if (total < n) return false;
+  if (special) F[special]--;
+  for (const f of FISH) { while (n > 0 && F[f.k] > 0) { F[f.k]--; n--; } }
+  return true;
+}
+function cook(d, where) {
+  if (!takeFish(d.need.any || 0, d.need.thunfisch ? 'thunfisch' : null)) { toast('Nicht genug Fisch für ' + d.name + '.'); cookMenu(where); return; }
+  S.food = S.food || {}; S.food[d.k] = (S.food[d.k] || 0) + 1; toast('Gekocht: ' + d.name, 'gold'); sfx('drink'); save(); cookMenu(where);
+}
+function eatDish(k) {
+  const d = DISHES.find(x => x.k === k); if (!d || !(S.food[k] > 0)) return;
+  S.food[k]--; player.hp = Math.min(player.maxHp, player.hp + d.heal); player.stamina = 100;
+  if (d.buff === 'regen') player.regenUntil = clock.elapsedTime + 120;
+  if (d.buff === 'power') player.powerUntil = clock.elapsedTime + 120;
+  toast('Lecker! ' + d.name + ': ' + d.desc, 'gold'); sfx('drink'); save();
+}
+// ---------- Eigenes Haus in Athen ----------
+const FURNITURE = [
+  { k: 'bett', name: 'Bett', cost: 80, desc: 'Schlafen: volle Heilung und bis zum Morgen schlafen' }, { k: 'tisch', name: 'Tisch mit Stühlen', cost: 60 },
+  { k: 'kamin', name: 'Herdstelle', cost: 150, desc: 'Zuhause kochen' }, { k: 'teppich', name: 'Persischer Teppich', cost: 70 },
+  { k: 'waffen', name: 'Waffenständer', cost: 120 }, { k: 'statue', name: 'Statue der Athene', cost: 220 }, { k: 'truhe', name: 'Truhe', cost: 90, desc: 'Ambrosia-Vorrat: holt sich jeden Tag 1 Ambrosia' }, { k: 'pflanzen', name: 'Olivenbäumchen', cost: 40 },
+];
+const HOME = { def: null, meshes: {} };
+function buildHome() {
+  const L = LOCS.athen, sp = findSpotNear(L, L.r * 0.7, L.r * 1.15, 7); if (!sp) return;
+  const rot = Math.round(Math.atan2(L.x - sp[0], L.z - sp[1]) / (Math.PI / 2)) * Math.PI / 2, f = new Frame(sp[0], sp[1], rot);
+  FORCE_BUILD = true; house(sp[0], sp[1], rot, 7, 6, 4.2); FORCE_BUILD = false; reserve(sp[0], sp[1], 7);
+  const [dx, dz] = f.w(0, 3.6);
+  const def = { key: 'heim', name: 'Dein Haus in Athen', sub: 'Trautes Heim', theme: 'house', rooms: 1, enemies: [], peaceful: true, noChest: true, req: () => !!S.house, reqMsg: 'Das Haus steht zum Verkauf. Makler Eumenes vor der Tür verkauft es für 800 Drachmen.' };
+  def.at = [dx, dz];
+  buildDungeonInterior(def); def.out = f.w(0, 5.5);
+  interactables.push({ pos: () => new V3(dx, heightAt(dx, dz), dz), r: 2.8, label: () => S.house ? 'Dein Haus betreten' : 'Haus zu verkaufen', fn: () => enterDungeon(def) });
+  const [mx, mz] = f.w(2.8, 5);
+  addNPC('Makler Eumenes', mx, mz, { tunic: 0x5a3a6a, beard: true, hair: 0x6a6a6a, belt: 0xb98d3a }, function () {
+    if (S.house) { talk([{ who: this.name, text: 'Wie gefällt dir dein Haus? Möbel kaufst du drinnen.' }]); return; }
+    talk([{ who: this.name, text: 'Ein schönes Stadthaus mitten in Athen – mit Platz für Bett, Herd, Statue und mehr. 800 Drachmen.', opts: [{ label: 'Haus kaufen (800 Drachmen)', fn: () => { if (spend(800)) { S.house = true; S.furn = S.furn || []; banner('Dein eigenes Haus!', 'Geh hinein und richte es ein.'); sfx('quest'); save(); } } }, { label: 'Später', fn: () => { } }] }]);
+  });
+  HOME.def = def;
+  const r = def.R[0], y = def.O.y, mk = (k, geo, mat, x, yy, z, sx, sy, sz, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(r.x + x, y + yy, r.z + z); m.scale.set(sx, sy, sz); m.rotation.y = ry; m.castShadow = true; m.visible = false; scene.add(m); (HOME.meshes[k] = HOME.meshes[k] || []).push(m); };
+  mk('bett', G.box, lam(0x6a4a2a), -6, 0.35, 6, 2.2, 0.7, 4); mk('bett', G.box, lam(0xe8e0cc), -6, 0.8, 6, 2, 0.25, 3.6); mk('bett', G.box, lam(0x9a2a2a), -6, 0.95, 6.8, 2.05, 0.15, 2);
+  mk('tisch', G.cyl, lam(0x7a5230), 0, 0.85, 0, 2.4, 0.15, 2.4); mk('tisch', G.cyl8, lam(0x5a3a22), 0, 0.42, 0, 0.3, 0.85, 0.3); for (const a of [0, 1.6, 3.2, 4.7]) mk('tisch', G.box, lam(0x6a4a2a), Math.sin(a) * 1.8, 0.45, Math.cos(a) * 1.8, 0.7, 0.9, 0.7);
+  mk('kamin', G.box, M.stone2, 6, 1.0, 6, 3, 2, 1.6); mk('kamin', G.cone, M.fire, 6, 0.8, 5.6, 0.8, 1.0, 0.8);
+  mk('teppich', G.box, lam(0x8a2a3a), 0, 0.03, 0, 6, 0.04, 4); mk('teppich', G.box, lam(0xc8a040), 0, 0.04, 0, 5, 0.04, 3);
+  mk('waffen', G.box, lam(0x5a3a22), 6.5, 1.2, -3, 0.3, 2.4, 3); mk('waffen', G.box, lam(0xd8d8d0), 6.2, 1.6, -3.8, 0.05, 1.6, 0.12); mk('waffen', G.cyl8, M.wood, 6.2, 1.5, -2.6, 0.06, 2.6, 0.06); mk('waffen', G.cyl, M.bronze, 6.2, 1.4, -3.2, 0.9, 0.08, 0.9, 0);
+  mk('statue', G.box, M.marble2, -6, 0.5, -5, 1.4, 1, 1.4); mk('statue', G.cyl, M.marble, -6, 2.0, -5, 0.8, 2, 0.6); mk('statue', G.sphere, M.marble, -6, 3.3, -5, 0.6, 0.7, 0.6); mk('statue', G.cone, M.bronze, -6, 3.85, -5, 0.6, 0.5, 0.6);
+  mk('truhe', G.box, lam(0x6a4a2a), 3, 0.45, 7, 1.6, 0.9, 1); mk('truhe', G.box, M.bronze, 3, 0.92, 7, 1.65, 0.08, 1.05);
+  for (const [x, z] of [[-7, -1], [7, 2]]) { mk('pflanzen', G.cyl, M.terracotta, x, 0.4, z, 0.8, 0.8, 0.8); mk('pflanzen', G.sphere, lam(0x7b8a4c), x, 1.5, z, 1.3, 1.3, 1.3); }
+  interactables.push({ pos: () => new V3(r.x, y, r.z + 3), r: 4, active: () => curD === def, label: 'Haus einrichten', fn: furnishMenu });
+  interactables.push({ pos: () => new V3(r.x - 6, y, r.z + 6), r: 2.8, active: () => curD === def && (S.furn || []).includes('bett'), label: 'Schlafen bis zum Morgen', fn: () => { fadeTo(() => { S.time = 0.27; player.hp = player.maxHp; player.stamina = 100; toast('Gut geschlafen – ein neuer Tag beginnt!', 'gold'); save(); }); } });
+  interactables.push({ pos: () => new V3(r.x + 6, y, r.z + 5), r: 2.8, active: () => curD === def && (S.furn || []).includes('kamin'), label: 'Am Herd kochen', fn: () => cookMenu('Deine Herdstelle') });
+  interactables.push({ pos: () => new V3(r.x + 3, y, r.z + 7), r: 2.5, active: () => curD === def && (S.furn || []).includes('truhe'), label: 'Truhe öffnen', fn: () => { const day = Math.floor(Date.now() / 86400000); if (S.chestDay === day) { toast('Die Truhe ist leer. Morgen liegt wieder Ambrosia darin.'); return; } S.chestDay = day; player.potions += 1; toast('+1 Ambrosia aus deiner Truhe', 'gold'); save(); } });
+}
+function applyFurniture() { for (const [k, list] of Object.entries(HOME.meshes)) for (const m of list) m.visible = (S.furn || []).includes(k); }
+function furnishMenu() {
+  S.furn = S.furn || [];
+  const opts = FURNITURE.filter(f => !S.furn.includes(f.k)).map(f => ({ label: f.name + ' – ' + f.cost + ' Drachmen' + (f.desc ? ' (' + f.desc + ')' : ''), fn: () => { if (spend(f.cost)) { S.furn.push(f.k); applyFurniture(); toast(f.name + ' aufgestellt!', 'gold'); save(); } furnishMenu(); } }));
+  opts.push({ label: 'Fertig', fn: () => { } });
+  talk([{ who: 'Dein Haus', text: 'Eingerichtet: ' + (S.furn.map(k => FURNITURE.find(f => f.k === k).name).join(', ') || 'noch nichts') + '.', opts }]);
+}
+// ---------- Handel zwischen den Städten ----------
+const GOODS = [
+  { k: 'oel', name: 'Olivenöl', base: 20 }, { k: 'wein', name: 'Wein', base: 26 }, { k: 'keramik', name: 'Keramik', base: 32 },
+  { k: 'marmor', name: 'Marmor', base: 45 }, { k: 'gewuerz', name: 'Gewürze', base: 60 }, { k: 'purpur', name: 'Purpurstoff', base: 90 },
+];
+const MARKETS = {
+  athen: { oel: 0.7, keramik: 0.75, marmor: 0.8, gewuerz: 1.35, purpur: 1.3 }, korinth: { keramik: 0.65, wein: 1.2, gewuerz: 1.2 },
+  sparta: { oel: 1.3, wein: 0.8, keramik: 1.4, purpur: 1.4 }, rhodos: { wein: 0.7, purpur: 1.2, marmor: 1.3 },
+  ephesos: { gewuerz: 0.65, purpur: 0.75, oel: 1.35, marmor: 1.2 }, troja: { gewuerz: 0.8, oel: 1.4, keramik: 1.3 }, kreta: { oel: 0.75, wein: 0.85, marmor: 1.4, gewuerz: 1.1 },
+};
+function marketPrice(city, g, sell) { const f = (MARKETS[city] || {})[g.k] || 1, day = Math.floor((S.played || 0) / 600), drift = 0.9 + 0.2 * (Math.sin(day * 1.7 + g.base) * 0.5 + 0.5); return Math.max(2, Math.round(g.base * f * drift * (sell ? 0.85 : 1))); }
+function cargoCap() { return 8 + (player.horses.some(k => HORSES[k].chariot && !HORSES[k].war && !HORSES[k].siege) ? 12 : 0) + (player.hasShip ? 20 : 0); }
+function cargoCount() { return Object.values(S.cargo || {}).reduce((a, b) => a + b, 0); }
+function talkTrade(city) {
+  S.cargo = S.cargo || {};
+  const opts = [];
+  for (const g of GOODS) {
+    const b = marketPrice(city, g, false), s2 = marketPrice(city, g, true), have = S.cargo[g.k] || 0;
+    opts.push({ label: 'Kaufen: ' + g.name + ' für ' + b + ' Dr' + (((MARKETS[city] || {})[g.k] || 1) < 0.9 ? ' (günstig hier!)' : ''), fn: () => { if (cargoCount() >= cargoCap()) { toast('Kein Platz mehr (' + cargoCap() + ' Ladung). Ein Karren oder ein Schiff gibt mehr Platz.'); return; } if (spend(b)) { S.cargo[g.k] = have + 1; save(); } talkTrade(city); } });
+    if (have) opts.push({ label: 'Verkaufen: ' + g.name + ' (' + have + ') für je ' + s2 + ' Dr' + (((MARKETS[city] || {})[g.k] || 1) > 1.1 ? ' (gefragt hier!)' : ''), fn: () => { S.cargo[g.k]--; addMoney(s2); S.tradeProfit = (S.tradeProfit || 0) + s2; save(); talkTrade(city); } });
+  }
+  opts.push({ label: 'Fertig', fn: () => { } });
+  talk([{ who: 'Händler in ' + LOCS[city].name, text: 'Kaufe billig, verkaufe teuer! Ladung: ' + cargoCount() + '/' + cargoCap() + '. ' + (Object.entries(S.cargo).filter(([, c]) => c).map(([k, c]) => c + '× ' + GOODS.find(g => g.k === k).name).join(', ') || 'leer'), opts }]);
+}
+function buildTraders() {
+  for (const city of Object.keys(MARKETS)) {
+    const L = LOCS[city]; if (!L) continue; const sp = findSpotNear(L, 8, L.r * 0.9, 3); if (!sp) continue; reserve(sp[0], sp[1], 3);
+    const f = new Frame(sp[0], sp[1], rand() * 6.28); f.box(M.wood, 0, 0, 0, 3, 0.9, 1.4, true); f.put(G.prism, lam(pick([0xa8302a, 0x2a4d8f, 0x5a7a2a])), 0, 2.6, 0, 0, Math.PI / 2, 0, 1.8, 0.6, 3.4); for (const s of [-1, 1]) f.put(G.cyl8, M.wood, s * 1.4, 1.3, -0.6, 0, 0, 0, 0.1, 2.6, 0.1);
+    for (let k = 0; k < 3; k++) f.put(ampGeo, M.terracotta, -0.9 + k * 0.9, 0.9, 0, 0, 0, 0, 0.5, 0.5, 0.5);
+    const [nx, nz] = f.w(0, 1.4); addNPC('Händler ' + pick(['Kallias', 'Demeas', 'Hipparchos', 'Lykon', 'Mnason']), nx, nz, { tunic: pick([0x8a6a3a, 0x5a3a6a, 0x3a5a7a]), beard: true, belt: 0xb98d3a }, () => talkTrade(city));
+  }
+  // Fischer mit Angeln
+  const P = LOCS.piraeus; const sp = findSpotNear(P, 6, P.r, 2.5);
+  if (sp) addNPC('Fischer Nikias', sp[0], sp[1], { tunic: 0x6a7a8a, pants: 0x3a3024, beard: true, hair: 0x8a8a8a }, function () { talk([{ who: this.name, text: S.rod ? 'Wirf die Angel am Ufer oder auf einem Steg aus (E), und wenn es zappelt – schnell E! Kochen kannst du in Tavernen, am Lagerfeuer oder an deinem Herd.' : 'Willst du angeln lernen? Hier, eine gute Angel aus Schilfrohr.', opts: S.rod ? [{ label: 'Fang verkaufen / kochen', fn: () => cookMenu('Fischer Nikias') }, { label: 'Tschüss', fn: () => { } }] : [{ label: 'Angel kaufen (30 Drachmen)', fn: () => { if (spend(30)) { S.rod = true; toast('Angel gekauft! Am Wasser: E zum Angeln.', 'gold'); save(); } } }, { label: 'Nein danke', fn: () => { } }] }]); });
+  interactables.push({ pos: () => { const w = FISHING.on ? null : waterAhead(false); return FISHING.on ? player.pos : w ? new V3((w[0] + player.pos.x * 2) / 3, player.pos.y, (w[1] + player.pos.z * 2) / 3) : new V3(1e9, 0, 1e9); }, r: 3.5, active: () => S.rod && !player.sailing && !curD && !player.mounted && !dialog && (FISHING.on || !!waterAhead(false)), label: () => FISHING.on ? (FISHING.bite > 0 ? 'Einholen!' : 'Angel einholen') : '🎣 Angeln', fn: startFishing });
+}
+// ---------- Überfälle auf Dörfer ----------
+const RAID = { on: null, next: 240 };
+function updateRaids(dt) {
+  if (curD) return;
+  if (RAID.on) {
+    const R = RAID.on; R.t -= dt;
+    if (R.list.every(e => e.dead)) { addMoney(150); banner(R.L.name + ' ist gerettet!', 'Die Bewohner danken dir – 150 Drachmen.'); S.raidsWon = (S.raidsWon || 0) + 1; for (const e of R.list) removeEnemy(e); RAID.on = null; RAID.next = rr(300, 520); save(); return; }
+    if (R.t <= 0) { toast('Die Banditen haben ' + R.L.name + ' geplündert und sind abgezogen.'); for (const e of R.list) removeEnemy(e); RAID.on = null; RAID.next = rr(300, 520); }
+    return;
+  }
+  RAID.next -= dt; if (RAID.next > 0) return;
+  RAID.next = 60;
+  const P = player.pos; const L = LOC_LIST.find(L => L.city && !L.hidden && L !== LOCS.athen && Math.hypot(L.x - P.x, L.z - P.z) < 180 && Math.hypot(L.x - P.x, L.z - P.z) > 30);
+  if (!L) return;
+  const list = [];
+  for (let i = 0; i < 5; i++) { const a = rand() * 6.28; const x = L.x + Math.cos(a) * L.r * 0.6, z = L.z + Math.sin(a) * L.r * 0.6; if (heightAt(x, z) < 1) continue; const e = spawnEnemy(i === 0 ? 'kopfgeld' : 'bandit', x, z, i === 0 ? { name: 'Anführer der Plünderer' } : undefined); e.raid = true; e.home = [L.x, L.z]; list.push(e); }
+  if (!list.length) return;
+  RAID.on = { L, list, t: 240 };
+  banner('Überfall auf ' + L.name + '!', 'Banditen plündern das Dorf – hilf den Bewohnern!'); sfx('hurt');
+}
+// ---------- Kleine Quests ----------
+const SIDEQ = [
+  { id: 'haendler', name: 'Der verschwundene Händler', text: 'Händler Demades ist auf dem Weg nach Delphi verschwunden. Finde ihn!', setup: () => { const L = LOCS.delphi; let x = L.x + 90, z = L.z + 60; for (let k = 0; k < 40 && heightAt(x, z) < 2; k++) { x = L.x + rr(-150, 150); z = L.z + rr(-150, 150); } SQ_POS.haendler = [x, z]; const n = addNPC('Händler Demades', x, z, { tunic: 0x8a6a3a, beard: true, belt: 0xb98d3a }, function () { if (S.sq.haendler === 'active') { S.sq.haendler = 'done'; sqReward('haendler', 180); talk([{ who: this.name, text: 'Den Göttern sei Dank! Wölfe haben mich in diese Senke gejagt. Hier, nimm das als Dank!' }]); } else talk([{ who: this.name, text: 'Ich ruhe mich noch aus, bevor ich weiterziehe.' }]); }); }, done: () => S.sq.haendler === 'done' },
+  { id: 'verraeter', name: 'Der Verräter Spartas', text: 'Ein Spion verkauft Spartas Geheimnisse. Er versteckt sich in den Hügeln bei Sparta.', setup: () => { const L = LOCS.sparta; let x = L.x - 80, z = L.z - 70; for (let k = 0; k < 40 && heightAt(x, z) < 2; k++) { x = L.x + rr(-140, 140); z = L.z + rr(-140, 140); } SQ_POS.verraeter = [x, z]; const e = spawnEnemy('kopfgeld', x, z, { name: 'Spion Ephialtes' }); e.sq = 'verraeter'; }, done: () => S.sqKill && S.sqKill.verraeter },
+  { id: 'schwert', name: 'Das goldene Schwert', text: 'In den Ruinen von Tiryns soll ein goldenes Schwert liegen.', setup: () => { const r = RUINS.find(r => r.name === 'Ruinen von Tiryns') || RUINS.find(r => r.kind === 'old'); SQ_POS.schwert = [r.x + 2, r.z + 2]; }, pickup: true, done: () => S.sq.schwert === 'done' },
+  { id: 'piraten', name: 'Die Insel der Piraten', text: 'Besiege den Piratenkapitän auf der Insel der Piraten zwischen Kreta und Rhodos.', pos: () => [PIRATE_ISLE.x, PIRATE_ISLE.z], done: () => PIRATE_ISLE.boss && PIRATE_ISLE.boss.dead },
+  { id: 'kreta', name: 'Das Geheimnis von Kreta', text: 'Dringe in das Labyrinth von Knossos ein und besiege den Minotauros.', pos: () => SPOTS.mazeCenter, done: () => !!S.minoDead },
+  { id: 'fluch', name: 'Der Fluch des Tempels', text: 'Öffne nachts die verfluchte Truhe auf Nekronesos.', pos: () => [GHOST.x, GHOST.z], done: () => !!S.cursedChest },
+  { id: 'sohn', name: 'Der verlorene Sohn', text: 'Eine Mutter in Athen vermisst ihren Sohn Alexios, der zu den Thermopylen zog.', setup: () => { const L = LOCS.thermopylen; let x = L.x + 20, z = L.z + 10; for (let k = 0; k < 40 && heightAt(x, z) < 2; k++) { x = L.x + rr(-60, 60); z = L.z + rr(-60, 60); } SQ_POS.sohn = [x, z]; addNPC('Soldat Alexios', x, z, { tunic: 0x8a1a1a, armor: 0x9a8a5a, helmet: true, shield: true, weapon: 'spear' }, function () { if (S.sq.sohn === 'active') { S.sq.sohn = 'done'; sqReward('sohn', 200); talk([{ who: this.name, text: 'Meine Mutter sorgt sich? Sag ihr, ich lebe und komme zum Erntefest heim! Hier, für deine Mühe.' }]); } else talk([{ who: this.name, text: 'Wir halten den Pass!' }]); }); }, done: () => S.sq.sohn === 'done' },
+  { id: 'arena', name: 'Die Arena von Athen', text: 'Gewinne alle fünf Wellen in der Arena von Athen.', pos: () => [ARENA.x, ARENA.z], done: () => !!S.arenaWon },
+  { id: 'todesschiff', name: 'Das Schiff des Todes', text: 'Entere nachts das Schiff des Todes vor Nekronesos.', pos: () => [GHOST.x, GHOST.z], done: () => !!S.ghostBeaten },
+  { id: 'poseidon', name: 'Der Zorn des Poseidon', text: 'Poseidon zürnt den Seeräubern. Kapere oder versenke 3 Piratenschiffe.', done: () => (S.piratesBeaten || 0) >= 3 },
+  { id: 'grab', name: 'Das Grab des Königs', text: 'Finde das Grab des Agamemnon und öffne seine Grabkammer.', pos: () => { const r = RUINS.find(r => r.name === 'Grab des Agamemnon'); return r ? [r.x, r.z] : null; }, done: () => { const r = RUINS.find(r => r.name === 'Grab des Agamemnon'); return !!(r && r.chest.opened); } },
+  { id: 'unterwelt', name: 'Der Wächter der Unterwelt', text: 'Steig in die Unterwelt hinab und besiege Kerberos.', pos: () => [LOCS.hadesTor.x, LOCS.hadesTor.z], done: () => S.bossDead.includes('hades') },
+];
+const SQ_POS = {};
+function sqReward(id, m) { const q = SIDEQ.find(q => q.id === id); addMoney(m); banner('Quest erfüllt: ' + q.name, '+' + m + ' Drachmen'); S.sqDone = S.sqDone || []; if (!S.sqDone.includes(id)) S.sqDone.push(id); sfx('quest'); updateSideText(); save(); }
+function acceptSQ(q) { S.sq = S.sq || {}; S.sq[q.id] = 'active'; if (q.setup) q.setup(); toast('Neue Quest: ' + q.name, 'gold'); sfx('quest'); updateSideText(); save(); }
+function talkQuestBoard() {
+  S.sq = S.sq || {}; S.sqDone = S.sqDone || [];
+  const open = SIDEQ.filter(q => !S.sq[q.id] && !S.sqDone.includes(q.id));
+  const opts = open.slice(0, 8).map(q => ({ label: '📜 ' + q.name + ' – ' + q.text, fn: () => acceptSQ(q) }));
+  opts.push({ label: 'Fertig', fn: () => { } });
+  talk([{ who: 'Herold Stentor', text: 'Hört, hört! Aufträge für mutige Helden. Erledigt: ' + S.sqDone.length + '/' + SIDEQ.length + '. Aktiv: ' + (SIDEQ.filter(q => S.sq[q.id] === 'active').map(q => q.name).join(', ') || 'keine') + '.', opts }]);
+}
+function updateSideQuests() {
+  S.sq = S.sq || {}; S.sqDone = S.sqDone || [];
+  for (const q of SIDEQ) {
+    if (S.sq[q.id] !== 'active' && !(S.sq[q.id] === 'done' && !S.sqDone.includes(q.id))) continue;
+    if (q.id === 'schwert' && S.sq.schwert === 'active') { const p = SQ_POS.schwert; if (p && Math.hypot(player.pos.x - p[0], player.pos.z - p[1]) < 3.5) { S.sq.schwert = 'done'; if (!player.weapons.includes(9)) player.weapons.push(9); sqReward('schwert', 100); banner('Das goldene Schwert!', 'Im Heldenmenü ausrüstbar: 30 Schaden.'); } continue; }
+    if (q.done() && !S.sqDone.includes(q.id)) { S.sq[q.id] = 'done'; sqReward(q.id, 250); }
+  }
+}
+function updateSideText() { const el = $('sideText'); if (!el) return; const act = SIDEQ.filter(q => (S.sq || {})[q.id] === 'active'); el.textContent = act.length ? '📜 ' + act.map(q => q.name).join(' · ') : ''; }
+function sqMarkers() { const out = []; for (const q of SIDEQ) { if ((S.sq || {})[q.id] !== 'active') continue; const p = SQ_POS[q.id] || (q.pos && q.pos()); if (p) out.push([p[0], p[1], q.name]); } return out; }
+function buildQuestBoard() {
+  const [ax, az] = SPOTS.agora; const x = ax + 6, z = az - 5;
+  const f = new Frame(x, z, 0); f.box(M.wood, 0, 0, 0, 2.6, 2.2, 0.25, true); f.box(lam(0xe8dcc0), 0, 1.0, 0.14, 2.2, 1.0, 0.04);
+  addNPC('Herold Stentor', x + 1.5, z + 1.5, { tunic: 0xd8c040, cape: 0x2a4d8f, beard: true, weapon: 'staff' }, talkQuestBoard);
+}
 function talkTavern(tv) {
   const W = tv.keeper, opts = [
     { label: 'Essen und ein Bett (10 Drachmen) – volle Heilung', fn: () => { if (spend(10)) { player.hp = player.maxHp; player.stamina = 100; for (const a of allies) a.hp = a.maxHp; toast('Gut gegessen und geschlafen – Leben voll!', 'gold'); sfx('drink'); } } },
     { label: '🍲 Speisekarte – antikes griechisches Essen', fn: () => talkFood(tv) },
+    ...(fishCount() ? [{ label: '🐟 Fang kochen oder verkaufen', fn: () => cookMenu(tv.keeper) }] : []),
     { label: 'Söldner anheuern (' + allies.length + '/' + MAX_ALLIES + ')', fn: () => talkHire(tv) },
     { label: 'Kopfgeldbrett ansehen', fn: () => talkBounties(tv) },
   ];
@@ -4144,7 +4352,7 @@ function updateArena(dt) {
 function talkSmith() {
   const opts = [];
   ownWeapons();
-  WEAPONS.forEach((w, i) => { if (player.weapons.includes(i)) return; opts.push({ label: 'Waffe: ' + w.name + ' – ' + (player.dmg + w.dmg) + ' Schaden' + (w.reach ? ', Reichweite ' + w.reach : '') + ' – ' + w.cost + ' Drachmen', fn: () => { if (spend(w.cost)) { player.weapons.push(i); player.wTier = i; player.bowMode = player.blitzMode = player.javMode = false; refreshHeroLook(); toast('Neue Waffe: ' + w.name + ' (im Heldenmenü wechselbar)', 'gold'); save(); } talkSmith(); } }); });
+  WEAPONS.forEach((w, i) => { if (player.weapons.includes(i) || w.legend) return; opts.push({ label: 'Waffe: ' + w.name + ' – ' + (player.dmg + w.dmg) + ' Schaden' + (w.reach ? ', Reichweite ' + w.reach : '') + ' – ' + w.cost + ' Drachmen', fn: () => { if (spend(w.cost)) { player.weapons.push(i); player.wTier = i; player.bowMode = player.blitzMode = player.javMode = false; refreshHeroLook(); toast('Neue Waffe: ' + w.name + ' (im Heldenmenü wechselbar)', 'gold'); save(); } talkSmith(); } }); });
   opts.push({ label: 'Wurfspeere: 10 Stück – 60 Drachmen (du hast ' + (player.javelins || 0) + ')', fn: () => { if (spend(60)) { player.javelins = (player.javelins || 0) + 10; toast('10 Wurfspeere! X wechselt zu den Wurfspeeren.', 'gold'); save(); } talkSmith(); } });
   if ((player.shieldTier || 0) < 1) opts.push({ label: 'Schild: Holzschild (Blocken möglich) – 40 Drachmen', fn: () => { if (spend(40)) { player.shieldTier = 1; toast('Holzschild! Rechte Maustaste / 🛡 zum Blocken', 'gold'); refreshHeroLook(); save(); } talkSmith(); } });
   if ((player.shieldTier || 0) < 2) opts.push({ label: 'Schild: Bronzeschild (blockt deutlich mehr) – 150 Drachmen', fn: () => { if (spend(150)) { player.shieldTier = 2; toast('Bronzeschild angelegt!', 'gold'); refreshHeroLook(); save(); } talkSmith(); } });
@@ -4565,6 +4773,8 @@ function renderHero() {
     if (player.shieldTier > 0 || player.gear.includes('aigis')) { const b = document.createElement('div'); b.className = 'invw pass'; b.innerHTML = '<span class="ic">🛡</span><span class="nm"></span><span class="sb">Blocken</span>'; b.children[1].textContent = player.gear.includes('aigis') ? 'Aigis' : ['', 'Holzschild', 'Bronzeschild'][player.shieldTier]; right.appendChild(b); }
     if (ownedSieges().length) { const sb2 = document.createElement('button'); sb2.className = 'invw'; sb2.innerHTML = '<span class="ic">🪨</span><span class="nm">Kriegsgerät rufen</span><span class="sb"></span>'; sb2.children[2].textContent = ownedSieges().map(k => HORSES[k].name.split(' ')[0]).join(', ') + ' – Taste N'; sb2.onclick = () => { toggleHero(); summonSiege(); }; right.appendChild(sb2); }
     if (myTownSites().length) { const tb = document.createElement('button'); tb.className = 'invw'; tb.innerHTML = '<span class="ic">🏛</span><span class="nm">Zur eigenen Stadt reisen</span><span class="sb">Teleport, auch Taste H</span>'; tb.onclick = () => townTravelMenu(); right.appendChild(tb); }
+    for (const d of DISHES) if ((S.food || {})[d.k] > 0) { const fb = document.createElement('button'); fb.className = 'invw'; fb.innerHTML = '<span class="ic">🍲</span><span class="nm"></span><span class="sb"></span>'; fb.children[1].textContent = d.name + ' ×' + S.food[d.k]; fb.children[2].textContent = 'Essen: ' + d.desc; fb.onclick = () => { eatDish(d.k); renderHero(); }; right.appendChild(fb); }
+    if (fishCount() || cargoCount()) lrow('Fang: ' + fishCount() + ' Fische · Handelsware: ' + cargoCount() + '/' + cargoCap());
     lrow('Rüstung: ' + ARMORS[player.aTier || 0].name + ' (−' + Math.round(ARMORS[player.aTier || 0].red * 100) + ' % Schaden)');
     lrow('Leben: ' + Math.ceil(player.hp) + ' / ' + player.maxHp);
     lrow('Reittier: ' + HORSES[player.horse || 'gaul'].name + (player.shipTier ? ' · Schiff: ' + SHIPS[player.shipTier].name : ''));
@@ -4850,6 +5060,7 @@ function buildSecretPlaces() {
   if (V) V.R.forEach((r, i) => { if (i === 0 || r.boss) return; for (const s of [-1, 1]) addChest(r.x + s * (r.W / 2 - 3), V.O.y, r.z, s > 0 ? -Math.PI / 2 : Math.PI / 2, 2); const F = new Frame(0, 0, 0, V.O.y); for (let k = 0; k < 6; k++) F.put(G.cyl, lam(0xe8c46a, 0x3a2a00), r.x + rr(-r.W / 3, r.W / 3), 0.2 + k * 0.05, r.z + rr(-r.L / 3, r.L / 3), 0, 0, 0, rr(0.8, 1.6), 0.4, rr(0.8, 1.6)); });
   finalizeStatic();
 }
+THEMES.house = { wall: 0xd8c4a0, floor: 0x8a6a48, col: 0xe8dcc0, fire: 0xffa040, light: 0xffd8a0, H: 5.5, pool: 0x4a8aa0 };
 THEMES.storm = { wall: 0x2a2e3a, floor: 0x22252e, col: 0x4a5060, fire: 0x9ad0ff, light: 0xa8ccff, H: 10, pool: 0x3a6aff };
 const ZEUS_ALTARS = [
   { name: 'Altar von Dodona', x: LOCS.dodona.x + 12, z: LOCS.dodona.z - 6 },
@@ -5814,6 +6025,7 @@ function updateNPCs(dt) {
     n.h.root.visible = true;
     let spd = 0;
     n.talking -= dt;
+    if (RAID.on && n.wander && Math.hypot(p.x - RAID.on.L.x, p.z - RAID.on.L.z) < RAID.on.L.r + 25) { const ex = RAID.on.list.find(e => !e.dead); if (ex) { const a = Math.atan2(p.x - ex.x, p.z - ex.z); n.yaw = angLerp(n.yaw, a, Math.min(1, dt * 6)); const q = { x: p.x + Math.sin(n.yaw) * 4.5 * dt, z: p.z + Math.cos(n.yaw) * 4.5 * dt }; if (heightAt(q.x, q.z) > 1 && Math.hypot(q.x - n.home[0], q.z - n.home[1]) < 45) { resolveCollisions(q, 0.4); p.x = q.x; p.z = q.z; } p.y = groundAt(p.x, p.z); n.h.root.rotation.y = n.yaw; animateHumanoid(n.h, 4.5, dt, {}); n.h.armL.rotation.x = -2.8; n.h.armR.rotation.x = -2.8; if (rand() < dt * 0.3) floatText(p.x, p.y + 2.3, p.z, pick(['Hilfe!', 'Banditen!', 'Lauft!', 'Rettet die Kinder!']), '#ffb0a0'); continue; } }
     if (d < 5 || n.talking > 0) n.yaw = angLerp(n.yaw, Math.atan2(player.pos.x - p.x, player.pos.z - p.z), Math.min(1, dt * 4));
     else if (n.wander) {
       n.wt -= dt;
@@ -5941,7 +6153,7 @@ function updateHUD() {
 
 function animateWorld(dt, t) {
   U_TIME.value = t; updateGrass();
-  if (started && !paused) { updateTraffic(dt); updateQuarrels(dt); updateWildlife(dt); updateArena(dt); updateSeaShips(dt); updateBoarding(dt); if ((checkFoal.t = (checkFoal.t || 0) + dt) > 2) { checkFoal.t = 0; checkFoal(); } }
+  if (started && !paused) { updateTraffic(dt); updateQuarrels(dt); updateWildlife(dt); updateArena(dt); updateSeaShips(dt); updateBoarding(dt); updateFishing(dt); updateRaids(dt); if ((updateSideQuests.t = (updateSideQuests.t || 0) + dt) > 1) { updateSideQuests.t = 0; if (!updateSideQuests.init) { updateSideQuests.init = 1; S.sq = S.sq || {}; for (const q of SIDEQ) if (S.sq[q.id] === 'active' && q.setup) q.setup(); updateSideText(); } updateSideQuests(); applyFurniture(); } if ((checkFoal.t = (checkFoal.t || 0) + dt) > 2) { checkFoal.t = 0; checkFoal(); } }
   for (const f of fires) { f.scale.y = (f.userData.base || (f.userData.base = f.scale.y)) * (1 + Math.sin(t * 13 + f.position.x) * 0.15 + Math.sin(t * 7.3) * 0.08); f.rotation.y += dt * 2; }
   for (const c of clouds) { c.position.x += dt * 4; if (c.position.x > player.pos.x + 1700) c.position.x -= 3400; }
   water.position.set(player.pos.x, Math.sin(t * 0.6) * 0.08, player.pos.z);
@@ -6035,7 +6247,7 @@ function init() {
   buildTerrain();
   buildAthens(); buildDelphi(); buildOlympia(); buildSparta(); buildPiraeus(); buildKreta(); buildMisc();
   buildIslands();
-  buildTownBases(); buildIslandLinks(); buildRuins(); buildOldRuins(); buildDungeons(); buildSecretPlaces(); buildMythForests(); buildAncientWorld(); buildSirenRocks(); buildServices(); buildQuizNPCs(); buildZeusQuest(); buildArena(); buildQuarrels(); buildRoads(); buildTraffic();
+  buildTownBases(); buildIslandLinks(); buildRuins(); buildOldRuins(); buildDungeons(); buildSecretPlaces(); buildMythForests(); buildAncientWorld(); buildSirenRocks(); buildServices(); buildQuizNPCs(); buildZeusQuest(); buildArena(); buildHome(); buildTraders(); buildQuestBoard(); buildQuarrels(); buildRoads(); buildTraffic();
   interactables.push({ pos: () => { const id = boardableShip(); const r = id && NET.others.get(id); return r ? new V3(r.pos.x, player.pos.y, r.pos.z) : new V3(1e9, 0, 1e9); }, r: 16, active: () => !!boardableShip(), label: () => { const id = boardableShip(); const r = NET.others.get(id); return 'An Bord der Trireme von ' + (r ? r.name : '?') + ' (' + (shipCrew(id).length + 1) + '/10)'; }, fn: boardShip });
   interactables.push({ pos: () => player.pos, r: 5, active: () => !!player.riding, label: 'Von Bord gehen', fn: () => leaveShip() });
   buildVegetation();
@@ -6066,7 +6278,7 @@ function init() {
   $('btnNew').onclick = () => startGame(false);
   const qb = $('btnQual'); if (qb) { const lbl = () => qb.textContent = QUALITY === 'hoch' ? 'Hoch' : 'Mittel (schneller)'; lbl(); qb.onclick = () => { setQuality(QUALITY === 'hoch' ? 'mittel' : 'hoch'); lbl(); }; }
   $('btnLoad').onclick = () => startGame(true);
-  window.__hellas = { talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
+  window.__hellas = { startFishing, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
   loop();
 }
 setTimeout(init, 30);
