@@ -4381,8 +4381,13 @@ function poseDragon(M2, mode, t, sp, dt) {
     M2.root.position.y += -Math.sin(ph) * 0.12 * (1 - glide);
     for (const l of M2.legs) { L(l.hip, 'x', 1.25); L(l.knee, 'x', 0.35); }
   } else if (mode === 'water') {
-    for (const [i, w] of M2.wings.entries()) { const f = Math.sin(t * 3 + i * Math.PI) * 0.35; S2(w.sh, 'z', (-0.25 + f) * w.s); S2(w.sh, 'y', (0.5) * w.s); S2(w.sh, 'x', 0); S2(w.el, 'z', 0.6); S2(w.el, 'y', -1.2); }
-    for (const [i, l] of M2.legs.entries()) { L(l.hip, 'x', 0.9 + Math.sin(t * 4 + i) * 0.3); L(l.knee, 'x', 0.4); }
+    // Brustschwimmen: beide Flügel ziehen gleichzeitig durchs Wasser, die Beine paddeln wie ein Frosch
+    M2.swimT = (M2.swimT || 0) + dt * (moving ? 2.4 + Math.min(2, sp * 0.02) : 1.1);
+    const ph = M2.swimT, pull = (Math.sin(ph) + 1) / 2, rec = Math.max(0, Math.cos(ph));
+    for (const w of M2.wings) { S2(w.sh, 'z', (-0.3 + rec * 0.25) * w.s); S2(w.sh, 'y', (0.55 - pull * 0.85) * w.s); S2(w.sh, 'x', 0.05); S2(w.el, 'z', -0.15 + rec * 0.4); S2(w.el, 'y', -0.7 - pull * 0.35); }
+    for (const [i, l] of M2.legs.entries()) { const kp = ph * 2 + i * Math.PI; S2(l.hip, 'x', 0.95 + Math.sin(kp) * 0.45); S2(l.knee, 'x', 0.45 + Math.max(0, Math.cos(kp)) * 0.7); }
+    M2.root.position.y += Math.sin(ph * 2) * 0.13 - 0.25; M2.root.rotation.x += Math.sin(ph) * 0.05 - 0.04;
+    if (moving && (M2.splashT = (M2.splashT || 0) - dt) <= 0) { M2.splashT = 0.12; const P = player.pos, fy = Math.sin(player.yaw), fz = Math.cos(player.yaw); for (const [ox, oz] of [[0, 5.2], [2.6, 1.2], [-2.6, 1.2]]) { const x = P.x + fy * oz + fz * ox, z = P.z + fz * oz - fy * ox; const m = new THREE.Mesh(G.sphere, new THREE.MeshBasicMaterial({ color: 0xf4faff, transparent: true, opacity: 0.7, depthWrite: false })); m.position.set(x, M2.root.position.y + 1.25 + rand() * 0.3, z); m.scale.set(rr(0.8, 1.6), rr(0.3, 0.6), rr(0.8, 1.6)); scene.add(m); bolts.push({ line: m, t: 0.35 }); } }
   } else {
     // Gehen auf den Flügelknöcheln: diagonale Schrittfolge wie ein Vierbeiner
     M2.walkT = (M2.walkT || 0) + dt * (moving ? 2.2 + sp * 0.05 : 0);
@@ -4395,16 +4400,16 @@ function poseDragon(M2, mode, t, sp, dt) {
     M2.root.position.y += Math.abs(Math.sin(ph)) * 0.12 * amp;
     M2.root.rotation.z = Math.sin(ph) * 0.04 * amp;
   }
-  for (const w of M2.wings) { const fold = mode === 'air' ? 1 : mode === 'water' ? 0.55 : 0.32; w.sh.scale.z = lerp(w.sh.scale.z, fold, k); w.el.scale.z = lerp(w.el.scale.z, mode === 'air' ? 1 : 0.65, k); }
+  for (const w of M2.wings) { const fold = mode === 'air' ? 1 : mode === 'water' ? 0.45 : 0.32; w.sh.scale.z = lerp(w.sh.scale.z, fold, k); w.el.scale.z = lerp(w.el.scale.z, mode === 'air' ? 1 : 0.65, k); }
   // Schwanz schlängelt sich
-  const boosting = (player.boostUntil || 0) > clock.elapsedTime, tw = mode === 'air' ? (boosting ? 0.06 : 0.14) : mode === 'water' ? 0.32 : 0.18 + Math.min(0.15, sp * 0.002);
+  const boosting = (player.boostUntil || 0) > clock.elapsedTime, tw = mode === 'air' ? (boosting ? 0.06 : 0.14) : mode === 'water' ? (sp > 1.5 ? 0.42 : 0.22) : 0.18 + Math.min(0.15, sp * 0.002);
   M2.tail.forEach((sg, i) => { sg.rotation.y = Math.sin(t * (mode === 'water' ? 4 : 2.2) - i * 0.7) * tw; sg.rotation.x = (i === 0 ? 0.1 : 0.04) + (mode === 'air' ? -0.03 : 0.02) + Math.sin(t * 1.3 - i * 0.5) * 0.03; });
   // Hals: manchmal weit nach vorne gestreckt, beim Feueratem immer
   M2.reachT = (M2.reachT ?? rr(3, 7)) - dt; if (M2.reachT < -2.2) M2.reachT = rr(4, 9);
   const reach = player.atkAnim > 0 || boosting || (M2.reachT < 0 && M2.reachT > -2.2) ? 1 : 0;
   M2.reach = lerp(M2.reach || 0, reach, Math.min(1, dt * 4));
-  M2.neck.rotation.x = lerp(mode === 'air' ? 0.35 : Math.sin(t * 1.1) * 0.06, 0.75, M2.reach); M2.neck.rotation.y = Math.sin(t * 0.7) * 0.12 * (1 - M2.reach);
-  M2.head.rotation.x = lerp(mode === 'air' ? -0.2 : Math.sin(t * 1.3) * 0.06, -0.55, M2.reach);
+  M2.neck.rotation.x = lerp(mode === 'air' ? 0.35 : mode === 'water' ? -0.25 + Math.sin(t * 2) * 0.05 : Math.sin(t * 1.1) * 0.06, mode === 'water' ? 0.2 : 0.75, M2.reach); M2.neck.rotation.y = Math.sin(t * 0.7) * 0.12 * (1 - M2.reach);
+  M2.head.rotation.x = lerp(mode === 'air' ? -0.2 : mode === 'water' ? 0.25 : Math.sin(t * 1.3) * 0.06, -0.55, M2.reach);
   M2.jaw.rotation.x = 0.08 + Math.max(0, Math.sin(t * 0.9)) * 0.15 + (player.atkAnim > 0 ? player.atkAnim * 0.6 : 0) + M2.reach * 0.15;
   if (boosting && mode === 'air') for (const w of M2.wings) { w.sh.rotation.y = lerp(w.sh.rotation.y, -0.7 * w.s, k); w.sh.rotation.z *= 0.4; }
 }
@@ -4440,7 +4445,7 @@ function updateDragon(dt, moving, sprint, canMove) {
   if (P.y < nf) P.y = nf; if (P.y > (player.realm ? REALM.Y + 200 : 420)) P.y = player.realm ? REALM.Y + 200 : 420;
   player.speedNow = Math.hypot(v.x, v.z); player.swimming = false; player.vy = 0; player.onGround = !air;
   dragonM = DRAGONS.one; dragonM.root.visible = true;
-  const M2 = dragonM; M2.root.position.set(P.x, P.y + (water && !air ? -1.2 : 0), P.z); M2.root.rotation.set(air && moving ? 0.1 : 0, player.yaw, (air ? Math.sin(t * 0.9) * 0.04 : 0) + flightBank(dt, air));
+  const M2 = dragonM; M2.root.position.set(P.x, P.y + (water && !air ? -1.35 : 0), P.z); M2.root.rotation.set(air && moving ? 0.1 : 0, player.yaw, (air ? Math.sin(t * 0.9) * 0.04 : 0) + flightBank(dt, air));
   poseDragon(M2, air ? 'air' : water ? 'water' : 'land', t, player.speedNow, dt);
   if (!player.dead && t - player.lastHurt > 4 && player.hp < player.maxHp) player.hp = Math.min(player.maxHp, player.hp + dt * 10);
 }
@@ -6960,7 +6965,7 @@ function init() {
   $('btnNew').onclick = () => startGame(false);
   const qb = $('btnQual'); if (qb) { const lbl = () => qb.textContent = QUALITY === 'hoch' ? 'Hoch' : 'Mittel (schneller)'; lbl(); qb.onclick = () => { setQuality(QUALITY === 'hoch' ? 'mittel' : 'hoch'); lbl(); }; }
   $('btnLoad').onclick = () => startGame(true);
-  window.__hellas = { hurtPlayer, save, dragonBreath, chooseMightyForm, groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
+  window.__hellas = { dragon: () => dragonM, hurtPlayer, save, dragonBreath, chooseMightyForm, groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
   loop();
 }
 setTimeout(init, 30);
