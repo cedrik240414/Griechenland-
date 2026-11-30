@@ -163,7 +163,7 @@ Der Server läuft unter https://hellas-server.cedrikve.workers.dev, der Code lie
 - **Wolkentempel:** Zeus hat deinen Weg verfolgt, doch du musst dich noch einmal beweisen. Deine Soldaten bleiben zurück. Überzeuge die **4 Weisen** (je mindestens 4 von 5 Fragen) und gewinne **5 Bosskämpfe allein**: Ares, die Chimära, Apollon, der Greif und Kronos.
 - **Belohnung:** die **Klinge des Olymp** (95 Schaden, stärkste Waffe) und der **Drache des Olymp** (Y oder 🌟), die stärkste Verwandlung: blitzschnell an Land, im Wasser und in der Luft, mit Feueratem. An Land ist er schwarz, im Wasser blau und in der Luft weiß. Danach kehren deine Soldaten zurück.
 - Die **Gestalt der Titanen** (riesig, doppelter Schaden, halber erlittener Schaden) bekommst du, wenn du Atlas in der Götterwelt besiegst. Mit Y oder 🌟 wählst du zwischen Drache und Titan.
-- **Die Götterwelt:** weiße Wolkeninseln, die frei auf einem Wolkenmeer schwimmen. Hinüber kommst du schwimmend, segelnd (dein Schiff fährt auch auf dem Wolkenmeer) oder fliegend. Dazu gehören:
+- **Die Götterwelt:** echte Inseln mit unregelmäßigen Formen, Sandstränden, Palmen, Büschen und Blumen, die frei auf einem Wolkenmeer schwimmen. Hinüber kommst du schwimmend, segelnd (dein Schiff fährt auch auf dem Wolkenmeer) oder fliegend. Dazu gehören:
   - der Fuß der Himmelsranke: eine riesige Bohnenranke mit einem Pfad nach oben zur Insel der Goldenen Glocke,
   - Olympia Celestis, die Stadt der Götter, mit weißen Kuppelhäusern und goldenen Tempeln; dort leben Hermes, Hera und Athene,
   - die Himmelsschmiede des Hephaistos mit der Rüstung des Olymp,

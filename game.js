@@ -2604,7 +2604,7 @@ function setupMapZoom() {
 }
 function drawBigMap() {
   const c = $('bigmapCanvas'), ctx = c.getContext('2d'), W = c.width, k = W / N, Z = MAPV.z;
-  if (player.realm) { drawRealmMap(ctx, W, 1.6, REALM.X - 300, REALM.Z, false); return; }
+  if (player.realm) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const isl of REALM.islands) { const e = isl.ext || isl.r; x0 = Math.min(x0, isl.x - e); x1 = Math.max(x1, isl.x + e); z0 = Math.min(z0, isl.z - e); z1 = Math.max(z1, isl.z + e); } const sc = W * 0.86 / Math.max(x1 - x0, z1 - z0); drawRealmMap(ctx, W, sc, (x0 + x1) / 2, (z0 + z1) / 2 + 20 / sc, false); return; }
   clampMapView(W);
   const MP = (wx, wz) => [(w2m(wx) * k - MAPV.cx) * Z + W / 2, (w2m(wz) * k - MAPV.cy) * Z + W / 2];
   ctx.fillStyle = '#16465e'; ctx.fillRect(0, 0, W, W);
@@ -4064,17 +4064,35 @@ function trialState() { S.trial = S.trial || { sages: [], bosses: 0, done: false
 // ---------- Bau: Portal, Wolkentempel, Götterwelt ----------
 const PORTAL = { x: 0, z: 0, ring: null };
 function discPlatform(cx, cz, r, top) { const c = 5; for (let x = -r; x < r; x += c) for (let z = -r; z < r; z += c) { const mx = x + c / 2, mz = z + c / 2; if (Math.hypot(mx, mz) < r - 1) addPlatform(cx + x - 0.1, cx + x + c + 0.1, cz + z - 0.1, cz + z + c + 0.1, top); } }
+function palmTree(x, z, y, h = rr(7, 11), lean = rand() * 6.28) {
+  const trunk = lam(0x8a6a44), frond = lam(0x4a9a3a), frond2 = lam(0x3a8030), coco = lam(0x5a3a1a);
+  let px = x, pz = z, py = y; const segs = 7, bend = rr(0.15, 0.35);
+  for (let k = 0; k < segs; k++) { const t = k / segs, tilt = bend * t * 1.6, sl = h / segs; const nx = px + Math.cos(lean) * Math.sin(tilt) * sl, nz = pz + Math.sin(lean) * Math.sin(tilt) * sl, ny = py + Math.cos(tilt) * sl; addStatic(G.cyl8, trunk, (px + nx) / 2, (py + ny) / 2, (pz + nz) / 2, Math.sin(lean) * tilt, 0, -Math.cos(lean) * tilt, 0.55 - t * 0.2, sl + 0.1, 0.55 - t * 0.2); px = nx; pz = nz; py = ny; }
+  for (let f = 0; f < 8; f++) { const a = f / 8 * 6.28 + rand() * 0.3; for (let s2 = 0; s2 < 3; s2++) { const d = 1.1 + s2 * 1.3, droop = 0.25 + s2 * 0.35; addStatic(G.box, f % 2 ? frond : frond2, px + Math.cos(a) * d, py + 0.2 - s2 * s2 * 0.35, pz + Math.sin(a) * d, 0, -a, droop, 1.5, 0.08, 0.7 - s2 * 0.15); } }
+  for (let c = 0; c < 3; c++) addStatic(G.sphere, coco, px + rr(-0.4, 0.4), py - 0.35, pz + rr(-0.4, 0.4), 0, 0, 0, 0.45, 0.45, 0.45);
+  circleCol(x, z, 0.5);
+}
 function skyIsland(x, z, r, opt = {}) {
-  const top = REALM.Y + (opt.dy || 0), cloud = lam(0xf4f6ff, 0x30384a), stone = lam(opt.stone || 0xe8e2d0), grass = lam(opt.grass || 0xb8d890);
-  const f = new Frame(x, z, 0, top);
-  const topM = opt.cloud ? lam(0xfdfdff, 0x2a3040) : opt.marble ? stone : grass;
-  f.put(G.cyl, topM, 0, -2.5, 0, 0, 0, 0, r * 2, 5, r * 2);
-  // weiche Wolkenränder wie Watte, auf denen die Insel im Wolkenmeer schwimmt
-  const n = Math.round(r / 2.2);
-  for (let i = 0; i < n; i++) { const a = i / n * 6.28 + rand() * 0.3; f.put(G.sphere, cloud, Math.cos(a) * (r + 1), rr(-2.4, -0.6), Math.sin(a) * (r + 1), 0, 0, 0, rr(5, 9), rr(2.5, 4), rr(5, 9)); }
-  if (opt.cloud) for (let i = 0; i < Math.round(r / 4); i++) { const a = rand() * 6.28, rd = rr(r * 0.55, r * 0.9); f.put(G.sphere, cloud, Math.cos(a) * rd, -0.2, Math.sin(a) * rd, 0, 0, 0, rr(3, 6), rr(0.8, 1.6), rr(3, 6)); }
-  discPlatform(x, z, r, top);
-  REALM.islands.push({ x, z, r, top, name: opt.name || '' });
+  const top = REALM.Y + (opt.dy || 0), cloud = lam(0xf4f6ff, 0x30384a), stone = lam(opt.stone || 0xe8e2d0);
+  const grassM = lam(opt.grass || 0x7cc05a), sandM = lam(0xf0e2b0), rockM = lam(0x9a9080), f = new Frame(x, z, 0, top);
+  // unregelmäßige Form: Hauptfläche plus Ausbuchtungen (Landzungen, Buchten)
+  const lobes = [[0, 0, r]];
+  const nl = 4 + Math.floor(rand() * 4);
+  for (let k = 0; k < nl; k++) { const a = k / nl * 6.28 + rr(-0.4, 0.4), d = r * rr(0.65, 1.0), lr = r * rr(0.3, 0.55); lobes.push([Math.cos(a) * d, Math.sin(a) * d, lr]); }
+  for (const [lx, lz, lr] of lobes) {
+    f.put(G.cyl, sandM, lx, -2.6, lz, 0, rand() * 3, 0, (lr + 3.5) * 2, 5, (lr + 3.5) * 2 * rr(0.85, 1.1));
+    f.put(G.cyl, opt.marble ? stone : grassM, lx, -2.35, lz, 0, rand() * 3, 0, lr * 2, 5, lr * 2 * rr(0.85, 1.05));
+    discPlatform(x + lx, z + lz, lr + 3.5, top);
+    // Klippen und Wolken unten am Rand, damit die Insel im Wolkenmeer liegt
+    const n = Math.max(4, Math.round(lr / 3));
+    for (let i = 0; i < n; i++) { const a = i / n * 6.28 + rand() * 0.4, rd = lr + 3.5; f.put(G.sphere, cloud, lx + Math.cos(a) * rd, rr(-3.2, -2.2), lz + Math.sin(a) * rd, 0, 0, 0, rr(4, 8), rr(1.8, 3), rr(4, 8)); if (rand() < 0.35) f.put(G.rock, rockM, lx + Math.cos(a) * (rd - 1), -0.4, lz + Math.sin(a) * (rd - 1), rand(), rand(), 0, rr(0.8, 1.8), rr(0.6, 1.4), rr(0.8, 1.8)); }
+  }
+  if (opt.marble) f.put(G.cyl, stone, 0, -2.3, 0, 0, 0, 0, r * 1.5, 5, r * 1.5);
+  // Palmen am Strand, Büsche und Blumen im Inneren
+  if (!opt.noPalms) for (const [lx, lz, lr] of lobes) { const np = Math.max(1, Math.round(lr / 9)); for (let i = 0; i < np; i++) { const a = rand() * 6.28, rd = lr + rr(0, 2.5), px = x + lx + Math.cos(a) * rd, pz = z + lz + Math.sin(a) * rd; palmTree(px, pz, top, rr(7, 11), a + rr(-0.5, 0.5)); } }
+  if (!opt.marble && !opt.noBush) for (let i = 0; i < Math.round(r / 5); i++) { const a = rand() * 6.28, rd = rr(r * 0.4, r * 0.95), bx = Math.cos(a) * rd, bz = Math.sin(a) * rd; f.put(G.sphere, lam(pick([0x5a9a3a, 0x6aaa48, 0x4a8a30])), bx, 0.3, bz, 0, 0, 0, rr(1.2, 2.4), rr(0.8, 1.4), rr(1.2, 2.4)); if (rand() < 0.5) f.put(G.sphere, lam(pick([0xff6a8a, 0xffd040, 0xffffff, 0xb070ff]), 0x202020), bx + 0.8, 1.0, bz, 0, 0, 0, 0.35, 0.3, 0.35); }
+  const ext = Math.max(...lobes.map(([lx, lz, lr]) => Math.hypot(lx, lz) + lr + 3.5));
+  REALM.islands.push({ x, z, r, ext, top, name: opt.name || '', lobes: lobes.map(([lx, lz, lr]) => [x + lx, z + lz, lr + 3.5]) });
   return f;
 }
 function rainbowBridge(a, b) {
@@ -4109,7 +4127,7 @@ function buildOlympRealm() {
   // ---------- Götterwelt ----------
   const X = REALM.X, Z = REALM.Z;
   const spawn = skyIsland(X, Z + 20, 30, { name: 'Tor des Olymp', cloud: true });
-  const city = skyIsland(X, Z - 110, 62, { name: 'Olympia Celestis – Stadt der Götter', cloud: true });
+  const city = skyIsland(X, Z - 110, 62, { name: 'Olympia Celestis – Stadt der Götter', cloud: true, noBush: true });
   const forge = skyIsland(X + 150, Z - 60, 40, { name: 'Himmelsschmiede des Hephaistos', stone: 0x6a5a50, marble: true });
   const hesp = skyIsland(X - 150, Z - 70, 45, { name: 'Gärten der Hesperiden', grass: 0x7ab860 });
   const storm = skyIsland(X + 130, Z + 110, 42, { name: 'Sturminsel', cloud: true });
@@ -4164,7 +4182,7 @@ function drawRealmMap(ctx, W, sc, cx, cz, mini) {
   const M2 = (x, z) => [W / 2 + (x - cx) * sc, W / 2 + (z - cz) * sc];
   ctx.strokeStyle = 'rgba(255,200,120,.8)'; ctx.lineWidth = Math.max(2, 4 * sc);
   const I = REALM.islands.slice(-6); const link = (a, b) => { const [x1, y1] = M2(a.x, a.z), [x2, y2] = M2(b.x, b.z); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
-  for (const isl of REALM.islands) { const [x, y] = M2(isl.x, isl.z); ctx.fillStyle = isl.name === 'Wolkentempel' ? '#f4efe0' : '#b8d890'; ctx.beginPath(); ctx.arc(x, y, isl.r * sc, 0, 7); ctx.fill(); ctx.strokeStyle = '#8a7a5a'; ctx.lineWidth = 2; ctx.stroke(); if (!mini || sc > 0.5) { ctx.fillStyle = '#3a2a1a'; ctx.font = (mini ? '600 9px' : '700 15px') + ' Alegreya Sans, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(isl.name.split(' – ')[0], x, y - isl.r * sc - 4); } }
+  for (const isl of REALM.islands) { const [x, y] = M2(isl.x, isl.z); for (const [lx, lz, lr] of (isl.lobes || [[isl.x, isl.z, isl.r]])) { const [qx, qy] = M2(lx, lz); ctx.fillStyle = '#f0e2b0'; ctx.beginPath(); ctx.arc(qx, qy, lr * sc, 0, 7); ctx.fill(); } for (const [lx, lz, lr] of (isl.lobes || [[isl.x, isl.z, isl.r]])) { const [qx, qy] = M2(lx, lz); ctx.fillStyle = isl.name === 'Wolkentempel' ? '#f4efe0' : '#8cc86a'; ctx.beginPath(); ctx.arc(qx, qy, Math.max(1, lr - 3.5) * sc, 0, 7); ctx.fill(); } if ((!mini || sc > 0.5) && isl.top < REALM.Y + 10) { ctx.fillStyle = '#3a2a1a'; ctx.font = (mini ? '600 9px' : '700 15px') + ' Alegreya Sans, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(isl.name.split(' – ')[0], x, y - isl.r * sc - 4); } }
   for (const ap of REALM.apples || []) { if ((S.apples || []).includes(ap.i)) continue; const [x, y] = M2(ap.x, ap.z); ctx.fillStyle = '#e0a000'; ctx.beginPath(); ctx.arc(x, y, mini ? 2 : 4, 0, 7); ctx.fill(); }
   for (const b of [REALM.ladon, REALM.argos, REALM.atlas]) { if (!b || b.dead) continue; const [x, y] = M2(b.x, b.z); ctx.fillStyle = '#c02020'; ctx.beginPath(); ctx.arc(x, y, mini ? 4 : 7, 0, 7); ctx.fill(); }
   const [px, py] = M2(player.pos.x, player.pos.z); ctx.fillStyle = '#1a3a8a'; ctx.beginPath(); ctx.arc(px, py, mini ? 4 : 7, 0, 7); ctx.fill();
