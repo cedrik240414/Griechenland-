@@ -4295,17 +4295,17 @@ function makeDragon() {
   const g = new THREE.Group(), C = 0x6e6458, DK = 0x4a4238, BL = 0x948a78, SP = 0xc8c0b0, MEM = 0x8a6e54;
   const memMat = new THREE.MeshLambertMaterial({ color: MEM, side: THREE.DoubleSide }), boneMat = lam(0x5a4e42);
   // Rumpf, Bauch, Schwanz
-  const body = taperTube([[0, 2.2, 1.6], [0, 2.35, 0.5], [0, 2.25, -0.8], [0, 2.0, -2.0]], 1.0, 0.7, 24, 12);
-  const tail = taperTube([[0, 2.0, -2.0], [0.3, 1.7, -3.6], [-0.3, 1.4, -5.2], [0.4, 1.2, -6.8], [0, 1.1, -8.2]], 0.7, 0.07, 36, 10);
-  const neck = taperTube([[0, 2.5, 1.6], [0, 3.0, 2.5], [0, 3.6, 3.2], [0, 3.85, 3.9]], 0.62, 0.36, 20, 10);
-  const parts = [[body.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.45], [tail.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.4], [neck.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.35], [SPH(), BL, 0, 1.6, 0.2, 0, 0, 0, 0.75, 0.45, 1.6]];
+  const body = taperTube([[0, 2.25, 1.6], [0, 2.4, 0.5], [0, 2.3, -0.8], [0, 2.05, -2.0]], 0.62, 0.42, 24, 12);
+  const tail = taperTube([[0, 2.05, -2.0], [0.3, 1.8, -3.6], [-0.3, 1.5, -5.2], [0.4, 1.3, -6.8], [0, 1.2, -8.4]], 0.42, 0.05, 36, 10);
+  const neck = taperTube([[0, 2.5, 1.5], [0, 3.0, 2.4], [0, 3.6, 3.15], [0, 3.85, 3.9]], 0.4, 0.24, 20, 10);
+  const parts = [[body.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.45], [tail.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.4], [neck.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.35], [SPH(), BL, 0, 1.85, 0.2, 0, 0, 0, 0.45, 0.28, 1.5], [SPH(), C, 0, 2.45, 1.2, 0, 0, 0, 0.75, 0.6, 0.7, 0.3]];
   const spikesOn = (curve, t0, t1, n, r0, r1, sz) => { for (let k = 0; k < n; k++) { const t = t0 + (t1 - t0) * k / (n - 1), p = curve.getPointAt(t), r = lerp(r0, r1, t); parts.push([cgeo('hspike', () => new THREE.ConeGeometry(0.22, 0.9, 5)), SP, p.x, p.y + r * 0.9, p.z, -0.5, 0, 0, sz * (1 - t * 0.5), sz * (1 - t * 0.5), sz * (1 - t * 0.5)]); } };
-  spikesOn(body.curve, 0.05, 0.95, 7, 1.0, 0.7, 0.9); spikesOn(tail.curve, 0.05, 0.9, 9, 0.7, 0.1, 0.8); spikesOn(neck.curve, 0.1, 0.9, 5, 0.62, 0.36, 0.7);
+  spikesOn(body.curve, 0.05, 0.95, 7, 0.62, 0.42, 0.75); spikesOn(tail.curve, 0.05, 0.9, 9, 0.42, 0.06, 0.65); spikesOn(neck.curve, 0.1, 0.9, 5, 0.4, 0.24, 0.55);
   for (let k = 0; k < 3; k++) parts.push([cgeo('hspike', () => new THREE.ConeGeometry(0.22, 0.9, 5)), SP, (k - 1) * 0.25, 1.15, -8.25, -1.4, 0, (k - 1) * 0.5, 0.6, 1.1, 0.6]);
   charMesh(parts, 0x080604, g);
   // Kopf mit Stachelkrone
   const head = new THREE.Group(); head.position.set(0, 3.9, 4.0); g.add(head);
-  const hp = [[SPH(), C, 0, 0.05, 0, 0, 0, 0, 0.45, 0.4, 0.55, 0.35], [BOXG(), C, 0, -0.02, 0.6, 0.08, 0, 0, 0.42, 0.28, 0.85], [BOXG(), DK, 0, 0.14, 0.45, 0, 0, 0, 0.5, 0.08, 0.6],
+  const hp = [[SPH(), C, 0, 0.05, 0, 0, 0, 0, 0.36, 0.32, 0.5, 0.35], [BOXG(), C, 0, -0.02, 0.6, 0.08, 0, 0, 0.32, 0.22, 0.9], [BOXG(), DK, 0, 0.14, 0.45, 0, 0, 0, 0.5, 0.08, 0.6],
     [SPH(), 0x111111, -0.12, 0.05, 1.02, 0, 0, 0, 0.04, 0.035, 0.03], [SPH(), 0x111111, 0.12, 0.05, 1.02, 0, 0, 0, 0.04, 0.035, 0.03]];
   for (let k = 0; k < 18; k++) { const a = -Math.PI * 0.9 + k / 17 * Math.PI * 1.8, len = 0.6 + (1 - Math.abs(k - 8.5) / 8.5) * 0.8; hp.push([cgeo('crown', () => new THREE.ConeGeometry(0.07, 1, 5)), SP, Math.sin(a) * 0.38, 0.22 + Math.cos(a) * 0.2, -0.25 - Math.abs(Math.cos(a)) * 0.1, -1.1 - Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.9, 1, len, 1]); }
   for (const x of [-0.13, 0, 0.13]) hp.push([cgeo('htooth', () => new THREE.ConeGeometry(0.035, 0.14, 4)), 0xf0ead8, x, -0.18, 0.95, Math.PI, 0, 0]);
@@ -4315,21 +4315,21 @@ function makeDragon() {
   // Hinterbeine mit Krallen
   const legs = [];
   for (const s of [-1, 1]) {
-    const hip = new THREE.Group(); hip.position.set(s * 0.75, 1.95, -1.3); g.add(hip);
-    charMesh([[SPH(), C, 0, -0.2, 0.1, 0, 0, 0, 0.55, 0.75, 0.7], [CYL(0.34, 0.24, 0.9, 9), C, 0, -0.75, 0.25, 0.4, 0, 0]], 0, hip);
+    const hip = new THREE.Group(); hip.position.set(s * 0.5, 1.95, -1.3); g.add(hip);
+    charMesh([[SPH(), C, 0, -0.2, 0.1, 0, 0, 0, 0.36, 0.6, 0.5], [CYL(0.24, 0.16, 0.95, 9), C, 0, -0.75, 0.25, 0.4, 0, 0]], 0, hip);
     const knee = new THREE.Group(); knee.position.set(0, -1.15, 0.45); hip.add(knee);
-    charMesh([[CYL(0.2, 0.14, 0.85, 8), C, 0, -0.38, -0.15, -0.45, 0, 0], ...[-0.18, 0, 0.18].map(x => [cgeo('hclaw', () => new THREE.ConeGeometry(0.08, 0.4, 5)), SP, x, -0.78, 0.0, Math.PI / 2 - 0.3, 0, 0]), [SPH(), DK, 0, -0.75, -0.25, 0, 0, 0, 0.3, 0.12, 0.35]], 0, knee);
+    charMesh([[CYL(0.14, 0.1, 0.85, 8), C, 0, -0.38, -0.15, -0.45, 0, 0], ...[-0.18, 0, 0.18].map(x => [cgeo('hclaw', () => new THREE.ConeGeometry(0.08, 0.4, 5)), SP, x, -0.78, 0.0, Math.PI / 2 - 0.3, 0, 0]), [SPH(), DK, 0, -0.75, -0.25, 0, 0, 0, 0.3, 0.12, 0.35]], 0, knee);
     legs.push({ hip, knee });
   }
   // Flügel: Oberarm, Unterarm, Finger mit Flughaut
   const wings = [];
   for (const s of [-1, 1]) {
-    const sh = new THREE.Group(); sh.position.set(s * 0.85, 2.55, 0.9); sh.scale.x = s; g.add(sh);
-    charMesh([[CYL(0.3, 0.2, 2.3, 9), 0x5e5246, 1.15, 0, 0, 0, 0, Math.PI / 2], [SPH(), 0x5e5246, 0, 0, 0, 0, 0, 0, 0.42, 0.42, 0.42], [SPH(), 0x5e5246, 2.3, 0, 0, 0, 0, 0, 0.26, 0.26, 0.26]], 0, sh);
+    const sh = new THREE.Group(); sh.position.set(s * 0.55, 2.6, 0.9); sh.scale.x = s; g.add(sh);
+    charMesh([[CYL(0.22, 0.14, 2.3, 9), 0x5e5246, 1.15, 0, 0, 0, 0, Math.PI / 2], [SPH(), 0x5e5246, 0, 0, 0, 0, 0, 0, 0.3, 0.3, 0.3], [SPH(), 0x5e5246, 2.3, 0, 0, 0, 0, 0, 0.19, 0.19, 0.19]], 0, sh);
     const inner = new THREE.BufferGeometry(); inner.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 2.3, 0, 0, 2.2, 0, -2.6, 0, 0, 0, 2.2, 0, -2.6, -0.6, -0.2, -2.8], 3)); inner.computeVertexNormals();
     const im = new THREE.Mesh(inner, memMat); im.castShadow = true; sh.add(im);
     const el = new THREE.Group(); el.position.set(2.3, 0, 0); sh.add(el);
-    charMesh([[CYL(0.2, 0.13, 2.7, 8), 0x5e5246, 1.35, 0, 0, 0, 0, Math.PI / 2], [SPH(), 0x5e5246, 2.7, 0, 0, 0, 0, 0, 0.2, 0.2, 0.2], [cgeo('hclaw', () => new THREE.ConeGeometry(0.08, 0.4, 5)), SP, 2.75, 0.1, 0.15, -0.5, 0, 0]], 0, el);
+    charMesh([[CYL(0.14, 0.09, 2.7, 8), 0x5e5246, 1.35, 0, 0, 0, 0, Math.PI / 2], [SPH(), 0x5e5246, 2.7, 0, 0, 0, 0, 0, 0.14, 0.14, 0.14], [cgeo('hclaw', () => new THREE.ConeGeometry(0.08, 0.4, 5)), SP, 2.75, 0.1, 0.15, -0.5, 0, 0]], 0, el);
     const W = 2.7, tips = [[W + 3.0, 0, -1.6], [W + 1.9, 0, -3.1], [W + 0.5, 0, -3.7]];
     for (const t of tips) { const len = Math.hypot(t[0] - W, t[2]); const f = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.03, len, 6), boneMat); f.position.set((W + t[0]) / 2, 0, t[2] / 2); f.rotation.set(0, -Math.atan2(t[2], t[0] - W), Math.PI / 2); el.add(f); }
     const mp = [W, 0, 0, ...tips[0], ...tips[1], W, 0, 0, ...tips[1], ...tips[2], W, 0, 0, ...tips[2], -0.1, 0, -2.6];
