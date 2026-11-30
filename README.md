@@ -71,6 +71,8 @@ Admins haben Keraunos und Blitzadler von Anfang an.
 
 ## Mehrspieler & Städte
 
+- **Städte-Menü** (Heldenmenü → 🏛 Städte): alle Städte mit Besitzer, Stufe und Bürgern. Fremden Städten – auch denen anderer Spieler – trittst du per Knopf bei (50 Drachmen), reist hin oder verlässt sie wieder.
+
 - **Lobbys mit bis zu 30 Helden**: Im Menü eine Lobby wählen (automatisch, bestehende oder neue). Andere Spieler, ihre Reittiere und Schiffe sind in der Welt sichtbar, mit **Enter** wird gechattet.
 - **7 Stadtplätze**: 4 freie Bauplätze (Heimat, Eleusis, Lebadeia, Chalkis – weit über die Karte verteilt) und 3 feindliche Poleis (Megara, Argos, Korinth).
 - **Städten beitreten**: Für 50 Drachmen Tribut wirst du Bürger einer fremden Stadt (auch Megara, Argos, Korinth). Ihre Soldaten werden deine Verbündeten, du kannst beim Ausbau helfen und die Stadtwache mitfinanzieren. Herrscher können Bürger verbannen.

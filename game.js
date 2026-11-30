@@ -5249,6 +5249,23 @@ function curShield() { const o = ownedShields(); if (player.shieldEq !== undefin
 function ownedBows() { const o = ['jagd']; if ((player.bows || []).includes('komposit')) o.push('komposit'); if (player.gear.includes('mondbogen')) o.push('mond'); return o; }
 function curBow() { const o = ownedBows(); return o.includes(player.bowEq) ? player.bowEq : o[o.length - 1]; }
 function openEquip() { heroTab = 'equip'; if (!heroOpen) toggleHero(); else renderHero(); }
+function renderTowns(body) {
+  const TS = townsState(), list = TOWN_SITES.map(s => ({ s, T: TS[s.key] }));
+  const h = document.createElement('div'); h.className = 'ahint'; h.textContent = NET.towns ? 'Städte in deiner Lobby – auch die anderer Spieler. Als Bürger kämpfen die Soldaten der Stadt für dich, und du kannst jederzeit hinreisen.' : 'Offline-Spiel: Hier siehst du die Städte von Hellas. Im Mehrspieler-Modus erscheinen auch die Städte anderer Spieler.'; body.appendChild(h);
+  const grid = document.createElement('div'); grid.className = 'eqgrid'; body.appendChild(grid);
+  for (const { s, T } of list) {
+    const card = document.createElement('div'); card.className = 'eqcard towncard'; grid.appendChild(card);
+    const L = LOCS[s.key];
+    const title = !T ? '🚩 Freier Siedlungsplatz' : '🏛 ' + T.name;
+    const sub = !T ? 'bei ' + ({ heimat: 'Pylos', eleusis: 'Larissa', lebadeia: 'Pella', chalkis: 'Lesbos (Insel)' }[s.key] || 'Hellas') + ' · hier kannst du eine Stadt gründen' : (isMine(T) ? 'Deine Stadt' : 'Gehört ' + (T.owner === 'npc' ? 'den ' : '') + T.ownerName) + ' · ' + TOWN_LEVELS[T.lvl].name + ' · ' + (T.members || []).length + ' Bürger' + (isMember(T) ? ' · du bist Bürger' : '');
+    card.innerHTML = '<span class="ic"></span><span class="nm"></span><span class="sb"></span><span class="tbtns"></span>'; card.children[0].textContent = !T ? '🚩' : isMine(T) ? '👑' : isMember(T) ? '🤝' : '🏛'; card.children[1].textContent = title; card.children[2].textContent = sub;
+    const btns = card.children[3], mk = (lab, fn) => { const b = document.createElement('button'); b.className = 'invmini'; b.textContent = lab; b.onclick = fn; btns.appendChild(b); };
+    if (T && !isMine(T) && !isMember(T)) mk('Beitreten (50 Dr)', () => { if ((T.members || []).length >= 30) { toast('Diese Stadt hat schon 30 Bürger.'); return; } if (!spend(50)) return; townAction(s.key, 'join'); banner('Bürger von ' + T.name, 'Die Soldaten der Stadt sind jetzt deine Verbündeten. Im Städte-Menü kannst du hinreisen.'); sfx('quest'); setTimeout(renderHero, 600); });
+    if (T && (isMine(T) || isMember(T))) mk('Hinreisen', () => travelToTown(s.key));
+    if (T && isMember(T)) mk('Verlassen', () => { townAction(s.key, 'leave'); toast('Du bist kein Bürger von ' + T.name + ' mehr.'); setTimeout(renderHero, 600); });
+    if (!T) mk('Auf der Karte zeigen', () => { toggleHero(); mapOpen = true; $('bigmap').classList.remove('hidden'); const c = $('bigmapCanvas'), k = c.width / N; MAPV.cx = w2m(L.x) * k; MAPV.cy = w2m(L.z) * k; MAPV.z = 2.5; clampMapView(c.width); });
+  }
+}
 function renderEquip(body) {
   const sec = (title) => { const h = document.createElement('div'); h.className = 'eqhead'; h.textContent = title; body.appendChild(h); const g = document.createElement('div'); g.className = 'eqgrid'; body.appendChild(g); return g; };
   const card = (g, icon, name, sub, on, fn) => { const b = document.createElement('button'); b.className = 'eqcard' + (on ? ' on' : ''); b.innerHTML = '<span class="ic"></span><span class="nm"></span><span class="sb"></span>'; b.children[0].textContent = icon; b.children[1].textContent = name + (on ? ' ✔' : ''); b.children[2].textContent = sub; b.onclick = fn; g.appendChild(b); };
@@ -5273,11 +5290,12 @@ function toggleHero() {
 function renderHero() {
   const body = $('heroBody'); body.textContent = '';
   const tabs = document.createElement('div'); tabs.className = 'htabs';
-  for (const [id, lab] of [['equip', '⚔ Ausrüstung'], ['gear', 'Inventar'], ['up', 'Upgrades'], ['skin', 'Skins'], ['oly', 'Olympia']]) tabs.appendChild(adminBtn(lab, () => { heroTab = id; renderHero(); }, heroTab === id ? 'on' : ''));
+  for (const [id, lab] of [['equip', '⚔ Ausrüstung'], ['gear', 'Inventar'], ['towns', '🏛 Städte'], ['up', 'Upgrades'], ['skin', 'Skins'], ['oly', 'Olympia']]) tabs.appendChild(adminBtn(lab, () => { heroTab = id; renderHero(); }, heroTab === id ? 'on' : ''));
   body.appendChild(tabs);
   const info = document.createElement('div'); info.className = 'ahint'; info.textContent = '⚱ ' + player.money + ' Drachmen'; body.appendChild(info);
   const row = (label, btn) => { const r = document.createElement('div'); r.className = 'arow'; const s = document.createElement('span'); s.textContent = label; r.appendChild(s); if (btn) r.appendChild(btn); body.appendChild(r); };
   if (heroTab === 'equip') { renderEquip(body); return; }
+  if (heroTab === 'towns') { renderTowns(body); return; }
   if (heroTab === 'up') {
     for (const [k, u] of Object.entries(UPGRADES)) {
       const l = upLvl(k), cost = u.base * (l + 1);
