@@ -4298,13 +4298,27 @@ function makeDragon() {
   const body = taperTube([[0, 2.25, 1.6], [0, 2.4, 0.5], [0, 2.3, -0.8], [0, 2.05, -2.0]], 0.62, 0.42, 24, 12);
   const tail = taperTube([[0, 2.05, -2.0], [0.3, 1.8, -3.6], [-0.3, 1.5, -5.2], [0.4, 1.3, -6.8], [0, 1.2, -8.4]], 0.42, 0.05, 36, 10);
   const neck = taperTube([[0, 2.5, 1.5], [0, 3.0, 2.4], [0, 3.6, 3.15], [0, 3.85, 3.9]], 0.4, 0.24, 20, 10);
-  const parts = [[body.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.45], [tail.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.4], [neck.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.35], [SPH(), BL, 0, 1.85, 0.2, 0, 0, 0, 0.45, 0.28, 1.5], [SPH(), C, 0, 2.45, 1.2, 0, 0, 0, 0.75, 0.6, 0.7, 0.3]];
+  const parts = [[body.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.45], [SPH(), BL, 0, 1.85, 0.2, 0, 0, 0, 0.45, 0.28, 1.5], [SPH(), C, 0, 2.45, 1.2, 0, 0, 0, 0.75, 0.6, 0.7, 0.3]];
   const spikesOn = (curve, t0, t1, n, r0, r1, sz) => { for (let k = 0; k < n; k++) { const t = t0 + (t1 - t0) * k / (n - 1), p = curve.getPointAt(t), r = lerp(r0, r1, t); parts.push([cgeo('hspike', () => new THREE.ConeGeometry(0.22, 0.9, 5)), SP, p.x, p.y + r * 0.9, p.z, -0.5, 0, 0, sz * (1 - t * 0.5), sz * (1 - t * 0.5), sz * (1 - t * 0.5)]); } };
-  spikesOn(body.curve, 0.05, 0.95, 7, 0.62, 0.42, 0.75); spikesOn(tail.curve, 0.05, 0.9, 9, 0.42, 0.06, 0.65); spikesOn(neck.curve, 0.1, 0.9, 5, 0.4, 0.24, 0.55);
-  for (let k = 0; k < 3; k++) parts.push([cgeo('hspike', () => new THREE.ConeGeometry(0.22, 0.9, 5)), SP, (k - 1) * 0.25, 1.15, -8.25, -1.4, 0, (k - 1) * 0.5, 0.6, 1.1, 0.6]);
+  spikesOn(body.curve, 0.05, 0.95, 7, 0.62, 0.42, 0.75);
   charMesh(parts, 0x080604, g);
+  // Schwanz aus Gliedern, die sich wellenartig bewegen
+  const tailSegs = []; let parent = g, pos = [0, 2.05, -2.0];
+  for (let k = 0; k < 6; k++) {
+    const seg = new THREE.Group(); seg.position.set(pos[0], pos[1], pos[2]); seg.rotation.x = k === 0 ? 0.1 : 0.04; parent.add(seg);
+    const r0 = 0.42 * (1 - k / 6) + 0.05, r1 = 0.42 * (1 - (k + 1) / 6) + 0.04, len = 1.25;
+    const tp = [[CYL(r1, r0, len + 0.15, 9), C, 0, 0, -len / 2, Math.PI / 2, 0, 0, 1, 1, 1], [SPH(), C, 0, 0, 0, 0, 0, 0, r0 * 1.02, r0 * 1.02, r0 * 1.02], [cgeo('hspike', () => new THREE.ConeGeometry(0.22, 0.9, 5)), SP, 0, r0 * 0.9, -len * 0.4, -0.5, 0, 0, Math.max(0.25, r0 * 1.3), Math.max(0.25, r0 * 1.3), Math.max(0.25, r0 * 1.3)]];
+    if (k === 5) for (let q = 0; q < 3; q++) tp.push([cgeo('hspike', () => new THREE.ConeGeometry(0.22, 0.9, 5)), SP, (q - 1) * 0.15, 0, -len - 0.1, -1.4, 0, (q - 1) * 0.5, 0.5, 0.9, 0.5]);
+    charMesh(tp, 0x080604, seg); tailSegs.push(seg); parent = seg; pos = [0, 0, -len];
+  }
+  // Hals mit Kopf, beweglich
+  const neckG = new THREE.Group(); neckG.position.set(0, 2.5, 1.5); g.add(neckG);
+  const neck2 = taperTube([[0, 0, 0], [0, 0.5, 0.9], [0, 1.1, 1.65], [0, 1.35, 2.4]], 0.4, 0.24, 20, 10);
+  const np = [[neck2.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.35]];
+  for (let q = 0; q < 5; q++) { const tq = 0.1 + q * 0.2, p2 = neck2.curve.getPointAt(tq), r = lerp(0.4, 0.24, tq); np.push([cgeo('hspike', () => new THREE.ConeGeometry(0.22, 0.9, 5)), SP, p2.x, p2.y + r * 0.9, p2.z, -0.5, 0, 0, 0.5, 0.5, 0.5]); }
+  charMesh(np, 0x080604, neckG);
   // Kopf mit Stachelkrone
-  const head = new THREE.Group(); head.position.set(0, 3.9, 4.0); g.add(head);
+  const head = new THREE.Group(); head.position.set(0, 1.4, 2.5); neckG.add(head);
   const hp = [[SPH(), C, 0, 0.05, 0, 0, 0, 0, 0.36, 0.32, 0.5, 0.35], [BOXG(), C, 0, -0.02, 0.6, 0.08, 0, 0, 0.32, 0.22, 0.9], [BOXG(), DK, 0, 0.14, 0.45, 0, 0, 0, 0.5, 0.08, 0.6],
     [SPH(), 0x111111, -0.12, 0.05, 1.02, 0, 0, 0, 0.04, 0.035, 0.03], [SPH(), 0x111111, 0.12, 0.05, 1.02, 0, 0, 0, 0.04, 0.035, 0.03]];
   for (let k = 0; k < 18; k++) { const a = -Math.PI * 0.9 + k / 17 * Math.PI * 1.8, len = 0.6 + (1 - Math.abs(k - 8.5) / 8.5) * 0.8; hp.push([cgeo('crown', () => new THREE.ConeGeometry(0.07, 1, 5)), SP, Math.sin(a) * 0.38, 0.22 + Math.cos(a) * 0.2, -0.25 - Math.abs(Math.cos(a)) * 0.1, -1.1 - Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.9, 1, len, 1]); }
@@ -4321,41 +4335,87 @@ function makeDragon() {
     charMesh([[CYL(0.14, 0.1, 0.85, 8), C, 0, -0.38, -0.15, -0.45, 0, 0], ...[-0.18, 0, 0.18].map(x => [cgeo('hclaw', () => new THREE.ConeGeometry(0.08, 0.4, 5)), SP, x, -0.78, 0.0, Math.PI / 2 - 0.3, 0, 0]), [SPH(), DK, 0, -0.75, -0.25, 0, 0, 0, 0.3, 0.12, 0.35]], 0, knee);
     legs.push({ hip, knee });
   }
-  // Flügel: Oberarm, Unterarm, Finger mit Flughaut
+  // Flügel: Oberarm, Unterarm, vier Fingerknochen, geschwungene Flughaut mit Adern
+  const memMat2 = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.94 });
+  const MC = new THREE.Color(0x8a6c50), MV = new THREE.Color(0x5a4232), ME = new THREE.Color(0xa88a68);
+  const membrane = (pts, tris, colKinds) => { const P = [], Cc = []; for (const [a, b, c] of tris) for (const idx of [a, b, c]) { P.push(...pts[idx]); const col = colKinds[idx] === 'v' ? MV : colKinds[idx] === 'e' ? ME : MC; Cc.push(col.r, col.g, col.b); } const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, memMat2); m.castShadow = true; return m; };
+  const bone = (parent, a, b, r0, r1) => { const dx = b[0] - a[0], dz = b[2] - a[2], len = Math.hypot(dx, dz); const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len, 7), lam(0x5e5246)); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.rotation.set(0, -Math.atan2(dz, dx), Math.PI / 2); m.castShadow = true; parent.add(m); const j2 = new THREE.Mesh(cgeo('wjoint', () => new THREE.SphereGeometry(1, 8, 6)), lam(0x5e5246)); j2.position.set(...b); j2.scale.setScalar(r1 * 1.4); parent.add(j2); };
   const wings = [];
   for (const s of [-1, 1]) {
     const sh = new THREE.Group(); sh.position.set(s * 0.55, 2.6, 0.9); sh.scale.x = s; g.add(sh);
-    charMesh([[CYL(0.22, 0.14, 2.3, 9), 0x5e5246, 1.15, 0, 0, 0, 0, Math.PI / 2], [SPH(), 0x5e5246, 0, 0, 0, 0, 0, 0, 0.3, 0.3, 0.3], [SPH(), 0x5e5246, 2.3, 0, 0, 0, 0, 0, 0.19, 0.19, 0.19]], 0, sh);
-    const inner = new THREE.BufferGeometry(); inner.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 2.3, 0, 0, 2.2, 0, -2.6, 0, 0, 0, 2.2, 0, -2.6, -0.6, -0.2, -2.8], 3)); inner.computeVertexNormals();
-    const im = new THREE.Mesh(inner, memMat); im.castShadow = true; sh.add(im);
+    charMesh([[CYL(0.22, 0.14, 2.3, 9), 0x5e5246, 1.15, 0, 0, 0, 0, Math.PI / 2], [SPH(), 0x5e5246, 0, 0, 0, 0, 0, 0, 0.3, 0.3, 0.3], [SPH(), 0x5e5246, 2.3, 0, 0, 0, 0, 0, 0.2, 0.2, 0.2]], 0, sh);
+    // innere Flughaut: Körper bis Ellbogen, Hinterkante geschwungen
+    sh.add(membrane([[0, 0, 0], [2.3, 0, 0], [2.25, 0, -2.4], [1.2, 0, -1.9], [0.1, 0, -2.9], [-0.5, -0.1, -2.9]], [[0, 1, 3], [1, 2, 3], [0, 3, 4], [0, 4, 5]], ['v', 'v', 'v', 'e', 'e', 'v']));
     const el = new THREE.Group(); el.position.set(2.3, 0, 0); sh.add(el);
-    charMesh([[CYL(0.14, 0.09, 2.7, 8), 0x5e5246, 1.35, 0, 0, 0, 0, Math.PI / 2], [SPH(), 0x5e5246, 2.7, 0, 0, 0, 0, 0, 0.14, 0.14, 0.14], [cgeo('hclaw', () => new THREE.ConeGeometry(0.08, 0.4, 5)), SP, 2.75, 0.1, 0.15, -0.5, 0, 0]], 0, el);
-    const W = 2.7, tips = [[W + 3.0, 0, -1.6], [W + 1.9, 0, -3.1], [W + 0.5, 0, -3.7]];
-    for (const t of tips) { const len = Math.hypot(t[0] - W, t[2]); const f = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.03, len, 6), boneMat); f.position.set((W + t[0]) / 2, 0, t[2] / 2); f.rotation.set(0, -Math.atan2(t[2], t[0] - W), Math.PI / 2); el.add(f); }
-    const mp = [W, 0, 0, ...tips[0], ...tips[1], W, 0, 0, ...tips[1], ...tips[2], W, 0, 0, ...tips[2], -0.1, 0, -2.6];
-    const outer = new THREE.BufferGeometry(); outer.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); outer.computeVertexNormals();
-    const om = new THREE.Mesh(outer, memMat); om.castShadow = true; el.add(om);
+    charMesh([[CYL(0.15, 0.1, 2.7, 8), 0x5e5246, 1.35, 0, 0, 0, 0, Math.PI / 2], [SPH(), 0x5e5246, 2.7, 0, 0, 0, 0, 0, 0.17, 0.17, 0.17], [cgeo('hclaw', () => new THREE.ConeGeometry(0.08, 0.4, 5)), SP, 2.85, 0.12, 0.25, -0.6, 0, 0], [CYL(0.06, 0.04, 0.45, 6), 0x5e5246, 2.75, 0.06, 0.15, -0.6, 0, 0]], 0, el);
+    const Wr = [2.7, 0, 0], tips = [[6.1, 0.05, -0.9], [5.3, 0.03, -2.6], [4.0, 0, -3.7], [2.6, -0.02, -4.1]];
+    // Finger: leicht gebogen (zwei Glieder)
+    const knuckles = tips.map(t => [Wr[0] + (t[0] - Wr[0]) * 0.5 + 0.15, 0.02, (t[2]) * 0.5 + 0.1]);
+    tips.forEach((t, q) => { bone(el, Wr, knuckles[q], 0.07, 0.05); bone(el, knuckles[q], t, 0.05, 0.025); });
+    // Flughaut zwischen den Fingern mit nach innen geschwungener Kante
+    const pts = [Wr, ...tips, ...knuckles], kinds = ['v', 'e', 'e', 'e', 'e', 'v', 'v', 'v', 'v'], tris = [];
+    const scal = (a, b) => { const m = [(a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2]; const dx = m[0] - Wr[0], dz = m[2] - Wr[2], l = Math.hypot(dx, dz); return [m[0] - dx / l * 0.55, -0.04, m[2] - dz / l * 0.55]; };
+    for (let q = 0; q < 3; q++) { const si = pts.length; pts.push(scal(tips[q], tips[q + 1])); kinds.push('e');
+      tris.push([0, 5 + q, 5 + q + 1], [5 + q, 1 + q, si], [5 + q, si, 5 + q + 1], [si, 1 + q + 1, 5 + q + 1]); }
+    // letzter Abschnitt vom kleinen Finger zurück zum Ellbogen/Körper
+    const backIdx = pts.length; pts.push([-0.2, 0, -2.4]); kinds.push('v'); const sb = pts.length; pts.push(scal(tips[3], [-0.2, 0, -2.4])); kinds.push('e');
+    tris.push([0, 8, backIdx], [8, 4, sb], [8, sb, backIdx]);
+    el.add(membrane(pts, tris, kinds));
     wings.push({ sh, el });
   }
   g.scale.setScalar(1.15);
-  return { root: g, legs, wings, head, jaw, phase: 0 };
+  return { root: g, legs, wings, head, jaw, neck: neckG, tail: tailSegs, phase: 0 };
 }
 function poseDragon(M2, mode, t, sp, dt) {
   const k = Math.min(1, dt * 8), L = (o, prop, v) => { o.rotation[prop] = lerp(o.rotation[prop], v, k); };
-  const walk = Math.min(1, sp / 30), ph = t * (3 + sp * 0.08);
-  for (const [i, w] of M2.wings.entries()) {
-    const fold = mode === 'air' ? 1 : mode === 'water' ? 0.55 : 0.32; w.sh.scale.z = lerp(w.sh.scale.z, fold, k); w.el.scale.z = lerp(w.el.scale.z, mode === 'air' ? 1 : 0.65, k);
-    if (mode === 'air') { const f = Math.sin(t * 5.5) * 0.55; L(w.sh, 'z', 0.15 + f); L(w.sh, 'y', 0.05); L(w.sh, 'x', 0); L(w.el, 'z', -0.1 + Math.sin(t * 5.5 - 0.8) * 0.3); L(w.el, 'y', 0); }
-    else if (mode === 'water') { const f = Math.sin(t * 3 + i * Math.PI) * 0.35; L(w.sh, 'z', -0.25 + f); L(w.sh, 'y', 0.5); L(w.sh, 'x', 0); L(w.el, 'z', 0.6); L(w.el, 'y', -1.2); }
-    else { const st = Math.sin(ph + i * Math.PI) * 0.35 * walk; L(w.sh, 'z', 0.25 + st * 0.3); L(w.sh, 'y', -0.55 + st); L(w.sh, 'x', 0); L(w.el, 'z', -1.95); L(w.el, 'y', -0.35); }
+  if (M2.mode !== mode) { M2.mode = mode; M2.modeT = 0; } M2.modeT = (M2.modeT || 0) + dt;
+  const settle = Math.min(1, M2.modeT * 3), S2 = (o, prop, v) => { o.rotation[prop] = lerp(o.rotation[prop], v, settle < 1 ? k : 1); };
+  const moving = sp > 1.5;
+  if (mode === 'air') {
+    // Flügelschlag wie beim Blitzadler: kräftig beim Steigen und langsam, Gleiten mit gelegentlichen Schlägen im schnellen Flug
+    const climbing = keys.Space || sp < 8;
+    M2.flapT = (M2.flapT || 0) + dt * (climbing ? 6.5 : 4.5);
+    const glide = climbing ? 0 : clamp(Math.sin(t * 0.7) * 2 - 0.6, 0, 1);
+    const ph = M2.flapT, f = Math.sin(ph) * 0.55 * (1 - glide) + 0.06 * glide, fo = Math.sin(ph - 0.9) * 0.4 * (1 - glide) - 0.05 * glide;
+    for (const w of M2.wings) { S2(w.sh, 'z', f); S2(w.sh, 'y', 0.05); S2(w.sh, 'x', 0); S2(w.el, 'z', fo); S2(w.el, 'y', 0); }
+    M2.root.position.y += -Math.sin(ph) * 0.12 * (1 - glide);
+    for (const l of M2.legs) { L(l.hip, 'x', 1.25); L(l.knee, 'x', 0.35); }
+  } else if (mode === 'water') {
+    for (const [i, w] of M2.wings.entries()) { const f = Math.sin(t * 3 + i * Math.PI) * 0.35; S2(w.sh, 'z', -0.25 + f); S2(w.sh, 'y', 0.5); S2(w.sh, 'x', 0); S2(w.el, 'z', 0.6); S2(w.el, 'y', -1.2); }
+    for (const [i, l] of M2.legs.entries()) { L(l.hip, 'x', 0.9 + Math.sin(t * 4 + i) * 0.3); L(l.knee, 'x', 0.4); }
+  } else {
+    // Gehen auf den Flügelknöcheln: diagonale Schrittfolge wie ein Vierbeiner
+    M2.walkT = (M2.walkT || 0) + dt * (moving ? 2.2 + sp * 0.05 : 0);
+    const ph = M2.walkT, amp = moving ? 1 : 0;
+    for (const [i, w] of M2.wings.entries()) {
+      const p = ph + i * Math.PI, sw = Math.sin(p) * amp, lift = Math.max(0, Math.cos(p)) * amp;
+      S2(w.sh, 'z', 0.25 + lift * 0.35); S2(w.sh, 'y', -0.55 + sw * 0.55); S2(w.sh, 'x', 0); S2(w.el, 'z', -1.95 + lift * 0.45); S2(w.el, 'y', -0.35 - sw * 0.2);
+    }
+    for (const [i, l] of M2.legs.entries()) { const p = ph + i * Math.PI + Math.PI, sw = Math.sin(p) * amp; S2(l.hip, 'x', sw * 0.6); S2(l.knee, 'x', Math.max(0, -Math.cos(p)) * 0.9 * amp); }
+    M2.root.position.y += Math.abs(Math.sin(ph)) * 0.12 * amp;
+    M2.root.rotation.z = Math.sin(ph) * 0.04 * amp;
   }
-  for (const [i, l] of M2.legs.entries()) {
-    if (mode === 'air') { L(l.hip, 'x', 1.25); L(l.knee, 'x', 0.35); }
-    else if (mode === 'water') { L(l.hip, 'x', 0.9 + Math.sin(t * 4 + i) * 0.3); L(l.knee, 'x', 0.4); }
-    else { const st = Math.sin(ph + i * Math.PI + Math.PI / 2) * 0.55 * walk; L(l.hip, 'x', st); L(l.knee, 'x', Math.max(0, -st) * 0.8); }
-  }
-  M2.jaw.rotation.x = 0.08 + Math.max(0, Math.sin(t * 0.9)) * 0.15 + (player.atkAnim > 0 ? player.atkAnim * 0.6 : 0);
-  M2.head.rotation.x = mode === 'air' ? 0.15 : Math.sin(t * 1.3) * 0.06;
+  for (const w of M2.wings) { const fold = mode === 'air' ? 1 : mode === 'water' ? 0.55 : 0.32; w.sh.scale.z = lerp(w.sh.scale.z, fold, k); w.el.scale.z = lerp(w.el.scale.z, mode === 'air' ? 1 : 0.65, k); }
+  // Schwanz schlängelt sich
+  const boosting = (player.boostUntil || 0) > clock.elapsedTime, tw = mode === 'air' ? (boosting ? 0.06 : 0.14) : mode === 'water' ? 0.32 : 0.18 + Math.min(0.15, sp * 0.002);
+  M2.tail.forEach((sg, i) => { sg.rotation.y = Math.sin(t * (mode === 'water' ? 4 : 2.2) - i * 0.7) * tw; sg.rotation.x = (i === 0 ? 0.1 : 0.04) + (mode === 'air' ? -0.03 : 0.02) + Math.sin(t * 1.3 - i * 0.5) * 0.03; });
+  // Hals: manchmal weit nach vorne gestreckt, beim Feueratem immer
+  M2.reachT = (M2.reachT ?? rr(3, 7)) - dt; if (M2.reachT < -2.2) M2.reachT = rr(4, 9);
+  const reach = player.atkAnim > 0 || boosting || (M2.reachT < 0 && M2.reachT > -2.2) ? 1 : 0;
+  M2.reach = lerp(M2.reach || 0, reach, Math.min(1, dt * 4));
+  M2.neck.rotation.x = lerp(mode === 'air' ? 0.35 : Math.sin(t * 1.1) * 0.06, 0.75, M2.reach); M2.neck.rotation.y = Math.sin(t * 0.7) * 0.12 * (1 - M2.reach);
+  M2.head.rotation.x = lerp(mode === 'air' ? -0.2 : Math.sin(t * 1.3) * 0.06, -0.55, M2.reach);
+  M2.jaw.rotation.x = 0.08 + Math.max(0, Math.sin(t * 0.9)) * 0.15 + (player.atkAnim > 0 ? player.atkAnim * 0.6 : 0) + M2.reach * 0.15;
+  if (boosting && mode === 'air') for (const w of M2.wings) { w.sh.rotation.y = lerp(w.sh.rotation.y, -0.7, k); w.sh.rotation.z *= 0.4; }
+}
+const BOOSTFX = {};
+// Querneigung in Kurven wie bei einem Flugzeug
+function flightBank(dt, on = true) {
+  const y = player.yaw, py = player._bankYaw ?? y; let d = y - py; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+  player._bankYaw = y; const rate = dt > 0 ? d / dt : 0;
+  const target = on ? clamp(-rate * 0.45, -0.7, 0.7) : 0;
+  player.bank = lerp(player.bank || 0, target, Math.min(1, dt * 4));
+  return player.bank;
 }
 function updateDragon(dt, moving, sprint, canMove) {
   const P = player.pos, t = clock.elapsedTime;
@@ -4366,18 +4426,21 @@ function updateDragon(dt, moving, sprint, canMove) {
   if (canMove && keys.Space) player.dflyUp = true;
   let vy = 0; if (canMove && keys.Space) vy = 22; if (canMove && (keys.KeyC || keys.ControlLeft)) vy = -26;
   const air = P.y - floor > 1.2 || vy > 0;
-  const sp = (air ? (sprint ? 160 : 95) : water ? (sprint ? 130 : 80) : (sprint ? 110 : 65));
-  const v = player.vel || (player.vel = new V3()), k = 1 - Math.exp(-dt * (moving ? 3 : 2));
+  const boosting = (player.boostUntil || 0) > t;
+  const sp = (air ? (sprint ? 160 : 95) : water ? (sprint ? 130 : 80) : (sprint ? 110 : 65)) * (boosting ? 2.2 : 1);
+  const v = player.vel || (player.vel = new V3()), k = 1 - Math.exp(-dt * (boosting ? 6 : moving ? 3 : 2));
+  if (boosting && !moving) { _mv.set(Math.sin(player.yaw), 0, Math.cos(player.yaw)); moving = true; }
+  if (boosting && (BOOSTFX.t = (BOOSTFX.t || 0) - dt) <= 0) { BOOSTFX.t = 0.07; const m = new THREE.Mesh(G.sphere, new THREE.MeshBasicMaterial({ color: rand() < 0.5 ? 0xffa030 : 0xff6010, transparent: true, opacity: 0.8, depthWrite: false })); m.position.set(P.x - Math.sin(player.yaw) * 6, P.y + 2.2, P.z - Math.cos(player.yaw) * 6); m.scale.setScalar(rr(1, 2)); scene.add(m); bolts.push({ line: m, t: 0.35 }); }
   v.x += ((moving ? _mv.x * sp : 0) - v.x) * k; v.z += ((moving ? _mv.z * sp : 0) - v.z) * k;
   P.x += v.x * dt; P.z += v.z * dt;
   if (moving) player.yaw = angLerp(player.yaw, Math.atan2(_mv.x, _mv.z), Math.min(1, dt * 5));
   if (!player.realm) { P.x = clamp(P.x, -HALF + 10, HALF - 10); P.z = clamp(P.z, -HALF + 10, HALF - 10); }
-  if (vy) P.y += vy * dt; else if (air) P.y -= 6 * dt;
+  if (vy) P.y += vy * dt; // in der Luft hält der Drache seine Höhe
   const nf = (() => { const g2 = groundAt(P.x, P.z); return g2 < seaY - 0.3 ? seaY : g2; })();
   if (P.y < nf) P.y = nf; if (P.y > (player.realm ? REALM.Y + 200 : 420)) P.y = player.realm ? REALM.Y + 200 : 420;
   player.speedNow = Math.hypot(v.x, v.z); player.swimming = false; player.vy = 0; player.onGround = !air;
   dragonM = DRAGONS.one; dragonM.root.visible = true;
-  const M2 = dragonM; M2.root.position.set(P.x, P.y + (water && !air ? -1.2 : 0), P.z); M2.root.rotation.set(air && moving ? 0.1 : 0, player.yaw, air ? Math.sin(t * 0.9) * 0.06 : 0);
+  const M2 = dragonM; M2.root.position.set(P.x, P.y + (water && !air ? -1.2 : 0), P.z); M2.root.rotation.set(air && moving ? 0.1 : 0, player.yaw, (air ? Math.sin(t * 0.9) * 0.04 : 0) + flightBank(dt, air));
   poseDragon(M2, air ? 'air' : water ? 'water' : 'land', t, player.speedNow, dt);
   if (!player.dead && t - player.lastHurt > 4 && player.hp < player.maxHp) player.hp = Math.min(player.maxHp, player.hp + dt * 10);
 }
@@ -4388,6 +4451,12 @@ function dragonBreath() {
   for (let i = 1; i <= 8; i++) { const m = new THREE.Mesh(G.sphere, new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffa020 : 0xff5010, transparent: true, opacity: 0.85, depthWrite: false })); m.position.set(P.x + fx * (3 + i * 2.2), P.y + 3.6 - i * 0.15, P.z + fz * (3 + i * 2.2)); m.scale.setScalar(1.2 + i * 0.45); scene.add(m); bolts.push({ line: m, t: 0.35 }); }
   for (const e of enemies) { if (e.dead) continue; const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz); if (d < 22 + (e.def.hitR || 0) && (dx * fx + dz * fz) / (d || 1) > 0.55 && Math.abs(e.y - P.y) < 14) { damageEnemy(e, 160 + playerDamage() * 1.2); if (!e.dead && !e.def.boss) e.stunT = 1; } }
   for (const s of SEA_SHIPS) { if (s.sunk) continue; if (Math.hypot(s.x - P.x, s.z - P.z) < 24) shipShotHit({ x: s.x, y: 2, z: s.z }, 120); }
+}
+function dragonBoost() {
+  const t = clock.elapsedTime;
+  if ((player.boostCd || 0) > t) { toast('Boost lädt noch … (' + Math.ceil(player.boostCd - t) + ' s)'); return; }
+  player.boostUntil = t + 2.6; player.boostCd = t + 7; sfx('zap'); flash = Math.max(flash, 0.3);
+  floatText(player.pos.x, player.pos.y + 4, player.pos.z, 'BOOST!', '#ffb040', true);
 }
 function chooseMightyForm() {
   if (player.form === 'drache' || player.form === 'titan') { setForm(null); return; }
@@ -5624,6 +5693,7 @@ function setWeapon(w) {
   toast(w === 'bow' ? '🏹 Bogen ausgerüstet – zielen und Angriff drücken' : w === 'blitz' ? '⚡ Keraunos ausgerüstet' : w === 'jav' ? '🎯 Wurfspeere bereit' : '⚔ ' + WEAPONS[player.wTier || 0].name + ' ausgerüstet');
 }
 function cycleWeapon() {
+  if (player.form === 'drache') { dragonBoost(); return; }
   if (player.sailing || player.bird) return;
   const has = player.gear.includes('keraunos');
   if (!player.bowMode && !player.blitzMode && !player.javMode) player.bowMode = true;
@@ -5772,7 +5842,7 @@ function updateBird(dt, moving, sprint, canMove) {
   player.speedNow = Math.hypot(bv.x, bv.z); player.swimming = false; player.vy = 0;
   if (!player.dead && t - player.lastHurt > 4 && player.hp < player.maxHp) player.hp = Math.min(player.maxHp, player.hp + dt * 8);
   { const lowB = P.y - heightAt(P.x, P.z) < 10; if (birdM.shadowOn !== lowB) { birdM.shadowOn = lowB; birdM.root.traverse(o => { if (o.isMesh) o.castShadow = lowB; }); } }
-  birdM.root.position.set(P.x, P.y, P.z); birdM.root.rotation.set(moving ? 0.12 : 0, player.yaw, Math.sin(t * 1.3) * 0.05);
+  birdM.root.position.set(P.x, P.y, P.z); birdM.root.rotation.set(moving ? 0.12 : 0, player.yaw, Math.sin(t * 1.3) * 0.03 + flightBank(dt, true));
   { // Flügelschlag: beim Steigen und Langsamfliegen kräftig, beim schnellen Flug ruhiges Gleiten mit gelegentlichen Schlägen
     const climbing = keys.Space || TOUCH.up || player.speedNow < 8;
     birdM.flapT += dt * (climbing ? 6.5 : 4.5);
@@ -6165,11 +6235,11 @@ function updateTouchUI() {
   if (!TOUCH.on) return;
   const show = (id, v) => { v = !!v; const b = TOUCH.btns[id]; if (b && (b.style.display === 'none') === v) b.style.display = v ? '' : 'none'; };
   const fly = player.flying || player.adminFly || player.bird;
-  show('dn', fly); show('sQ', player.blessed); show('sT', player.gear.includes('pegasus')); show('sG', player.gear.includes('pegasus'));
+  show('dn', fly || player.form === 'drache'); show('sQ', player.blessed); show('sT', player.gear.includes('pegasus')); show('sG', player.gear.includes('pegasus'));
   show('sY', player.gear.includes('titanform') || player.gear.includes('olympdrache')); show('sN', ownedSieges().length > 0); show('sO', allies.length > 0); show('roll', !fly && !player.sailing && !player.mounted); show('sB', player.hasShip); show('sV', player.gear.includes('keraunos')); show('sU', player.gear.includes('blitzvogel')); show('sJ', player.gear.includes('sirene')); show('sK', player.gear.includes('kentaur')); show('sC', NET.online); show('sP', !!(NET.account && NET.account.admin));
   show('use', !!nearInter || !!dialog || player.sailing);
   { const b = TOUCH.btns.use; if (b) { const lab = player.sailing && !nearInter && !dialog ? '⚓' : 'E'; if (b.textContent !== lab) b.textContent = lab; } }
-  { const b = TOUCH.btns.wpn; if (b) { const lab = player.bowMode ? '⚔' : '🏹'; if (b.textContent !== lab) b.textContent = lab; } }
+  { const b = TOUCH.btns.wpn; if (b) { const lab = player.form === 'drache' ? '🚀' : player.bowMode ? '⚔' : '🏹'; if (b.textContent !== lab) b.textContent = lab; } }
   const u = $('touchUI'); if (u) { const d = started && !mapOpen ? '' : 'none'; if (u.style.display !== d) u.style.display = d; }
 }
 
@@ -6336,7 +6406,7 @@ function updateFlying(dt, moving, sprint, canMove) {
   if (P.y > 340) P.y = 340;
   if (P.y - floor < 3) resolveCollisions(P, 0.9);
   player.speedNow = moving ? sp : 0; player.swimming = false; player.vy = 0;
-  pegasus.root.visible = true; pegasus.root.position.set(P.x, P.y, P.z); pegasus.root.rotation.set(moving ? 0.1 : 0, player.yaw, 0);
+  pegasus.root.visible = true; pegasus.root.position.set(P.x, P.y, P.z); pegasus.root.rotation.set(moving ? 0.1 : 0, player.yaw, flightBank(dt, P.y - floor > 0.5));
   const fl = Math.sin(t * (moving ? 9 : 4)) * 0.7; pegasus.wings[0].rotation.z = 0.3 + fl; pegasus.wings[1].rotation.z = -0.3 - fl;
   animateQuad(pegasus, P.y - floor < 0.3 ? player.speedNow * 0.4 : 0, dt);
   hero.root.position.set(P.x, P.y + 1.3, P.z); hero.root.rotation.y = player.yaw;
@@ -6716,7 +6786,7 @@ function updateHUD() {
   const ab = [];
   ab.push(player.mounted ? '[R] Absteigen' : '[R] ' + HORSES[player.horse || 'gaul'].name);
   if (ownedSieges().length) ab.push(player.mounted && HORSES[player.horse].siege ? '[N] Kriegsgerät abstellen' : '[N] Kriegsgerät');
-  ab.push('[X] ' + (player.bowMode ? (player.gear.includes('keraunos') ? 'Keraunos' : 'Schwert') : player.blitzMode ? 'Schwert' : 'Bogen'), '[I] Held');
+  if (player.form === 'drache') ab.push((player.boostCd || 0) > clock.elapsedTime ? 'Boost ' + Math.ceil(player.boostCd - clock.elapsedTime) + ' s' : '[X] 🚀 Boost'); else ab.push('[X] ' + (player.bowMode ? (player.gear.includes('keraunos') ? 'Keraunos' : 'Schwert') : player.blitzMode ? 'Schwert' : 'Bogen'), '[I] Held');
   if (player.gear.includes('keraunos')) ab.push(player.blitzCd > 0 ? 'Blitz ' + player.blitzCd.toFixed(1) + ' s' : '[V] Blitz werfen');
   if (player.gear.includes('blitzvogel')) ab.push(player.bird ? '[U] Zurückverwandeln' : '[U] Blitzadler');
   if (player.gear.includes('sirene')) ab.push(player.form === 'siren' ? '[J] Zurückverwandeln' : '[J] Sirene');
