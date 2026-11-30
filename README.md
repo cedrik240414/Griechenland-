@@ -156,6 +156,20 @@ Der Server läuft unter https://hellas-server.cedrikve.workers.dev, der Code lie
 - Händler ziehen mit beladenen Eseln über die Straßen, und Wildpferde trinken am Wasser.
 - Nachts sitzen in den Städten Menschen am Lagerfeuer und erzählen sich Geschichten.
 
+## Das Portal des Olymp & die Götterwelt
+
+- **Fortschritt in Prozent** (Heldenmenü → Inventar): Hauptquest, Prüfungen des Zeus, alle Nebenquests, alle Bosse und alle Höhlen und geheimen Orte. Antippen zeigt, was noch fehlt.
+- **Bei 100 %** erscheint draußen im Meer am Westrand der Welt das **Portal des Olymp**. Vorher ist es unsichtbar, und die Götterwelt lässt sich weder per Schiff noch fliegend erreichen.
+- **Wolkentempel:** Zeus hat deinen Weg verfolgt, doch du musst dich noch einmal beweisen. Deine Soldaten bleiben zurück. Überzeuge die **4 Weisen** (je mindestens 4 von 5 Fragen) und gewinne **5 Bosskämpfe allein**: Ares, die Chimära, Apollon, der Greif und Kronos.
+- **Belohnung:** die **Klinge des Olymp** (95 Schaden, stärkste Waffe) und die **Gestalt der Titanen** (Y oder 🌟: riesig, doppelter Schaden, halber erlittener Schaden). Danach kehren deine Soldaten zurück.
+- **Die Götterwelt:** schwebende Inseln über einem Wolkenmeer, verbunden durch Regenbogenbrücken:
+  - Olympia Celestis, die Stadt der Götter, mit Hermes, Hera und Athene,
+  - die Himmelsschmiede des Hephaistos mit der Rüstung des Olymp,
+  - die Gärten der Hesperiden mit dem Drachen Ladon,
+  - die Sturminsel mit Argos Panoptes,
+  - die Arena der Titanen mit Atlas.
+- Dazu neue Gegner (Wächter des Olymp, Sturmgeister, Phönixe, Titanenwächter) und 12 goldene Äpfel. Wer ins Wolkenmeer stürzt, landet wieder am letzten sicheren Punkt.
+
 ## Steuerung
 
 | Taste | Aktion |

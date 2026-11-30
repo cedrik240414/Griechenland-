@@ -45,7 +45,7 @@
   #crosshair { position:absolute; left:50%; top:50%; width:6px; height:6px; margin:-3px; border-radius:50%; background:rgba(255,240,200,.7); }
   #dialog { position:absolute; left:50%; bottom:40px; transform:translateX(-50%); width:min(720px, calc(100% - 32px)); padding:16px 20px; pointer-events:auto; }
   #dlgName { font-family:'Cinzel',serif; color:var(--gold); font-size:18px; margin-bottom:6px; }
-  #dlgText { font-size:18px; line-height:1.45; min-height:52px; }
+  #dlgText { font-size:18px; line-height:1.45; min-height:52px; white-space:pre-line; max-height:46vh; overflow:auto; }
   #dlgOpts { margin-top:10px; display:flex; flex-direction:column; gap:6px; }
   #qualBox { margin:8px 0 2px; font-size:14px; opacity:.9; } #qualBox .btn { padding:4px 14px; margin-left:6px; }
   #dlgOpts button { text-align:left; font:inherit; font-size:16px; color:#f3e9d2; background:rgba(232,196,106,.12); border:1px solid rgba(232,196,106,.45);
@@ -302,6 +302,7 @@
       <b>N</b><span>Kriegsgerät rufen / abstellen</span>
       <b>C</b><span>Ausweichrolle (in der Luft: sinken)</span>
       <b>L</b><span>Ausrüstung: Waffe, Bogen und Schild wählen</span>
+      <b>Y</b><span>Gestalt der Titanen (nach den Prüfungen des Zeus)</span>
       <b>O</b><span>Befehl an dein Gefolge: folgen / halten / angreifen</span>
       <b>Enter</b><span>Chat (online)</span>
       <b>1 – 9</b><span>Antwort im Gespräch wählen</span>
