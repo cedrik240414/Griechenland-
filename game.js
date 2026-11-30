@@ -3642,6 +3642,7 @@ async function renderAdmin() {
   sec('Bewegung');
   body.appendChild(adminBtn(player.adminFly ? '✈ Fliegen: AN (klicken zum Ausschalten)' : '✈ Fliegen: AUS (klicken zum Einschalten)', () => { player.adminFly = !player.adminFly; if (player.adminFly) { if (player.mounted) dismount(); player.flying = false; player.sailing = false; toast('Admin-Flug: WASD, Leertaste hoch, C runter, Shift schnell'); } else player.vy = 0; renderAdmin(); }, player.adminFly ? 'on' : ''));
   body.appendChild(adminBtn(player.godMode ? '🛡 Unsterblich: AN (klicken zum Ausschalten)' : '🛡 Unsterblich: AUS (klicken zum Einschalten)', () => { player.godMode = !player.godMode; if (player.godMode) { player.hp = player.maxHp; toast('Du bist unsterblich – kein Schaden mehr.', 'gold'); } else toast('Unsterblichkeit aus.'); renderAdmin(); }, player.godMode ? 'on' : ''));
+  if (player.realm && !trialState().done) body.appendChild(adminBtn('⚡ Wolkenprüfung: aktuellen Kampf als gewonnen werten', () => { const T = trialState(); if (TRIAL_FIGHT) { removeEnemy(TRIAL_FIGHT); TRIAL_FIGHT = null; } if (T.bosses < 5) { T.bosses++; T.fighting = false; toast('Kampf ' + T.bosses + '/5 als gewonnen gewertet.', 'gold'); } else if (T.sages.length < 4) { T.sages = [0, 1, 2, 3]; toast('Weise als überzeugt gewertet.', 'gold'); } checkTrialDone(); save(); renderAdmin(); }));
   const hint = document.createElement('div'); hint.className = 'ahint'; hint.textContent = 'Im Flug: Leertaste = hoch, C = runter, Shift = schnell. Du bist unverwundbar und unsichtbar für Gegner.'; body.appendChild(hint);
   sec('Geld');
   { const row = document.createElement('div'); row.className = 'arow';
@@ -4219,7 +4220,10 @@ function talkZeusTrial() {
   const T = trialState();
   if (T.done) { talk([{ who: 'Zeus', text: 'Du hast dich bewiesen, Held. Das Tor zur Götterwelt steht dir offen – geh und entdecke das Reich der Götter!' }]); return; }
   const opts = [];
-  if (T.bosses < TRIAL_BOSSES.length) opts.push({ label: '⚔ Kampf ' + (T.bosses + 1) + '/5: ' + TRIAL_BOSSES[T.bosses].name, fn: startTrialFight });
+  const alive = TRIAL_FIGHT && !TRIAL_FIGHT.dead && enemies.includes(TRIAL_FIGHT);
+  if (alive) opts.push({ label: '🔄 Ich finde ' + TRIAL_FIGHT.def.name + ' nicht – hol ihn zu mir', fn: () => { const e = TRIAL_FIGHT; const fx = player.pos.x - Math.sin(player.yaw) * -10, fz = player.pos.z - Math.cos(player.yaw) * -10; e.x = fx; e.z = fz; e.home = [fx, fz]; e.state = 'chase'; e.m.root.visible = true; toast(e.def.name + ' steht vor dir!', 'gold'); } });
+  else if (T.bosses < TRIAL_BOSSES.length) opts.push({ label: '⚔ Kampf ' + (T.bosses + 1) + '/5: ' + TRIAL_BOSSES[T.bosses].name + (T.fighting ? ' (neu starten)' : ''), fn: () => { T.fighting = false; TRIAL_FIGHT = null; startTrialFight(); } });
+  if (T.bosses >= TRIAL_BOSSES.length && T.sages.length < 4) opts.unshift({ label: '📜 Welche Weisen fehlen noch?', fn: () => talk([{ who: 'Zeus', text: 'Alle fünf Kämpfe hast du gewonnen! Es fehlen noch die Weisen: ' + SAGES.filter((_, i) => !T.sages.includes(i)).map(sg => sg.name).join(', ') + '. Sie stehen im Kreis um die goldene Mitte des Tempels.', opts: [{ label: 'Zurück', fn: talkZeusTrial }] }]) });
   opts.push({ label: 'Was muss ich tun?', fn: () => talk([{ who: 'Zeus', text: 'Beantworte die Fragen der vier Weisen in diesem Tempel – mindestens 4 von 5 richtig. Und besiege fünf Gegner, allein: Götter und Ungeheuer aus der Urzeit. Deine Soldaten können dir hier nicht helfen.', opts: [{ label: 'Verstanden', fn: talkZeusTrial }] }]) });
   opts.push({ label: 'Später', fn: () => { } });
   talk([{ who: 'Zeus, Vater der Götter', text: (T.bosses === 0 && T.sages.length === 0 ? 'Ich habe deinen Weg verfolgt, Sterblicher – vom ersten Olivenzweig bis zu den Tiefen der Unterwelt. Doch bevor du die Welt der Götter betrittst, musst du dich noch einmal beweisen. ' : '') + 'Weise überzeugt: ' + T.sages.length + '/4 · Kämpfe gewonnen: ' + T.bosses + '/5.', opts }]);
@@ -4235,8 +4239,10 @@ function startTrialFight() {
   const T = trialState(); if (TRIAL_FIGHT && !TRIAL_FIGHT.dead && enemies.includes(TRIAL_FIGHT)) { toast('Der Kampf läuft bereits!'); return; }
   const B = TRIAL_BOSSES[T.bosses]; const [cx, cz] = REALM.CT;
   if (player.form) setForm(null); if (player.bird) toggleBird(); if (player.flying) stopFlying(true); if (player.mounted) dismount();
-  const e = spawnEnemy(B.type, cx, cz - 6); e.realm = true; e.trial = true; e.state = 'chase'; TRIAL_FIGHT = e; T.fighting = true; save();
-  player.pos.set(cx, REALM.Y + 0.5, cz + 14);
+  for (const old of enemies.filter(o => o.trial)) removeEnemy(old);
+  player.pos.set(cx, REALM.Y + 0.5, cz + 10); player.vy = 0;
+  const e = spawnEnemy(B.type, cx, cz - 6); e.realm = true; e.trial = true; e.state = 'chase'; e.home = [cx, cz]; TRIAL_FIGHT = e; T.fighting = true; save();
+  camYaw = 0; camPitch = 0.2;
   banner(B.name, B.god ? 'Ein Gott fordert dich heraus!' : 'Ein Ungeheuer aus der Urzeit!'); sfx('hurt');
 }
 function trialBossKilled(e) {
@@ -4270,6 +4276,7 @@ function updateRealm(dt) {
   if ((PORTAL.chk = (PORTAL.chk || 0) - dt) <= 0) { PORTAL.chk = 2; const open = completionPct() >= 100 || isAdminHero(); if (open && !PORTAL.open && completionPct() >= 100 && !S.portalSeen) { S.portalSeen = true; banner('Ein Portal ist erschienen!', 'Du hast alles in Hellas vollbracht. Am Westrand der Welt, draußen im Meer, öffnet sich das Portal des Olymp.'); sfx('quest'); save(); } PORTAL.open = open; if (PORTAL.g) PORTAL.g.visible = open; }
   if (PORTAL.ring) { PORTAL.ring.rotation.x += dt * 0.3; PORTAL.inner.material.opacity = 0.45 + Math.sin(t * 2) * 0.15; PORTAL.inner.material.color.setHSL((t * 0.05) % 1, 0.6, 0.75); }
   if (REALM.gate) { REALM.gate.rotation.z += dt; REALM.gate.material.emissive.setHex(trialState().done ? 0xc0a040 : 0x302810); }
+  if (TRIAL_FIGHT && !TRIAL_FIGHT.dead) { const e = TRIAL_FIGHT; if (!enemies.includes(e)) { TRIAL_FIGHT = null; trialState().fighting = true; } else if (Math.hypot(e.x - REALM.CT[0], e.z - REALM.CT[1]) > 45 || !isFinite(e.y) || e.y < REALM.Y - 2) { e.x = REALM.CT[0]; e.z = REALM.CT[1]; e.y = REALM.Y; e.state = 'chase'; } else if (player.realm && Math.hypot(player.pos.x - e.x, player.pos.z - e.z) < 300) { e.m.root.visible = true; if (e.state !== 'chase' && !player.dead) e.state = 'chase'; } }
   if (inTrialTemple() && (player.form || player.bird)) { if (player.bird) toggleBird(); else { const f = player.form; player.form = null; hero.root.visible = true; if (sirenM) sirenM.root.visible = false; if (centM) centM.root.visible = false; if (DRAGONS) for (const k in DRAGONS) DRAGONS[k].root.visible = false; if (f) toast('Im Wolkentempel musst du dich ohne Verwandlung beweisen.'); } }
   { const T = trialState(); if (player.realm && T.fighting && !TRIAL_FIGHT && !player.dead && Math.hypot(player.pos.x - REALM.CT[0], player.pos.z - REALM.CT[1]) < 60) { T.fighting = false; startTrialFight(); toast('Der Kampf geht weiter!', 'gold'); } }
   if (REALM.sea) { REALM.sea.visible = player.realm; for (const pf of REALM.puffs || []) pf.visible = player.realm; }
