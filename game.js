@@ -4290,33 +4290,76 @@ function updateRealm(dt) {
 }
 // ---------- Drache des Olymp: schnell im Wasser, an Land und in der Luft ----------
 let dragonM = null, DRAGONS = null;
-const DRAGON_PAL = {
-  land: { C: 0x22222a, D: 0x0c0c10, B: 0x55556a, W: 0x2e2e3a, W2: 0x44445a, glow: 0x0a0a10, eye: 0xff3020 },
-  wasser: { C: 0x2a6ad8, D: 0x163a8a, B: 0xbfe4ff, W: 0x3a8af0, W2: 0x5aa8ff, glow: 0x061430, eye: 0xffe040 },
-  luft: { C: 0xf2f4fa, D: 0xb8c4d8, B: 0xffffff, W: 0xe4ecf8, W2: 0xffffff, glow: 0x30343c, eye: 0x40a0ff },
-};
-function makeDragon(pal = DRAGON_PAL.wasser) {
-  const g = new THREE.Group(), C = pal.C, D = pal.D, B = pal.B, W = pal.W;
-  const body = taperTube([[0, 1.6, 1.6], [0, 1.7, 0.4], [0, 1.6, -0.9], [0, 1.4, -2.2], [0.3, 1.2, -3.6], [-0.2, 1.0, -5.0], [0.2, 0.9, -6.2]], 0.75, 0.08, 40, 10);
-  const parts = [[body.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.4], [SPH(), B, 0, 1.25, 0.2, 0, 0, 0, 0.55, 0.3, 1.4]];
-  for (let k = 0; k < 14; k++) { const t = 0.02 + k / 14 * 0.9, p = body.curve.getPointAt(t), r = lerp(0.75, 0.08, t); parts.push([cgeo('hspike', () => new THREE.ConeGeometry(0.22, 0.9, 5)), D, p.x, p.y + r * 0.85, p.z, -0.4, 0, 0, Math.max(0.3, r * 0.9), Math.max(0.3, r * 0.9), Math.max(0.3, r * 0.9)]); }
-  const neck = taperTube([[0, 1.9, 1.4], [0, 2.6, 2.2], [0, 3.1, 2.9]], 0.45, 0.3, 14, 9);
-  parts.push([neck.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.3]);
-  charMesh(parts, pal.glow, g);
-  const head = new THREE.Group(); head.position.set(0, 3.15, 3.0); g.add(head);
-  charMesh([[SPH(), C, 0, 0.05, 0, 0, 0, 0, 0.36, 0.3, 0.45], [BOXG(), C, 0, 0, 0.5, 0, 0, 0, 0.36, 0.22, 0.7], [BOXG(), B, 0, -0.15, 0.45, 0, 0, 0, 0.3, 0.1, 0.65],
-    [cgeo('hhorn', () => new THREE.ConeGeometry(0.08, 0.55, 6)), 0xfff6e0, -0.2, 0.3, -0.25, -1.0, 0, 0.3], [cgeo('hhorn', () => new THREE.ConeGeometry(0.08, 0.55, 6)), 0xfff6e0, 0.2, 0.3, -0.25, -1.0, 0, -0.3]], pal.glow, head);
-  for (const s of [-1, 1]) { const e = new THREE.Mesh(cgeo('deye', () => new THREE.SphereGeometry(0.07, 8, 6)), lam(pal.eye, pal.eye)); e.position.set(s * 0.2, 0.15, 0.3); head.add(e); }
-  const legs = [], lower = [];
-  for (const [x, z] of [[-0.55, 1.0], [0.55, 1.0], [-0.5, -1.6], [0.5, -1.6]]) { const p = new THREE.Group(); p.position.set(x, 1.3, z); g.add(p); charMesh([[CYL(0.22, 0.16, 0.7, 8), C, 0, -0.3, 0]], 0, p); const k = new THREE.Group(); k.position.set(0, -0.65, 0); p.add(k); charMesh([[CYL(0.14, 0.12, 0.6, 8), C, 0, -0.28, 0], [SPH(), D, 0, -0.6, 0.12, 0, 0, 0, 0.2, 0.1, 0.28]], 0, k); legs.push(p); lower.push(k); }
+// ---------- Drache des Olymp: ein realistischer Wyvern (Flügel als Vorderbeine) ----------
+function makeDragon() {
+  const g = new THREE.Group(), C = 0x6e6458, DK = 0x4a4238, BL = 0x948a78, SP = 0xc8c0b0, MEM = 0x8a6e54;
+  const memMat = new THREE.MeshLambertMaterial({ color: MEM, side: THREE.DoubleSide }), boneMat = lam(0x5a4e42);
+  // Rumpf, Bauch, Schwanz
+  const body = taperTube([[0, 2.2, 1.6], [0, 2.35, 0.5], [0, 2.25, -0.8], [0, 2.0, -2.0]], 1.0, 0.7, 24, 12);
+  const tail = taperTube([[0, 2.0, -2.0], [0.3, 1.7, -3.6], [-0.3, 1.4, -5.2], [0.4, 1.2, -6.8], [0, 1.1, -8.2]], 0.7, 0.07, 36, 10);
+  const neck = taperTube([[0, 2.5, 1.6], [0, 3.0, 2.5], [0, 3.6, 3.2], [0, 3.85, 3.9]], 0.62, 0.36, 20, 10);
+  const parts = [[body.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.45], [tail.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.4], [neck.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.35], [SPH(), BL, 0, 1.6, 0.2, 0, 0, 0, 0.75, 0.45, 1.6]];
+  const spikesOn = (curve, t0, t1, n, r0, r1, sz) => { for (let k = 0; k < n; k++) { const t = t0 + (t1 - t0) * k / (n - 1), p = curve.getPointAt(t), r = lerp(r0, r1, t); parts.push([cgeo('hspike', () => new THREE.ConeGeometry(0.22, 0.9, 5)), SP, p.x, p.y + r * 0.9, p.z, -0.5, 0, 0, sz * (1 - t * 0.5), sz * (1 - t * 0.5), sz * (1 - t * 0.5)]); } };
+  spikesOn(body.curve, 0.05, 0.95, 7, 1.0, 0.7, 0.9); spikesOn(tail.curve, 0.05, 0.9, 9, 0.7, 0.1, 0.8); spikesOn(neck.curve, 0.1, 0.9, 5, 0.62, 0.36, 0.7);
+  for (let k = 0; k < 3; k++) parts.push([cgeo('hspike', () => new THREE.ConeGeometry(0.22, 0.9, 5)), SP, (k - 1) * 0.25, 1.15, -8.25, -1.4, 0, (k - 1) * 0.5, 0.6, 1.1, 0.6]);
+  charMesh(parts, 0x080604, g);
+  // Kopf mit Stachelkrone
+  const head = new THREE.Group(); head.position.set(0, 3.9, 4.0); g.add(head);
+  const hp = [[SPH(), C, 0, 0.05, 0, 0, 0, 0, 0.45, 0.4, 0.55, 0.35], [BOXG(), C, 0, -0.02, 0.6, 0.08, 0, 0, 0.42, 0.28, 0.85], [BOXG(), DK, 0, 0.14, 0.45, 0, 0, 0, 0.5, 0.08, 0.6],
+    [SPH(), 0x111111, -0.12, 0.05, 1.02, 0, 0, 0, 0.04, 0.035, 0.03], [SPH(), 0x111111, 0.12, 0.05, 1.02, 0, 0, 0, 0.04, 0.035, 0.03]];
+  for (let k = 0; k < 18; k++) { const a = -Math.PI * 0.9 + k / 17 * Math.PI * 1.8, len = 0.6 + (1 - Math.abs(k - 8.5) / 8.5) * 0.8; hp.push([cgeo('crown', () => new THREE.ConeGeometry(0.07, 1, 5)), SP, Math.sin(a) * 0.38, 0.22 + Math.cos(a) * 0.2, -0.25 - Math.abs(Math.cos(a)) * 0.1, -1.1 - Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.9, 1, len, 1]); }
+  for (const x of [-0.13, 0, 0.13]) hp.push([cgeo('htooth', () => new THREE.ConeGeometry(0.035, 0.14, 4)), 0xf0ead8, x, -0.18, 0.95, Math.PI, 0, 0]);
+  charMesh(hp, 0x080604, head);
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(cgeo('deye', () => new THREE.SphereGeometry(0.06, 8, 6)), lam(0xffa020, 0xc06000)); e.position.set(s * 0.25, 0.14, 0.42); head.add(e); }
+  const jaw = new THREE.Group(); jaw.position.set(0, -0.15, 0.1); head.add(jaw); charMesh([[BOXG(), BL, 0, -0.05, 0.45, 0, 0, 0, 0.36, 0.12, 0.8]], 0, jaw);
+  // Hinterbeine mit Krallen
+  const legs = [];
+  for (const s of [-1, 1]) {
+    const hip = new THREE.Group(); hip.position.set(s * 0.75, 1.95, -1.3); g.add(hip);
+    charMesh([[SPH(), C, 0, -0.2, 0.1, 0, 0, 0, 0.55, 0.75, 0.7], [CYL(0.34, 0.24, 0.9, 9), C, 0, -0.75, 0.25, 0.4, 0, 0]], 0, hip);
+    const knee = new THREE.Group(); knee.position.set(0, -1.15, 0.45); hip.add(knee);
+    charMesh([[CYL(0.2, 0.14, 0.85, 8), C, 0, -0.38, -0.15, -0.45, 0, 0], ...[-0.18, 0, 0.18].map(x => [cgeo('hclaw', () => new THREE.ConeGeometry(0.08, 0.4, 5)), SP, x, -0.78, 0.0, Math.PI / 2 - 0.3, 0, 0]), [SPH(), DK, 0, -0.75, -0.25, 0, 0, 0, 0.3, 0.12, 0.35]], 0, knee);
+    legs.push({ hip, knee });
+  }
+  // Flügel: Oberarm, Unterarm, Finger mit Flughaut
   const wings = [];
-  for (const s of [-1, 1]) { const w = new THREE.Group(); w.position.set(s * 0.6, 2.0, 0.6); g.add(w); const wp = [[CYL(0.06, 0.04, 3.4, 6), D, s * 1.7, 0, 0, 0, 0, Math.PI / 2]]; for (let k = 0; k < 4; k++) wp.push([BOXG(), k % 2 ? W : pal.W2, s * (0.6 + k * 0.8), -0.02, -0.9 - k * 0.12, 0, s * (0.12 + k * 0.1), 0, 0.9, 0.04, 1.9 - k * 0.25]); charMesh(wp, pal.glow, w); wings.push(w); }
-  g.scale.setScalar(1.25);
-  return { root: g, legs, lower, wings, head, phase: 0 };
+  for (const s of [-1, 1]) {
+    const sh = new THREE.Group(); sh.position.set(s * 0.85, 2.55, 0.9); sh.scale.x = s; g.add(sh);
+    charMesh([[CYL(0.3, 0.2, 2.3, 9), 0x5e5246, 1.15, 0, 0, 0, 0, Math.PI / 2], [SPH(), 0x5e5246, 0, 0, 0, 0, 0, 0, 0.42, 0.42, 0.42], [SPH(), 0x5e5246, 2.3, 0, 0, 0, 0, 0, 0.26, 0.26, 0.26]], 0, sh);
+    const inner = new THREE.BufferGeometry(); inner.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 2.3, 0, 0, 2.2, 0, -2.6, 0, 0, 0, 2.2, 0, -2.6, -0.6, -0.2, -2.8], 3)); inner.computeVertexNormals();
+    const im = new THREE.Mesh(inner, memMat); im.castShadow = true; sh.add(im);
+    const el = new THREE.Group(); el.position.set(2.3, 0, 0); sh.add(el);
+    charMesh([[CYL(0.2, 0.13, 2.7, 8), 0x5e5246, 1.35, 0, 0, 0, 0, Math.PI / 2], [SPH(), 0x5e5246, 2.7, 0, 0, 0, 0, 0, 0.2, 0.2, 0.2], [cgeo('hclaw', () => new THREE.ConeGeometry(0.08, 0.4, 5)), SP, 2.75, 0.1, 0.15, -0.5, 0, 0]], 0, el);
+    const W = 2.7, tips = [[W + 3.0, 0, -1.6], [W + 1.9, 0, -3.1], [W + 0.5, 0, -3.7]];
+    for (const t of tips) { const len = Math.hypot(t[0] - W, t[2]); const f = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.03, len, 6), boneMat); f.position.set((W + t[0]) / 2, 0, t[2] / 2); f.rotation.set(0, -Math.atan2(t[2], t[0] - W), Math.PI / 2); el.add(f); }
+    const mp = [W, 0, 0, ...tips[0], ...tips[1], W, 0, 0, ...tips[1], ...tips[2], W, 0, 0, ...tips[2], -0.1, 0, -2.6];
+    const outer = new THREE.BufferGeometry(); outer.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); outer.computeVertexNormals();
+    const om = new THREE.Mesh(outer, memMat); om.castShadow = true; el.add(om);
+    wings.push({ sh, el });
+  }
+  g.scale.setScalar(1.15);
+  return { root: g, legs, wings, head, jaw, phase: 0 };
+}
+function poseDragon(M2, mode, t, sp, dt) {
+  const k = Math.min(1, dt * 8), L = (o, prop, v) => { o.rotation[prop] = lerp(o.rotation[prop], v, k); };
+  const walk = Math.min(1, sp / 30), ph = t * (3 + sp * 0.08);
+  for (const [i, w] of M2.wings.entries()) {
+    const fold = mode === 'air' ? 1 : mode === 'water' ? 0.55 : 0.32; w.sh.scale.z = lerp(w.sh.scale.z, fold, k); w.el.scale.z = lerp(w.el.scale.z, mode === 'air' ? 1 : 0.65, k);
+    if (mode === 'air') { const f = Math.sin(t * 5.5) * 0.55; L(w.sh, 'z', 0.15 + f); L(w.sh, 'y', 0.05); L(w.sh, 'x', 0); L(w.el, 'z', -0.1 + Math.sin(t * 5.5 - 0.8) * 0.3); L(w.el, 'y', 0); }
+    else if (mode === 'water') { const f = Math.sin(t * 3 + i * Math.PI) * 0.35; L(w.sh, 'z', -0.25 + f); L(w.sh, 'y', 0.5); L(w.sh, 'x', 0); L(w.el, 'z', 0.6); L(w.el, 'y', -1.2); }
+    else { const st = Math.sin(ph + i * Math.PI) * 0.35 * walk; L(w.sh, 'z', 0.25 + st * 0.3); L(w.sh, 'y', -0.55 + st); L(w.sh, 'x', 0); L(w.el, 'z', -1.95); L(w.el, 'y', -0.35); }
+  }
+  for (const [i, l] of M2.legs.entries()) {
+    if (mode === 'air') { L(l.hip, 'x', 1.25); L(l.knee, 'x', 0.35); }
+    else if (mode === 'water') { L(l.hip, 'x', 0.9 + Math.sin(t * 4 + i) * 0.3); L(l.knee, 'x', 0.4); }
+    else { const st = Math.sin(ph + i * Math.PI + Math.PI / 2) * 0.55 * walk; L(l.hip, 'x', st); L(l.knee, 'x', Math.max(0, -st) * 0.8); }
+  }
+  M2.jaw.rotation.x = 0.08 + Math.max(0, Math.sin(t * 0.9)) * 0.15 + (player.atkAnim > 0 ? player.atkAnim * 0.6 : 0);
+  M2.head.rotation.x = mode === 'air' ? 0.15 : Math.sin(t * 1.3) * 0.06;
 }
 function updateDragon(dt, moving, sprint, canMove) {
   const P = player.pos, t = clock.elapsedTime;
-  if (!DRAGONS) { DRAGONS = {}; for (const k of Object.keys(DRAGON_PAL)) { DRAGONS[k] = makeDragon(DRAGON_PAL[k]); DRAGONS[k].root.visible = false; scene.add(DRAGONS[k].root); } }
+  if (!DRAGONS) { DRAGONS = { one: makeDragon() }; scene.add(DRAGONS.one.root); }
   hero.root.visible = false;
   const seaY = player.realm ? REALM.Y - 3.6 : -1.0;
   const g = groundAt(P.x, P.z), water = g < seaY - 0.3, floor = water ? seaY : g;
@@ -4333,13 +4376,9 @@ function updateDragon(dt, moving, sprint, canMove) {
   const nf = (() => { const g2 = groundAt(P.x, P.z); return g2 < seaY - 0.3 ? seaY : g2; })();
   if (P.y < nf) P.y = nf; if (P.y > (player.realm ? REALM.Y + 200 : 420)) P.y = player.realm ? REALM.Y + 200 : 420;
   player.speedNow = Math.hypot(v.x, v.z); player.swimming = false; player.vy = 0; player.onGround = !air;
-  const el = air ? 'luft' : water ? 'wasser' : 'land';
-  if (player.dragonEl !== el) { if (player.dragonEl) { flash = Math.max(flash, 0.35); floatText(P.x, P.y + 4, P.z, el === 'luft' ? 'Weißer Himmelsdrache!' : el === 'wasser' ? 'Blauer Meeresdrache!' : 'Schwarzer Erddrache!', el === 'luft' ? '#ffffff' : el === 'wasser' ? '#8fd0ff' : '#c0c0d0'); } player.dragonEl = el; }
-  for (const k in DRAGONS) DRAGONS[k].root.visible = k === el;
-  dragonM = DRAGONS[el];
-  const M2 = dragonM; M2.root.position.set(P.x, P.y + (water && !air ? -0.9 : 0), P.z); M2.root.rotation.set(air && moving ? 0.12 : 0, player.yaw, 0);
-  const fl = air ? Math.sin(t * (moving ? 6 : 3.5)) * 0.6 : 0.95; M2.wings[0].rotation.z = -fl; M2.wings[1].rotation.z = fl;
-  if (air || water) { for (const l of M2.legs) l.rotation.x = air ? -0.9 : Math.sin(t * 8) * 0.4; } else animateQuad(M2, player.speedNow * 0.25, dt);
+  dragonM = DRAGONS.one; dragonM.root.visible = true;
+  const M2 = dragonM; M2.root.position.set(P.x, P.y + (water && !air ? -1.2 : 0), P.z); M2.root.rotation.set(air && moving ? 0.1 : 0, player.yaw, air ? Math.sin(t * 0.9) * 0.06 : 0);
+  poseDragon(M2, air ? 'air' : water ? 'water' : 'land', t, player.speedNow, dt);
   if (!player.dead && t - player.lastHurt > 4 && player.hp < player.maxHp) player.hp = Math.min(player.maxHp, player.hp + dt * 10);
 }
 let breathCd = 0;
@@ -4355,7 +4394,7 @@ function chooseMightyForm() {
   const has = [player.gear.includes('olympdrache') && 'drache', player.gear.includes('titanform') && 'titan'].filter(Boolean);
   if (!has.length) { toast('Diese Gestalten verleihen nur Zeus und die Titanen der Götterwelt.'); return; }
   if (has.length === 1) { setForm(has[0]); return; }
-  talk([{ who: 'Göttliche Gestalten', text: 'Welche Gestalt willst du annehmen?', opts: [{ label: '🐉 Drache des Olymp – schwarz an Land, blau im Wasser, weiß in der Luft; blitzschnell in Wasser, Land und Luft, Feueratem', fn: () => setForm('drache') }, { label: '🗿 Titan – riesig, doppelter Schaden, halber erlittener Schaden', fn: () => setForm('titan') }, { label: 'Abbrechen', fn: () => { } }] }]);
+  talk([{ who: 'Göttliche Gestalten', text: 'Welche Gestalt willst du annehmen?', opts: [{ label: '🐉 Drache des Olymp – blitzschnell in Wasser, Land und Luft, Feueratem', fn: () => setForm('drache') }, { label: '🗿 Titan – riesig, doppelter Schaden, halber erlittener Schaden', fn: () => setForm('titan') }, { label: 'Abbrechen', fn: () => { } }] }]);
 }
 function talkTavern(tv) {
   const W = tv.keeper, opts = [
@@ -6021,7 +6060,7 @@ function setForm(form) {
   if (DRAGONS && form !== 'drache') for (const k in DRAGONS) DRAGONS[k].root.visible = false;
   player.dragonEl = null;
   flash = 0.6; sfx('zap');
-  if (form === 'drache') { if (player.mounted) dismount(); toast('🐉 Drache des Olymp – schwarz an Land, blau im Wasser, weiß in der Luft! Blitzschnell zu Land, im Wasser und in der Luft (Leertaste: steigen, C: sinken). Angriff = Feueratem.', 'gold'); return; }
+  if (form === 'drache') { if (player.mounted) dismount(); toast('🐉 Drache des Olymp! Blitzschnell zu Land, im Wasser und in der Luft (Leertaste: steigen, C: sinken). Angriff = Feueratem.', 'gold'); return; }
   if (form === 'titan') { toast('🌟 Gestalt der Titanen! Doppelter Schaden, halber Schaden für dich. Y zurückverwandeln', 'gold'); return; }
   if (form) toast(form === 'siren' ? '🧜 Sirene! Im Wasser bist du blitzschnell. Angriff = Gesang. J zurückverwandeln' : '♐ Kentaur! Rasend schnell an Land. K zurückverwandeln', 'gold');
 }

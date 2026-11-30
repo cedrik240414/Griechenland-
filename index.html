@@ -67,7 +67,7 @@
   .tbtn.gold { color:var(--gold); font-family:'Cinzel',serif; font-weight:700; }
   #tb_blk { right:150px; bottom:34px; } #tb_jmp { right:140px; bottom:118px; } #tb_use { right:56px; bottom:150px; } #tb_dn { right:214px; bottom:110px; } #tb_roll { right:236px; bottom:30px; }
   .tbtn.small { width:46px; height:46px; font-size:20px; right:calc(18px + env(safe-area-inset-right)); }
-  #tCol { position:absolute; top:250px; right:calc(18px + env(safe-area-inset-right)); display:flex; flex-direction:column; gap:8px; pointer-events:none; }
+  #tCol { position:absolute; top:228px; right:calc(18px + env(safe-area-inset-right)); display:flex; flex-direction:column; flex-wrap:wrap-reverse; align-content:flex-start; max-height:calc(100vh - 390px); max-height:calc(100dvh - 390px); gap:7px; pointer-events:none; }
   #tCol .tbtn.small { position:static; pointer-events:auto; }
   #tRow { position:absolute; top:calc(24px + env(safe-area-inset-top)); right:calc(236px + env(safe-area-inset-right)); display:flex; flex-direction:row-reverse; gap:8px; pointer-events:none; }
   #tRow .tbtn.small { position:static; }
@@ -78,7 +78,7 @@
   body.touch #chatInput { bottom:auto; top:120px; }
   body.touch #prompt { bottom:42%; }
   @media (max-height:500px) { #joyBase { bottom:90px; width:120px; height:120px; } .tbtn.big { width:80px; height:80px; bottom:20px; }
-    #tCol { top:120px; gap:6px; } #tRow { top:12px; right:136px; } #minimapWrap { width:100px; height:100px; } }
+    #tCol { top:118px; gap:6px; max-height:calc(100vh - 250px); max-height:calc(100dvh - 250px); } #tRow { top:12px; right:136px; } #minimapWrap { width:100px; height:100px; } }
   @media (max-width:760px) { #tRow { top:auto; bottom:250px; right:12px; flex-direction:column-reverse; } }
   #toasts { position:absolute; right:20px; bottom:20px; display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
   .toast { padding:8px 14px; font-size:15px; animation:tin .3s ease-out; }
