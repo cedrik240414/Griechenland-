@@ -161,14 +161,16 @@ Der Server läuft unter https://hellas-server.cedrikve.workers.dev, der Code lie
 - **Fortschritt in Prozent** (Heldenmenü → Inventar): Hauptquest, Prüfungen des Zeus, alle Nebenquests, alle Bosse und alle Höhlen und geheimen Orte. Antippen zeigt, was noch fehlt.
 - **Bei 100 %** erscheint draußen im Meer am Westrand der Welt das **Portal des Olymp**. Vorher ist es unsichtbar, und die Götterwelt lässt sich weder per Schiff noch fliegend erreichen.
 - **Wolkentempel:** Zeus hat deinen Weg verfolgt, doch du musst dich noch einmal beweisen. Deine Soldaten bleiben zurück. Überzeuge die **4 Weisen** (je mindestens 4 von 5 Fragen) und gewinne **5 Bosskämpfe allein**: Ares, die Chimära, Apollon, der Greif und Kronos.
-- **Belohnung:** die **Klinge des Olymp** (95 Schaden, stärkste Waffe) und die **Gestalt der Titanen** (Y oder 🌟: riesig, doppelter Schaden, halber erlittener Schaden). Danach kehren deine Soldaten zurück.
-- **Die Götterwelt:** schwebende Inseln über einem Wolkenmeer, verbunden durch Regenbogenbrücken:
-  - Olympia Celestis, die Stadt der Götter, mit Hermes, Hera und Athene,
+- **Belohnung:** die **Klinge des Olymp** (95 Schaden, stärkste Waffe) und der **Drache des Olymp** (Y oder 🌟), die stärkste Verwandlung: blitzschnell an Land, im Wasser und in der Luft, mit Feueratem. An Land ist er schwarz, im Wasser blau und in der Luft weiß. Danach kehren deine Soldaten zurück.
+- Die **Gestalt der Titanen** (riesig, doppelter Schaden, halber erlittener Schaden) bekommst du, wenn du Atlas in der Götterwelt besiegst. Mit Y oder 🌟 wählst du zwischen Drache und Titan.
+- **Die Götterwelt:** weiße Wolkeninseln, die frei auf einem Wolkenmeer schwimmen. Hinüber kommst du schwimmend, segelnd (dein Schiff fährt auch auf dem Wolkenmeer) oder fliegend. Dazu gehören:
+  - der Fuß der Himmelsranke: eine riesige Bohnenranke mit einem Pfad nach oben zur Insel der Goldenen Glocke,
+  - Olympia Celestis, die Stadt der Götter, mit weißen Kuppelhäusern und goldenen Tempeln; dort leben Hermes, Hera und Athene,
   - die Himmelsschmiede des Hephaistos mit der Rüstung des Olymp,
-  - die Gärten der Hesperiden mit dem Drachen Ladon,
+  - die Gärten der Hesperiden, ein Urwald mit Riesenbäumen und dem Drachen Ladon,
   - die Sturminsel mit Argos Panoptes,
   - die Arena der Titanen mit Atlas.
-- Dazu neue Gegner (Wächter des Olymp, Sturmgeister, Phönixe, Titanenwächter) und 12 goldene Äpfel. Wer ins Wolkenmeer stürzt, landet wieder am letzten sicheren Punkt.
+- Dazu neue Gegner (Wächter des Olymp, Sturmgeister, Phönixe, Titanenwächter) und 12 goldene Äpfel. Im Wolkenmeer kann man schwimmen und klettert am Inselrand von selbst wieder hinauf.
 
 ## Steuerung
 

@@ -2283,7 +2283,7 @@ function killEnemy(e) {
   if (e.ladon) { setTimeout(() => gainGear('ladonschuppe'), 600); }
   else if (e.type === 'hydra') { S.hydraDead = true; setTimeout(() => gainGear('hydragift'), 600); }
   if (e.type === 'argos') setTimeout(() => gainGear('argosauge'), 600);
-  if (e.type === 'atlas') setTimeout(() => gainGear('atlasguertel'), 600);
+  if (e.type === 'atlas') { setTimeout(() => gainGear('atlasguertel'), 600); setTimeout(() => gainGear('titanform'), 3200); }
   setTimeout(checkLegends, 100);
   e.dead = true; e.deadT = 0; e.respawn = 100;
   if (e.site && !isMine(townsState()[e.site]) && !isMember(townsState()[e.site])) { player.crimeKills = (player.crimeKills || 0) + 1; if (player.crimeKills % 2 === 0) addCrime(1); }
@@ -2398,6 +2398,7 @@ function playerAttack() {
   if (player.blocking) { shieldBash(); return; }
   if (player.bird) { throwBlitz(true); return; }
   if (player.form === 'siren') { sirenSong(); return; }
+  if (player.form === 'drache') { dragonBreath(); return; }
   if (player.blitzMode) { blitzStrike(); return; }
   if (player.bowMode) { shootArrow(); return; }
   if (player.javMode) { throwSpearJ(); return; }
@@ -2745,6 +2746,7 @@ const DOCK_PRICE = { piraeus: 10, kreta: 10, thera: 15, seriphos: 15, sirenen: 1
 const GEAR = {
   fluchring: { name: 'Ring von Nekronesos', desc: 'Ein verfluchter Ring aus dem Gold der Toten: +10 Schaden.' },
   olympklinge: { name: 'Klinge des Olymp', desc: 'Die stärkste Waffe aller Welten: 95 Schaden, große Reichweite.' },
+  olympdrache: { name: 'Drache des Olymp', desc: 'Y oder 🌟: Die stärkste Verwandlung – blitzschnell im Wasser, an Land und in der Luft, mit Feueratem.' },
   titanform: { name: 'Gestalt der Titanen', desc: 'Y oder 🌟: Werde zu einem riesigen Titanen – doppelter Schaden, halber erlittener Schaden, schneller.' },
   fluegelsandalen: { name: 'Flügelsandalen des Hermes', desc: '+25 % Lauftempo.' },
   ladonschuppe: { name: 'Schuppe des Ladon', desc: '+100 Leben.' },
@@ -3044,15 +3046,15 @@ function toggleShip() {
   if (curD) return;
   if (player.sailing) {
     const P = player.pos;
-    for (let r = 4; r <= 45; r += 2) for (let a = 0; a < 6.28; a += 0.3) { const x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r; if (heightAt(x, z) > 0.4) { player.sailing = false; ship.root.visible = false; player.pos.set(x, groundAt(x, z) + 0.3, z); player.vy = 0; toast('Du gehst an Land.'); return; } }
+    for (let r = 4; r <= 45; r += 2) for (let a = 0; a < 6.28; a += 0.3) { const x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r; if (player.realm ? groundAt(x, z) > REALM.Y - 2 : heightAt(x, z) > 0.4) { player.sailing = false; ship.root.visible = false; player.pos.set(x, groundAt(x, z) + 0.3, z); player.vy = 0; toast('Du gehst an Land.'); return; } }
     toast('Kein Land in der Nähe – fahr näher ans Ufer (höchstens 45 m) und tippe dann ⚓.'); return;
   }
   if (!player.hasShip) { toast('Du hast noch kein Schiff. Der Schiffsbauer in Piräus verkauft welche.'); return; }
   if ((player.shipCd || 0) > clock.elapsedTime) { toast('Dein Schiff wird noch geborgen … (' + Math.ceil(player.shipCd - clock.elapsedTime) + ' s)'); return; }
   const P = player.pos;
-  for (let r = 0; r <= 14; r += 2) for (let a = 0; a < 6.28; a += 0.4) { const x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r; if (heightAt(x, z) < -2.2) {
+  for (let r = 0; r <= 14; r += 2) for (let a = 0; a < 6.28; a += 0.4) { const x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r; if (player.realm ? groundAt(x, z) < REALM.Y - 5 : heightAt(x, z) < -2.2) {
     if (player.mounted) dismount(); if (player.flying) stopFlying(true);
-    player.sailing = true; player.shipSpeed = 0; player.pos.set(x, 0.9, z); ship.root.visible = true; toast(TOUCH.on ? 'An Bord! Joystick steuern, ⚓ zum Anlegen.' : 'An Bord! WASD steuern, B oder E zum Anlegen.'); sfx('quest'); return; } }
+    player.sailing = true; player.shipSpeed = 0; player.pos.set(x, (player.realm ? REALM.Y - 3.6 : 0) + 0.9, z); ship.root.visible = true; toast(TOUCH.on ? 'An Bord! Joystick steuern, ⚓ zum Anlegen.' : 'An Bord! WASD steuern, B oder E zum Anlegen.'); sfx('quest'); return; } }
   toast('Stell dich ans Ufer, um dein Schiff zu rufen.');
 }
 function buyShip() { talkShipwright(); }
@@ -4063,11 +4065,14 @@ function trialState() { S.trial = S.trial || { sages: [], bosses: 0, done: false
 const PORTAL = { x: 0, z: 0, ring: null };
 function discPlatform(cx, cz, r, top) { const c = 5; for (let x = -r; x < r; x += c) for (let z = -r; z < r; z += c) { const mx = x + c / 2, mz = z + c / 2; if (Math.hypot(mx, mz) < r - 1) addPlatform(cx + x - 0.1, cx + x + c + 0.1, cz + z - 0.1, cz + z + c + 0.1, top); } }
 function skyIsland(x, z, r, opt = {}) {
-  const top = REALM.Y + (opt.dy || 0), cloud = lam(0xf4f6ff, 0x8a90a8), stone = lam(opt.stone || 0xe8e2d0), grass = lam(opt.grass || 0xb8d890);
+  const top = REALM.Y + (opt.dy || 0), cloud = lam(0xf4f6ff, 0x30384a), stone = lam(opt.stone || 0xe8e2d0), grass = lam(opt.grass || 0xb8d890);
   const f = new Frame(x, z, 0, top);
-  f.put(G.cyl, opt.marble ? stone : grass, 0, -0.5, 0, 0, 0, 0, r * 2, 1, r * 2);
-  f.put(G.cone, lam(0xa8a090), 0, -r * 0.55 - 1, 0, Math.PI, 0, 0, r * 1.9, r * 1.1, r * 1.9);
-  for (let i = 0; i < Math.round(r / 3); i++) { const a = i / Math.round(r / 3) * 6.28 + rand(); f.put(G.sphere, cloud, Math.cos(a) * r, -1.5 + rand() * 1.5, Math.sin(a) * r, 0, 0, 0, rr(6, 11), rr(3, 5), rr(6, 11)); }
+  const topM = opt.cloud ? lam(0xfdfdff, 0x2a3040) : opt.marble ? stone : grass;
+  f.put(G.cyl, topM, 0, -2.5, 0, 0, 0, 0, r * 2, 5, r * 2);
+  // weiche Wolkenränder wie Watte, auf denen die Insel im Wolkenmeer schwimmt
+  const n = Math.round(r / 2.2);
+  for (let i = 0; i < n; i++) { const a = i / n * 6.28 + rand() * 0.3; f.put(G.sphere, cloud, Math.cos(a) * (r + 1), rr(-2.4, -0.6), Math.sin(a) * (r + 1), 0, 0, 0, rr(5, 9), rr(2.5, 4), rr(5, 9)); }
+  if (opt.cloud) for (let i = 0; i < Math.round(r / 4); i++) { const a = rand() * 6.28, rd = rr(r * 0.55, r * 0.9); f.put(G.sphere, cloud, Math.cos(a) * rd, -0.2, Math.sin(a) * rd, 0, 0, 0, rr(3, 6), rr(0.8, 1.6), rr(3, 6)); }
   discPlatform(x, z, r, top);
   REALM.islands.push({ x, z, r, top, name: opt.name || '' });
   return f;
@@ -4103,13 +4108,13 @@ function buildOlympRealm() {
   const back = new THREE.Mesh(new THREE.TorusGeometry(3, 0.4, 10, 32), lam(0x9ad0ff, 0x4080c0)); back.position.set(cx + 40, REALM.Y + 3.2, cz); back.rotation.y = Math.PI / 2; scene.add(back);
   // ---------- Götterwelt ----------
   const X = REALM.X, Z = REALM.Z;
-  const spawn = skyIsland(X, Z + 20, 30, { name: 'Tor des Olymp', marble: true });
-  const city = skyIsland(X, Z - 110, 62, { name: 'Olympia Celestis – Stadt der Götter', grass: 0xc8e0a0 });
+  const spawn = skyIsland(X, Z + 20, 30, { name: 'Tor des Olymp', cloud: true });
+  const city = skyIsland(X, Z - 110, 62, { name: 'Olympia Celestis – Stadt der Götter', cloud: true });
   const forge = skyIsland(X + 150, Z - 60, 40, { name: 'Himmelsschmiede des Hephaistos', stone: 0x6a5a50, marble: true });
-  const hesp = skyIsland(X - 150, Z - 70, 45, { name: 'Gärten der Hesperiden', grass: 0xa8d878 });
-  const storm = skyIsland(X + 130, Z + 110, 42, { name: 'Sturminsel', grass: 0x8a9aa8 });
+  const hesp = skyIsland(X - 150, Z - 70, 45, { name: 'Gärten der Hesperiden', grass: 0x7ab860 });
+  const storm = skyIsland(X + 130, Z + 110, 42, { name: 'Sturminsel', cloud: true });
   const titan = skyIsland(X - 140, Z + 110, 48, { name: 'Arena der Titanen', marble: true, stone: 0xb8a888 });
-  const I = REALM.islands.slice(-6); for (const k of [1, 2, 3, 4, 5]) rainbowBridge(I[0], I[k]); rainbowBridge(I[1], I[2]); rainbowBridge(I[1], I[3]);
+  const I = REALM.islands.slice(-6);
   // Stadt der Götter: Paläste, Tempel, Götter
   temple(new Frame(X, Z - 140, 0, REALM.Y), 18, 28, 6, 9, 9, { tier: 2, colMat: M.gold });
   for (const [dx, dz, rot] of [[-38, -100, Math.PI / 2], [38, -100, -Math.PI / 2], [-30, -70, Math.PI / 2], [30, -70, -Math.PI / 2]]) temple(new Frame(X + dx, Z + dz, rot, REALM.Y), 10, 14, 4, 5, 6, { tier: 1 });
@@ -4130,8 +4135,24 @@ function buildOlympRealm() {
   REALM.apples = [];
   for (let i = 0; i < 12; i++) { const isl = I[1 + (i % 5)], a = rand() * 6.28, r = rr(8, isl.r - 6), x = isl.x + Math.cos(a) * r, z = isl.z + Math.sin(a) * r; const m = new THREE.Mesh(G.sphere, lam(0xffd040, 0xa07000)); m.position.set(x, REALM.Y + 0.6, z); m.scale.setScalar(0.9); scene.add(m); fires.push(m); const ap = { x, z, m, i }; REALM.apples.push(ap); }
   // Wolkenmeer
-  const sea = new THREE.Mesh(new THREE.CircleGeometry(1400, 48), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x9aa0b8, transparent: true, opacity: 0.93 })); sea.rotation.x = -Math.PI / 2; sea.position.set(X - 300, REALM.Y - 28, Z); scene.add(sea); REALM.sea = sea;
-  for (let i = 0; i < 60; i++) { const m = new THREE.Mesh(G.sphere, new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x8a90a8, transparent: true, opacity: 0.9 })); m.position.set(X - 300 + rr(-900, 900), REALM.Y - 26 + rr(-2, 4), Z + rr(-900, 900)); m.scale.set(rr(30, 70), rr(8, 16), rr(30, 70)); scene.add(m); }
+  const sea = new THREE.Mesh(new THREE.CircleGeometry(1400, 48), new THREE.MeshLambertMaterial({ color: 0xc8dcf4, emissive: 0x24344c, transparent: true, opacity: 0.95 })); sea.rotation.x = -Math.PI / 2; sea.position.set(X - 300, REALM.Y - 3.6, Z); scene.add(sea); REALM.sea = sea;
+  for (let i = 0; i < 60; i++) { const m = new THREE.Mesh(G.sphere, new THREE.MeshLambertMaterial({ color: 0xeaf2ff, emissive: 0x2a3448, transparent: true, opacity: 0.92 })); m.position.set(X - 300 + rr(-900, 900), REALM.Y - 4 + rr(-1, 1.5), Z + rr(-900, 900)); m.scale.set(rr(20, 60), rr(3, 7), rr(20, 60)); scene.add(m); REALM.puffs = (REALM.puffs || []).concat([m]); }
+  // Weiße Kuppelhäuser in der Götterstadt
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28, x = X + Math.cos(a) * 48, z = Z - 110 + Math.sin(a) * 48; if (Math.abs(Math.cos(a)) < 0.25 && Math.sin(a) > 0) continue; const hf = new Frame(x, z, -a + Math.PI / 2, REALM.Y); hf.put(G.cyl, lam(0xf8f4ec), 0, 1.4, 0, 0, 0, 0, 6, 2.8, 6); hf.put(cgeo('dome', () => new THREE.SphereGeometry(1, 14, 8, 0, 6.29, 0, Math.PI / 2)), lam(0xffffff), 0, 2.8, 0, 0, 0, 0, 3.1, 2.4, 3.1); hf.box(lam(0x6a4a2a), 0, 0, 3.0, 1.2, 1.9, 0.1); hf.put(G.sphere, lam(0x9ad0ff, 0x204060), 0, 5.3, 0, 0, 0, 0, 0.4, 0.4, 0.4); circleCol(x, z, 3.1); }
+  // Riesenbäume im Urwald der Hesperiden
+  for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28 + 0.3, x = X - 150 + Math.cos(a) * 30, z = Z - 70 + Math.sin(a) * 28, tf = new Frame(x, z, 0, REALM.Y); tf.put(G.cyl8, lam(0x6a4a2a), 0, 14, 0, 0, 0, 0, 2.6, 28, 2.6); for (let k = 0; k < 4; k++) tf.put(G.sphere, lam([0x4a8a3a, 0x5a9a40, 0x3a7a30][k % 3]), rr(-5, 5), 27 + k * 2.5, rr(-5, 5), 0, 0, 0, rr(9, 14), rr(5, 8), rr(9, 14)); circleCol(x, z, 1.5); }
+  // Die Himmelsranke: eine riesige Bohnenranke, an der sich ein Pfad nach oben windet
+  const vx = X + 70, vz = Z + 40, vIsl = skyIsland(vx, vz, 16, { name: 'Fuß der Himmelsranke', cloud: true });
+  const vine = taperTube([[0, 0, 0], [3, 20, 2], [-2, 40, -2], [2, 60, 1], [0, 72, 0]], 3.2, 1.6, 40, 12), vg = new THREE.Group(); vg.position.set(vx, REALM.Y, vz); scene.add(vg);
+  charMesh([[vine.g, 0x4a8a2a, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.3], ...Array.from({ length: 16 }, (_, k) => { const p = vine.curve.getPointAt(k / 16); return [SPH(), 0x6aa83a, p.x + Math.cos(k * 2.4) * 3.5, p.y, p.z + Math.sin(k * 2.4) * 3.5, 0, k, 0, 2.6, 0.5, 1.6]; })], 0, vg);
+  const spiral = new THREE.Group(); scene.add(spiral); const stepM = lam(0x7ab048);
+  for (let k = 0; k < 150; k++) { const a = k * 0.21, y = REALM.Y + 0.4 + k * 0.46, rr2 = 7.5, x = vx + Math.cos(a) * rr2, z = vz + Math.sin(a) * rr2; const st = new THREE.Mesh(G.box, stepM); st.position.set(x, y - 0.25, z); st.scale.set(3.2, 0.5, 2.4); st.rotation.y = -a; spiral.add(st); addPlatform(x - 1.7, x + 1.7, z - 1.7, z + 1.7, y); }
+  const topY = REALM.Y + 0.4 + 149 * 0.46;
+  { const tf = new Frame(vx, vz, 0, topY); tf.put(G.cyl, lam(0xffffff, 0x8890a8), 0, -1.5, 0, 0, 0, 0, 36, 3, 36); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; tf.put(G.sphere, lam(0xf4f6ff, 0x8a90a8), Math.cos(a) * 18, -1.2, Math.sin(a) * 18, 0, 0, 0, 5, 2.5, 5); } discPlatform(vx, vz, 18, topY);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; tf.put(G.col, lam(0xe8c46a, 0x3a2a00), Math.cos(a) * 9, 3 - (i % 2) * 1.2, Math.sin(a) * 9, 0, 0, i % 2 ? 0.3 : 0, 1.2, 6 - (i % 2) * 2.4, 1.2); }
+    tf.box(lam(0xe8c46a, 0x3a2a00), 0, 0, 0, 3, 7, 3, true); tf.put(cgeo('bell', () => new THREE.CylinderGeometry(0.9, 2.2, 3.2, 16, 1, true)), lam(0xffd040, 0x806000), 0, 9.2, 0, 0, 0, 0, 1, 1, 1); tf.put(G.box, lam(0xe8c46a, 0x3a2a00), 0, 11, 0, 0, 0, 0, 5, 0.6, 0.6); }
+  REALM.islands.push({ x: vx, z: vz, r: 18, top: topY, name: 'Insel der Goldenen Glocke' });
+  interactables.push({ pos: () => new V3(vx, topY, vz + 3), r: 5, label: () => S.bellRung ? 'Die Goldene Glocke' : 'Die Goldene Glocke läuten', fn: () => { if (S.bellRung) { toast('Ihr Klang hallt noch über die Wolken.'); return; } S.bellRung = true; flash = 0.8; sfx('quest'); addMoney(3000); player.potions += 5; banner('Die Goldene Glocke erklingt!', 'Ihr Klang ist bis ans Ende der Welt zu hören. +3000 Drachmen, +5 Ambrosia'); save(); } });
   // Rückkehr-Portal auf der Startinsel
   interactables.push({ pos: () => new V3(X + 18, REALM.Y, Z + 20), r: 5, label: 'Zurück nach Hellas', fn: leaveRealm });
   const bp = new THREE.Mesh(new THREE.TorusGeometry(3, 0.4, 10, 32), lam(0x9ad0ff, 0x4080c0)); bp.position.set(X + 18, REALM.Y + 3.2, Z + 20); bp.rotation.y = Math.PI / 2; scene.add(bp);
@@ -4143,7 +4164,6 @@ function drawRealmMap(ctx, W, sc, cx, cz, mini) {
   const M2 = (x, z) => [W / 2 + (x - cx) * sc, W / 2 + (z - cz) * sc];
   ctx.strokeStyle = 'rgba(255,200,120,.8)'; ctx.lineWidth = Math.max(2, 4 * sc);
   const I = REALM.islands.slice(-6); const link = (a, b) => { const [x1, y1] = M2(a.x, a.z), [x2, y2] = M2(b.x, b.z); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
-  if (I.length === 6) { for (const k of [1, 2, 3, 4, 5]) link(I[0], I[k]); link(I[1], I[2]); link(I[1], I[3]); }
   for (const isl of REALM.islands) { const [x, y] = M2(isl.x, isl.z); ctx.fillStyle = isl.name === 'Wolkentempel' ? '#f4efe0' : '#b8d890'; ctx.beginPath(); ctx.arc(x, y, isl.r * sc, 0, 7); ctx.fill(); ctx.strokeStyle = '#8a7a5a'; ctx.lineWidth = 2; ctx.stroke(); if (!mini || sc > 0.5) { ctx.fillStyle = '#3a2a1a'; ctx.font = (mini ? '600 9px' : '700 15px') + ' Alegreya Sans, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(isl.name.split(' – ')[0], x, y - isl.r * sc - 4); } }
   for (const ap of REALM.apples || []) { if ((S.apples || []).includes(ap.i)) continue; const [x, y] = M2(ap.x, ap.z); ctx.fillStyle = '#e0a000'; ctx.beginPath(); ctx.arc(x, y, mini ? 2 : 4, 0, 7); ctx.fill(); }
   for (const b of [REALM.ladon, REALM.argos, REALM.atlas]) { if (!b || b.dead) continue; const [x, y] = M2(b.x, b.z); ctx.fillStyle = '#c02020'; ctx.beginPath(); ctx.arc(x, y, mini ? 4 : 7, 0, 7); ctx.fill(); }
@@ -4200,7 +4220,7 @@ function trialBossKilled(e) {
 function checkTrialDone() {
   const T = trialState(); if (T.done || T.sages.length < 4 || T.bosses < 5) return;
   T.done = true; save();
-  setTimeout(() => { gainGear('olympklinge'); setTimeout(() => gainGear('titanform'), 2500); setTimeout(() => talk([{ who: 'Zeus', text: 'Du hast alle Prüfungen bestanden! Nimm die Klinge des Olymp – die stärkste Waffe, die je geschmiedet wurde – und die Gestalt der Titanen. Das Tor zur Götterwelt steht dir nun offen.' }]), 5500); }, 800);
+  setTimeout(() => { gainGear('olympklinge'); setTimeout(() => gainGear('olympdrache'), 2500); setTimeout(() => talk([{ who: 'Zeus', text: 'Du hast alle Prüfungen bestanden! Nimm die Klinge des Olymp – die stärkste Waffe, die je geschmiedet wurde – und die Gestalt des Drachen des Olymp, schnell in Wasser, an Land und in der Luft. Das Tor zur Götterwelt steht dir nun offen.' }]), 5500); }, 800);
 }
 // ---------- Götterwelt: Händler, Schmied, Äpfel, Tod durch Absturz ----------
 function talkGodShop() {
@@ -4224,13 +4244,83 @@ function updateRealm(dt) {
   if ((PORTAL.chk = (PORTAL.chk || 0) - dt) <= 0) { PORTAL.chk = 2; const open = completionPct() >= 100 || isAdminHero(); if (open && !PORTAL.open && completionPct() >= 100 && !S.portalSeen) { S.portalSeen = true; banner('Ein Portal ist erschienen!', 'Du hast alles in Hellas vollbracht. Am Westrand der Welt, draußen im Meer, öffnet sich das Portal des Olymp.'); sfx('quest'); save(); } PORTAL.open = open; if (PORTAL.g) PORTAL.g.visible = open; }
   if (PORTAL.ring) { PORTAL.ring.rotation.x += dt * 0.3; PORTAL.inner.material.opacity = 0.45 + Math.sin(t * 2) * 0.15; PORTAL.inner.material.color.setHSL((t * 0.05) % 1, 0.6, 0.75); }
   if (REALM.gate) { REALM.gate.rotation.z += dt; REALM.gate.material.emissive.setHex(trialState().done ? 0xc0a040 : 0x302810); }
-  if (REALM.sea) REALM.sea.visible = player.realm;
+  if (REALM.sea) { REALM.sea.visible = player.realm; for (const pf of REALM.puffs || []) pf.visible = player.realm; }
+  if (trialState().done && !player.gear.includes('olympdrache') && (REALM.gchk = (REALM.gchk || 0) + 1) % 120 === 0) gainGear('olympdrache');
   if (!player.realm) return;
   const P = player.pos;
   // Absturz ins Wolkenmeer
-  if (P.y < REALM.Y - 30) { const s = REALM.safe || [REALM.X, REALM.Z + 20]; player.pos.set(s[0], REALM.Y + 1, s[1]); player.vy = 0; hurtPlayer(15, { x: P.x, z: P.z }); toast('Du stürzt durch die Wolken … und findest dich am Tor wieder.'); }
+  if (P.y < REALM.Y - 12) { const s = REALM.safe || [REALM.X, REALM.Z + 20]; player.pos.set(s[0], REALM.Y + 1, s[1]); player.vy = 0; hurtPlayer(15, { x: P.x, z: P.z }); toast('Du stürzt durch die Wolken … und findest dich am Tor wieder.'); }
   if (groundAt(P.x, P.z) > REALM.Y - 2 && player.onGround) { for (const isl of REALM.islands) if (Math.hypot(P.x - isl.x, P.z - isl.z) < isl.r - 4) { REALM.safe = [P.x, P.z]; break; } }
   for (const ap of REALM.apples) { if (ap.taken || (S.apples || []).includes(ap.i)) { ap.m.visible = false; continue; } ap.m.rotation.y += dt; if (Math.hypot(P.x - ap.x, P.z - ap.z) < 2) { S.apples = S.apples || []; S.apples.push(ap.i); ap.taken = true; player.maxHp += 10; player.hp += 10; toast('Goldener Apfel! +10 Leben (' + S.apples.length + '/12)', 'gold'); sfx('coin'); if (S.apples.length === 12) { addMoney(2000); banner('Alle goldenen Äpfel!', '+2000 Drachmen'); } save(); } }
+}
+// ---------- Drache des Olymp: schnell im Wasser, an Land und in der Luft ----------
+let dragonM = null, DRAGONS = null;
+const DRAGON_PAL = {
+  land: { C: 0x22222a, D: 0x0c0c10, B: 0x55556a, W: 0x2e2e3a, W2: 0x44445a, glow: 0x0a0a10, eye: 0xff3020 },
+  wasser: { C: 0x2a6ad8, D: 0x163a8a, B: 0xbfe4ff, W: 0x3a8af0, W2: 0x5aa8ff, glow: 0x061430, eye: 0xffe040 },
+  luft: { C: 0xf2f4fa, D: 0xb8c4d8, B: 0xffffff, W: 0xe4ecf8, W2: 0xffffff, glow: 0x30343c, eye: 0x40a0ff },
+};
+function makeDragon(pal = DRAGON_PAL.wasser) {
+  const g = new THREE.Group(), C = pal.C, D = pal.D, B = pal.B, W = pal.W;
+  const body = taperTube([[0, 1.6, 1.6], [0, 1.7, 0.4], [0, 1.6, -0.9], [0, 1.4, -2.2], [0.3, 1.2, -3.6], [-0.2, 1.0, -5.0], [0.2, 0.9, -6.2]], 0.75, 0.08, 40, 10);
+  const parts = [[body.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.4], [SPH(), B, 0, 1.25, 0.2, 0, 0, 0, 0.55, 0.3, 1.4]];
+  for (let k = 0; k < 14; k++) { const t = 0.02 + k / 14 * 0.9, p = body.curve.getPointAt(t), r = lerp(0.75, 0.08, t); parts.push([cgeo('hspike', () => new THREE.ConeGeometry(0.22, 0.9, 5)), D, p.x, p.y + r * 0.85, p.z, -0.4, 0, 0, Math.max(0.3, r * 0.9), Math.max(0.3, r * 0.9), Math.max(0.3, r * 0.9)]); }
+  const neck = taperTube([[0, 1.9, 1.4], [0, 2.6, 2.2], [0, 3.1, 2.9]], 0.45, 0.3, 14, 9);
+  parts.push([neck.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.3]);
+  charMesh(parts, pal.glow, g);
+  const head = new THREE.Group(); head.position.set(0, 3.15, 3.0); g.add(head);
+  charMesh([[SPH(), C, 0, 0.05, 0, 0, 0, 0, 0.36, 0.3, 0.45], [BOXG(), C, 0, 0, 0.5, 0, 0, 0, 0.36, 0.22, 0.7], [BOXG(), B, 0, -0.15, 0.45, 0, 0, 0, 0.3, 0.1, 0.65],
+    [cgeo('hhorn', () => new THREE.ConeGeometry(0.08, 0.55, 6)), 0xfff6e0, -0.2, 0.3, -0.25, -1.0, 0, 0.3], [cgeo('hhorn', () => new THREE.ConeGeometry(0.08, 0.55, 6)), 0xfff6e0, 0.2, 0.3, -0.25, -1.0, 0, -0.3]], pal.glow, head);
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(cgeo('deye', () => new THREE.SphereGeometry(0.07, 8, 6)), lam(pal.eye, pal.eye)); e.position.set(s * 0.2, 0.15, 0.3); head.add(e); }
+  const legs = [], lower = [];
+  for (const [x, z] of [[-0.55, 1.0], [0.55, 1.0], [-0.5, -1.6], [0.5, -1.6]]) { const p = new THREE.Group(); p.position.set(x, 1.3, z); g.add(p); charMesh([[CYL(0.22, 0.16, 0.7, 8), C, 0, -0.3, 0]], 0, p); const k = new THREE.Group(); k.position.set(0, -0.65, 0); p.add(k); charMesh([[CYL(0.14, 0.12, 0.6, 8), C, 0, -0.28, 0], [SPH(), D, 0, -0.6, 0.12, 0, 0, 0, 0.2, 0.1, 0.28]], 0, k); legs.push(p); lower.push(k); }
+  const wings = [];
+  for (const s of [-1, 1]) { const w = new THREE.Group(); w.position.set(s * 0.6, 2.0, 0.6); g.add(w); const wp = [[CYL(0.06, 0.04, 3.4, 6), D, s * 1.7, 0, 0, 0, 0, Math.PI / 2]]; for (let k = 0; k < 4; k++) wp.push([BOXG(), k % 2 ? W : pal.W2, s * (0.6 + k * 0.8), -0.02, -0.9 - k * 0.12, 0, s * (0.12 + k * 0.1), 0, 0.9, 0.04, 1.9 - k * 0.25]); charMesh(wp, pal.glow, w); wings.push(w); }
+  g.scale.setScalar(1.25);
+  return { root: g, legs, lower, wings, head, phase: 0 };
+}
+function updateDragon(dt, moving, sprint, canMove) {
+  const P = player.pos, t = clock.elapsedTime;
+  if (!DRAGONS) { DRAGONS = {}; for (const k of Object.keys(DRAGON_PAL)) { DRAGONS[k] = makeDragon(DRAGON_PAL[k]); DRAGONS[k].root.visible = false; scene.add(DRAGONS[k].root); } }
+  hero.root.visible = false;
+  const seaY = player.realm ? REALM.Y - 3.6 : -1.0;
+  const g = groundAt(P.x, P.z), water = g < seaY - 0.3, floor = water ? seaY : g;
+  if (canMove && keys.Space) player.dflyUp = true;
+  let vy = 0; if (canMove && keys.Space) vy = 22; if (canMove && (keys.KeyC || keys.ControlLeft)) vy = -26;
+  const air = P.y - floor > 1.2 || vy > 0;
+  const sp = (air ? (sprint ? 160 : 95) : water ? (sprint ? 130 : 80) : (sprint ? 110 : 65));
+  const v = player.vel || (player.vel = new V3()), k = 1 - Math.exp(-dt * (moving ? 3 : 2));
+  v.x += ((moving ? _mv.x * sp : 0) - v.x) * k; v.z += ((moving ? _mv.z * sp : 0) - v.z) * k;
+  P.x += v.x * dt; P.z += v.z * dt;
+  if (moving) player.yaw = angLerp(player.yaw, Math.atan2(_mv.x, _mv.z), Math.min(1, dt * 5));
+  if (!player.realm) { P.x = clamp(P.x, -HALF + 10, HALF - 10); P.z = clamp(P.z, -HALF + 10, HALF - 10); }
+  if (vy) P.y += vy * dt; else if (air) P.y -= 6 * dt;
+  const nf = (() => { const g2 = groundAt(P.x, P.z); return g2 < seaY - 0.3 ? seaY : g2; })();
+  if (P.y < nf) P.y = nf; if (P.y > (player.realm ? REALM.Y + 200 : 420)) P.y = player.realm ? REALM.Y + 200 : 420;
+  player.speedNow = Math.hypot(v.x, v.z); player.swimming = false; player.vy = 0; player.onGround = !air;
+  const el = air ? 'luft' : water ? 'wasser' : 'land';
+  if (player.dragonEl !== el) { if (player.dragonEl) { flash = Math.max(flash, 0.35); floatText(P.x, P.y + 4, P.z, el === 'luft' ? 'Weißer Himmelsdrache!' : el === 'wasser' ? 'Blauer Meeresdrache!' : 'Schwarzer Erddrache!', el === 'luft' ? '#ffffff' : el === 'wasser' ? '#8fd0ff' : '#c0c0d0'); } player.dragonEl = el; }
+  for (const k in DRAGONS) DRAGONS[k].root.visible = k === el;
+  dragonM = DRAGONS[el];
+  const M2 = dragonM; M2.root.position.set(P.x, P.y + (water && !air ? -0.9 : 0), P.z); M2.root.rotation.set(air && moving ? 0.12 : 0, player.yaw, 0);
+  const fl = air ? Math.sin(t * (moving ? 6 : 3.5)) * 0.6 : 0.95; M2.wings[0].rotation.z = -fl; M2.wings[1].rotation.z = fl;
+  if (air || water) { for (const l of M2.legs) l.rotation.x = air ? -0.9 : Math.sin(t * 8) * 0.4; } else animateQuad(M2, player.speedNow * 0.25, dt);
+  if (!player.dead && t - player.lastHurt > 4 && player.hp < player.maxHp) player.hp = Math.min(player.maxHp, player.hp + dt * 10);
+}
+let breathCd = 0;
+function dragonBreath() {
+  if (breathCd > clock.elapsedTime) return; breathCd = clock.elapsedTime + 0.9; sfx('zap'); player.atkAnim = 1;
+  const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw), P = player.pos;
+  for (let i = 1; i <= 8; i++) { const m = new THREE.Mesh(G.sphere, new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffa020 : 0xff5010, transparent: true, opacity: 0.85, depthWrite: false })); m.position.set(P.x + fx * (3 + i * 2.2), P.y + 3.6 - i * 0.15, P.z + fz * (3 + i * 2.2)); m.scale.setScalar(1.2 + i * 0.45); scene.add(m); bolts.push({ line: m, t: 0.35 }); }
+  for (const e of enemies) { if (e.dead) continue; const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz); if (d < 22 + (e.def.hitR || 0) && (dx * fx + dz * fz) / (d || 1) > 0.55 && Math.abs(e.y - P.y) < 14) { damageEnemy(e, 160 + playerDamage() * 1.2); if (!e.dead && !e.def.boss) e.stunT = 1; } }
+  for (const s of SEA_SHIPS) { if (s.sunk) continue; if (Math.hypot(s.x - P.x, s.z - P.z) < 24) shipShotHit({ x: s.x, y: 2, z: s.z }, 120); }
+}
+function chooseMightyForm() {
+  if (player.form === 'drache' || player.form === 'titan') { setForm(null); return; }
+  const has = [player.gear.includes('olympdrache') && 'drache', player.gear.includes('titanform') && 'titan'].filter(Boolean);
+  if (!has.length) { toast('Diese Gestalten verleihen nur Zeus und die Titanen der Götterwelt.'); return; }
+  if (has.length === 1) { setForm(has[0]); return; }
+  talk([{ who: 'Göttliche Gestalten', text: 'Welche Gestalt willst du annehmen?', opts: [{ label: '🐉 Drache des Olymp – schwarz an Land, blau im Wasser, weiß in der Luft; blitzschnell in Wasser, Land und Luft, Feueratem', fn: () => setForm('drache') }, { label: '🗿 Titan – riesig, doppelter Schaden, halber erlittener Schaden', fn: () => setForm('titan') }, { label: 'Abbrechen', fn: () => { } }] }]);
 }
 function talkTavern(tv) {
   const W = tv.keeper, opts = [
@@ -4948,7 +5038,7 @@ addEventListener('keydown', (e) => {
   if (k === 'KeyU') toggleBird();
   if (k === 'KeyJ') setForm('siren');
   if (k === 'KeyK') setForm('centaur');
-  if (k === 'KeyY' || k === 'KeyZ') setForm('titan');
+  if (k === 'KeyY' || k === 'KeyZ') chooseMightyForm();
   if (k === 'KeyT') toggleFly();
   if (k === 'KeyB') toggleShip();
   if (k === 'KeyG') medusaHead();
@@ -5882,15 +5972,18 @@ function makeCentaurForm() {
 }
 function setForm(form) {
   if (curD) { toast('Unter der Erde kannst du dich nicht verwandeln.'); return; }
-  const key = form === 'siren' ? 'sirene' : form === 'titan' ? 'titanform' : 'kentaur';
-  if (form && !player.gear.includes(key)) { if (form === 'titan') { toast('Die Gestalt der Titanen schenkt Zeus nur dem, der seine Prüfungen im Wolkentempel besteht.'); return; } toast(form === 'siren' ? 'Die Gestalt der Sirene schenkt Athene dem, der alle 64 Gelehrten überzeugt.' : 'Die Gestalt des Kentauren gibt Chiron nur dem, der alle 7 legendären Ungeheuer besiegt.'); return; }
+  const key = form === 'siren' ? 'sirene' : form === 'titan' ? 'titanform' : form === 'drache' ? 'olympdrache' : 'kentaur';
+  if (form && !player.gear.includes(key)) { if (form === 'titan' || form === 'drache') { toast(form === 'titan' ? 'Die Gestalt der Titanen erhältst du, wenn du Atlas in der Götterwelt besiegst.' : 'Den Drachen des Olymp schenkt Zeus nur dem, der seine Prüfungen besteht.'); return; } toast(form === 'siren' ? 'Die Gestalt der Sirene schenkt Athene dem, der alle 64 Gelehrten überzeugt.' : 'Die Gestalt des Kentauren gibt Chiron nur dem, der alle 7 legendären Ungeheuer besiegt.'); return; }
   if (player.form === form) form = null;
   if (form) { if (player.mounted) dismount(); if (player.flying) stopFlying(true); if (player.bird) { player.bird = false; birdM.root.visible = false; } if (player.sailing) { toast('Erst an Land gehen!'); return; } }
   player.form = form;
   if (sirenM) sirenM.root.visible = form === 'siren';
   if (form === 'centaur') { if (centM) scene.remove(centM.root); centM = makeCentaurForm(); scene.add(centM.root); } else if (centM) centM.root.visible = false;
   hero.root.visible = !form || form === 'titan';
+  if (DRAGONS && form !== 'drache') for (const k in DRAGONS) DRAGONS[k].root.visible = false;
+  player.dragonEl = null;
   flash = 0.6; sfx('zap');
+  if (form === 'drache') { if (player.mounted) dismount(); toast('🐉 Drache des Olymp – schwarz an Land, blau im Wasser, weiß in der Luft! Blitzschnell zu Land, im Wasser und in der Luft (Leertaste: steigen, C: sinken). Angriff = Feueratem.', 'gold'); return; }
   if (form === 'titan') { toast('🌟 Gestalt der Titanen! Doppelter Schaden, halber Schaden für dich. Y zurückverwandeln', 'gold'); return; }
   if (form) toast(form === 'siren' ? '🧜 Sirene! Im Wasser bist du blitzschnell. Angriff = Gesang. J zurückverwandeln' : '♐ Kentaur! Rasend schnell an Land. K zurückverwandeln', 'gold');
 }
@@ -5996,7 +6089,7 @@ function updateTouchUI() {
   const show = (id, v) => { v = !!v; const b = TOUCH.btns[id]; if (b && (b.style.display === 'none') === v) b.style.display = v ? '' : 'none'; };
   const fly = player.flying || player.adminFly || player.bird;
   show('dn', fly); show('sQ', player.blessed); show('sT', player.gear.includes('pegasus')); show('sG', player.gear.includes('pegasus'));
-  show('sY', player.gear.includes('titanform')); show('sN', ownedSieges().length > 0); show('sO', allies.length > 0); show('roll', !fly && !player.sailing && !player.mounted); show('sB', player.hasShip); show('sV', player.gear.includes('keraunos')); show('sU', player.gear.includes('blitzvogel')); show('sJ', player.gear.includes('sirene')); show('sK', player.gear.includes('kentaur')); show('sC', NET.online); show('sP', !!(NET.account && NET.account.admin));
+  show('sY', player.gear.includes('titanform') || player.gear.includes('olympdrache')); show('sN', ownedSieges().length > 0); show('sO', allies.length > 0); show('roll', !fly && !player.sailing && !player.mounted); show('sB', player.hasShip); show('sV', player.gear.includes('keraunos')); show('sU', player.gear.includes('blitzvogel')); show('sJ', player.gear.includes('sirene')); show('sK', player.gear.includes('kentaur')); show('sC', NET.online); show('sP', !!(NET.account && NET.account.admin));
   show('use', !!nearInter || !!dialog || player.sailing);
   { const b = TOUCH.btns.use; if (b) { const lab = player.sailing && !nearInter && !dialog ? '⚓' : 'E'; if (b.textContent !== lab) b.textContent = lab; } }
   { const b = TOUCH.btns.wpn; if (b) { const lab = player.bowMode ? '⚔' : '🏹'; if (b.textContent !== lab) b.textContent = lab; } }
@@ -6044,6 +6137,7 @@ function updatePlayer(dt) {
   const sprint = (keys.ShiftLeft || keys.ShiftRight || TOUCH.sprint) && moving && player.stamina > 1 && !player.blocking;
   player.blitzCd = Math.max(0, (player.blitzCd || 0) - dt);
   if (player.adminFly) { updateAdminFly(dt, moving, sprint, canMove); return; }
+  if (player.form === 'drache') { updateDragon(dt, moving, sprint, canMove); return; }
   if (player.bird) { updateBird(dt, moving, sprint, canMove); return; }
   if (player.riding) { updateRiding(dt); return; }
   if (player.sailing) { updateSailing(dt, moving, sprint); return; }
@@ -6086,12 +6180,13 @@ function updatePlayer(dt) {
   if (dt > 0 && !(player.knock && player.knock.t > 0)) { const ax = (P.x - ox) / dt, az = (P.z - oz) / dt; if (ax * ax + az * az < vel.x * vel.x + vel.z * vel.z) { vel.x = ax; vel.z = az; } }
   // Vertikal
   const g = groundAt(P.x, P.z);
-  const SWIM_Y = -1.35;
+  const SWIM_Y = player.realm ? REALM.Y - 4.35 : -1.35;
   player.swimming = g < SWIM_Y - 0.05 && P.y <= SWIM_Y + 0.4;
   if (player.swimming) {
     if (player.mounted) { dismount(); toast('Dein Pferd schwimmt zurück ans Ufer.'); }
     P.y = lerp(P.y, SWIM_Y + Math.sin(clock.elapsedTime * 2) * 0.08, Math.min(1, dt * 6)); player.vy = 0; player.onGround = false;
     if (keys.Space) P.y = SWIM_Y + 0.15;
+    if (player.realm && moving) { const ax = P.x + _mv.x * 1.6, az = P.z + _mv.z * 1.6, ga = groundAt(ax, az); if (ga > P.y && ga - P.y < 6) { P.x = ax; P.z = az; P.y = ga; player.swimming = false; } }
   } else {
     player.vy -= 22 * dt; player.vy = Math.max(player.vy, -45); P.y += player.vy * dt;
     if (P.y <= g) {
@@ -6136,18 +6231,19 @@ function updatePlayer(dt) {
     else if (race.mount && !player.mounted) olyAbort('Vom Wagen gestiegen – disqualifiziert!');
   }
 }
+const seaAt = (x, z) => player.realm ? groundAt(x, z) < REALM.Y - 5 : heightAt(x, z) < -1.8;
 function updateSailing(dt, moving, sprint) {
-  const P = player.pos, t = clock.elapsedTime;
+  const P = player.pos, t = clock.elapsedTime, baseY = player.realm ? REALM.Y - 3.6 : 0;
   const SS = SHIPS[player.shipTier || 2].speed;
   player.shipSpeed = lerp(player.shipSpeed || 0, moving ? (sprint ? SS[1] : SS[0]) : 0, Math.min(1, dt * 1.2));
   if (moving) player.yaw = angLerp(player.yaw, Math.atan2(_mv.x, _mv.z), Math.min(1, dt * 1.8));
   const nx = P.x + Math.sin(player.yaw) * player.shipSpeed * dt, nz = P.z + Math.cos(player.yaw) * player.shipSpeed * dt;
   const fx = nx + Math.sin(player.yaw) * 7, fz = nz + Math.cos(player.yaw) * 7;
-  if (heightAt(fx, fz) < -1.8 && heightAt(nx, nz) < -1.8 && Math.abs(fx) < HALF - 15 && Math.abs(fz) < HALF - 15) { P.x = nx; P.z = nz; }
+  if (seaAt(fx, fz) && seaAt(nx, nz) && (player.realm || (Math.abs(fx) < HALF - 15 && Math.abs(fz) < HALF - 15))) { P.x = nx; P.z = nz; }
   else { player.shipSpeed *= 0.2; if (!player._shoreT || t - player._shoreT > 4) { player._shoreT = t; toast('Land in Sicht – drücke B zum Anlegen.'); } }
-  P.y = 0.9 + Math.sin(t * 1.3) * 0.15; player.vy = 0; player.swimming = false;
+  P.y = baseY + 0.9 + Math.sin(t * 1.3) * 0.15; player.vy = 0; player.swimming = false;
   player.speedNow = player.shipSpeed;
-  ship.root.visible = true; ship.root.position.set(P.x, Math.sin(t * 1.3) * 0.15 - 0.2, P.z); ship.root.rotation.set(0, player.yaw, Math.sin(t * 0.9) * 0.04);
+  ship.root.visible = true; ship.root.position.set(P.x, baseY + Math.sin(t * 1.3) * 0.15 - 0.2, P.z); ship.root.rotation.set(0, player.yaw, Math.sin(t * 0.9) * 0.04);
   hero.root.position.set(P.x - Math.sin(player.yaw) * 5.5, P.y + 0.3, P.z - Math.cos(player.yaw) * 5.5); hero.root.rotation.y = player.yaw;
   animateHumanoid(hero, 0, dt, {});
   pegasus.root.visible = false; hippo.root.visible = false;
@@ -6513,16 +6609,16 @@ function camBlocked(x, y, z) {
 }
 function updateCamera(dt) {
   const P = player.pos;
-  const tgt = new V3(P.x, P.y + (player.form === 'titan' ? 4.6 : player.form === 'centaur' ? 2.8 : player.bird ? 1.5 : player.sailing || player.riding ? 3.5 : player.mounted && horse && horse.siege ? 4.6 : player.mounted || player.flying ? 3.0 : 1.75) + (player.swimming && !player.gear.includes('poseidon') ? -0.6 : 0), P.z);
+  const tgt = new V3(P.x, P.y + (player.form === 'drache' ? 3.2 : player.form === 'titan' ? 4.6 : player.form === 'centaur' ? 2.8 : player.bird ? 1.5 : player.sailing || player.riding ? 3.5 : player.mounted && horse && horse.siege ? 4.6 : player.mounted || player.flying ? 3.0 : 1.75) + (player.swimming && !player.gear.includes('poseidon') ? -0.6 : 0), P.z);
   if (player.bowMode && !player.sailing) { tgt.x += Math.cos(camYaw) * 0.8; tgt.z -= Math.sin(camYaw) * 0.8; tgt.y += 0.2; }
   const cs = updateCamera.s || (updateCamera.s = tgt.clone());
-  const onFoot = !player.bird && !player.flying && !player.sailing && !player.riding && !player.adminFly && !player.swimming;
+  const onFoot = player.form !== 'drache' && !player.bird && !player.flying && !player.sailing && !player.riding && !player.adminFly && !player.swimming;
   if (!onFoot || Math.abs(cs.y - tgt.y) > 4) cs.copy(tgt); else { cs.x = tgt.x; cs.z = tgt.z; cs.y += (tgt.y - cs.y) * (1 - Math.exp(-dt * 12)); }
   tgt.copy(cs);
   if (camShake > 0) { camShake = Math.max(0, camShake - dt); tgt.x += (Math.random() - 0.5) * camShake * 0.8; tgt.y += (Math.random() - 0.5) * camShake * 0.8; }
   if (player.landT > 0) { player.landT -= dt; tgt.y -= Math.sin(player.landT / 0.25 * Math.PI) * 0.18; }
   const inTav = !curD && insideTavern(P);
-  let dist = (inTav ? 4 : player.form === 'titan' ? 13 : player.bird ? 12 : player.sailing || player.riding ? 17 : player.flying ? 11 : player.mounted ? (horse && horse.siege ? 12 : 9) : 6.5) * camZoom * (player.bowMode && !player.sailing ? 0.7 : 1);
+  let dist = (inTav ? 4 : player.form === 'drache' ? 15 : player.form === 'titan' ? 13 : player.bird ? 12 : player.sailing || player.riding ? 17 : player.flying ? 11 : player.mounted ? (horse && horse.siege ? 12 : 9) : 6.5) * camZoom * (player.bowMode && !player.sailing ? 0.7 : 1);
   const dx = Math.sin(camYaw) * Math.cos(camPitch), dy = Math.sin(camPitch), dz = Math.cos(camYaw) * Math.cos(camPitch);
   for (let k = 0.12; k <= 1.0001; k += 0.08) { if (camBlocked(tgt.x + dx * dist * k, tgt.y + dy * dist * k, tgt.z + dz * dist * k)) { dist *= Math.max(0.12, k - 0.1); break; } }
   if (updateCamera.d === undefined || dist < updateCamera.d) updateCamera.d = dist; else updateCamera.d += (dist - updateCamera.d) * (1 - Math.exp(-dt * 2.5));
@@ -6547,7 +6643,7 @@ function updateHUD() {
   if (player.gear.includes('keraunos')) ab.push(player.blitzCd > 0 ? 'Blitz ' + player.blitzCd.toFixed(1) + ' s' : '[V] Blitz werfen');
   if (player.gear.includes('blitzvogel')) ab.push(player.bird ? '[U] Zurückverwandeln' : '[U] Blitzadler');
   if (player.gear.includes('sirene')) ab.push(player.form === 'siren' ? '[J] Zurückverwandeln' : '[J] Sirene');
-  if (player.gear.includes('titanform')) ab.push(player.form === 'titan' ? '[Y] Zurückverwandeln' : '[Y] Titanengestalt');
+  if (player.gear.includes('titanform') || player.gear.includes('olympdrache')) ab.push(player.form === 'titan' || player.form === 'drache' ? '[Y] Zurückverwandeln' : '[Y] Göttliche Gestalt');
   if (player.gear.includes('kentaur')) ab.push(player.form === 'centaur' ? '[K] Zurückverwandeln' : '[K] Kentaur');
   if (NET.account && NET.account.admin) ab.push('[P] Admin');
   if (player.hasShip && player.sailing) ab.push('⛵ Rumpf ' + Math.round(player.shipHp ?? shipHpMax()) + '/' + shipHpMax() + ' · ⚔ Geschütz feuern');
@@ -6698,7 +6794,7 @@ function init() {
   $('btnNew').onclick = () => startGame(false);
   const qb = $('btnQual'); if (qb) { const lbl = () => qb.textContent = QUALITY === 'hoch' ? 'Hoch' : 'Mittel (schneller)'; lbl(); qb.onclick = () => { setQuality(QUALITY === 'hoch' ? 'mittel' : 'hoch'); lbl(); }; }
   $('btnLoad').onclick = () => startGame(true);
-  window.__hellas = { groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
+  window.__hellas = { dragonBreath, chooseMightyForm, groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
   loop();
 }
 setTimeout(init, 30);
