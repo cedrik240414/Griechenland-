@@ -1962,20 +1962,57 @@ function makeHippogriff(col = 0xc8a070) {
   for (const s of [-1, 1]) { const w = new THREE.Group(); w.position.set(s * 0.42, 1.8, 0.35); p.root.add(w); const wp = [[BOXG(), 0x8a6a4a, s * 1.1, 0, 0, 0, 0, 0, 2.2, 0.08, 1.0, 0.2]]; for (let k = 0; k < 6; k++) wp.push([BOXG(), k % 2 ? 0x6a4a30 : 0x9a7a5a, s * (2.1 + k * 0.16), 0, -0.15 - k * 0.08, 0, s * (0.25 + k * 0.12), 0, 0.16, 0.04, 1.2]); charMesh(wp, 0, w); p.wings.push(w); }
   return p;
 }
+function taperTube(pts, r0, r1, seg = 20, rad = 9) {
+  const curve = new THREE.CatmullRomCurve3(pts.map(p => new V3(p[0], p[1], p[2])));
+  const g = new THREE.TubeGeometry(curve, seg, 1, rad, false), pos = g.attributes.position;
+  for (let i = 0; i <= seg; i++) { const c = curve.getPointAt(i / seg), k = lerp(r0, r1, i / seg); for (let j = 0; j <= rad; j++) { const idx = i * (rad + 1) + j; pos.setXYZ(idx, c.x + (pos.getX(idx) - c.x) * k, c.y + (pos.getY(idx) - c.y) * k, c.z + (pos.getZ(idx) - c.z) * k); } }
+  g.computeVertexNormals(); return { g, curve };
+}
 function makeHydra() {
-  const g = new THREE.Group(), C = 0x2f5a2a, B = 0x6a8a3a;
-  charMesh([[SPH(), C, 0, 1.6, 0, 0, 0, 0, 1.8, 1.3, 2.4, 0.35], [SPH(), B, 0, 1.0, 0.3, 0, 0, 0, 1.4, 0.8, 1.9], [CYL(0.9, 0.2, 4.0, 10), C, 0, 1.0, -3.2, Math.PI / 2 - 0.2, 0, 0]], 0, g);
-  for (const [x, z] of [[-1.3, 1.2], [1.3, 1.2], [-1.3, -1.2], [1.3, -1.2]]) charMesh([[CYL(0.35, 0.3, 1.2, 8), C, x, 0.6, z], [SPH(), 0x1a2a14, x, 0.05, z + 0.25, 0, 0, 0, 0.4, 0.15, 0.5]], 0, g);
-  const necks = [];
-  for (let i = 0; i < 9; i++) {
-    const a = (i - 4) * 0.28, n = new THREE.Group(); n.position.set(Math.sin(a) * 1.0, 2.4, 1.6 + Math.cos(a) * 0.2); n.rotation.z = -a * 0.9; g.add(n);
-    const parts = [];
-    for (let k = 0; k < 6; k++) parts.push([SPH(), k % 2 ? C : B, Math.sin(a) * k * 0.15, 0.4 + k * 0.55, k * 0.22, 0, 0, 0, 0.3 - k * 0.02, 0.36, 0.3 - k * 0.02]);
-    parts.push([SPH(), C, Math.sin(a) * 0.9, 3.75, 1.55, 0, 0, 0, 0.36, 0.3, 0.55], [BOXG(), 0x1a2a14, Math.sin(a) * 0.9, 3.58, 1.85, 0.25, 0, 0, 0.4, 0.1, 0.5], [SPH(), 0xffd020, Math.sin(a) * 0.9 - 0.18, 3.88, 1.85, 0, 0, 0, 0.06, 0.06, 0.05], [SPH(), 0xffd020, Math.sin(a) * 0.9 + 0.18, 3.88, 1.85, 0, 0, 0, 0.06, 0.06, 0.05]);
-    for (const s of [-1, 1]) parts.push([cgeo('hfang', () => new THREE.ConeGeometry(0.04, 0.16, 4)), 0xf0f0e0, Math.sin(a) * 0.9 + s * 0.12, 3.48, 2.0, Math.PI, 0, 0]);
-    charMesh(parts, 0x081408, n); necks.push(n);
+  const g = new THREE.Group(), C = 0x2e4f2a, D = 0x1c3018, B = 0x9aa860, SP = 0x5a3a2a;
+  // Körper: massiger Echsenleib mit hellem Bauch, Rückenstacheln und Schwanz
+  const body = [
+    [SPH(), C, 0, 2.0, -0.3, 0, 0, 0, 2.0, 1.55, 2.6, 0.45], [SPH(), B, 0, 1.4, 0.0, 0, 0, 0, 1.6, 0.9, 2.2], [SPH(), C, 0, 2.3, 1.4, 0, 0, 0, 1.6, 1.4, 1.4, 0.4],
+  ];
+  for (let k = 0; k < 9; k++) { const z = 1.6 - k * 0.6; body.push([cgeo('hspike', () => new THREE.ConeGeometry(0.22, 0.9, 5)), SP, 0, 3.55 - Math.abs(k - 3) * 0.12, z, -0.35, 0, 0, 1, 1 - k * 0.05, 1]); }
+  const tail = taperTube([[0, 1.8, -2.4], [0.6, 1.3, -4.2], [-0.4, 0.8, -6.0], [0.8, 0.5, -7.6], [1.6, 0.4, -8.6]], 0.95, 0.08, 24, 10);
+  body.push([tail.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.35]);
+  for (let k = 0; k < 6; k++) { const p = tail.curve.getPointAt(0.1 + k * 0.14); body.push([cgeo('hspike', () => new THREE.ConeGeometry(0.22, 0.9, 5)), SP, p.x, p.y + 0.55 - k * 0.07, p.z, -0.5, 0, 0, 0.8 - k * 0.1, 0.8 - k * 0.1, 0.8 - k * 0.1]); }
+  charMesh(body, 0, g);
+  // Beine mit Krallen
+  for (const [x, z] of [[-1.6, 1.3], [1.6, 1.3], [-1.5, -1.5], [1.5, -1.5]]) {
+    const lp = [[CYL(0.5, 0.42, 1.3, 9), C, x * 1.05, 1.1, z, 0, 0, x > 0 ? -0.25 : 0.25], [SPH(), C, x * 1.2, 0.45, z + 0.15, 0, 0, 0, 0.5, 0.3, 0.6]];
+    for (let c = -1; c <= 1; c++) lp.push([cgeo('hclaw', () => new THREE.ConeGeometry(0.08, 0.4, 5)), 0xe8e0c8, x * 1.2 + c * 0.2, 0.25, z + 0.75, Math.PI / 2, 0, 0]);
+    charMesh(lp, 0, g);
   }
-  return { root: g, necks };
+  // Hälse mit Drachenköpfen
+  const necks = [], jaws = [];
+  for (let i = 0; i < 9; i++) {
+    const sp = (i - 4) / 4, n = new THREE.Group(); n.position.set(sp * 0.9, 2.6, 1.9); g.add(n);
+    const side = sp * 2.1, h = 3.2 + (1 - Math.abs(sp)) * 1.2, fwd = 2.6 + (1 - Math.abs(sp)) * 0.9;
+    const pts = [[0, 0, 0], [side * 0.3, h * 0.45, -0.25], [side * 0.7, h * 0.88, fwd * 0.25], [side * 0.95, h, fwd * 0.7], [side * 1.02, h - 0.6, fwd * 1.1]];
+    const tube = taperTube(pts, 0.55, 0.3, 22, 9);
+    const np = [[tube.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.3]];
+    for (let k = 1; k < 6; k++) { const p = tube.curve.getPointAt(k / 7); np.push([cgeo('hspike', () => new THREE.ConeGeometry(0.22, 0.9, 5)), SP, p.x, p.y + 0.4 - k * 0.03, p.z - 0.15, -0.6, 0, 0, 0.5, 0.5, 0.5]); }
+    charMesh(np, 0, n);
+    // Kopf
+    const end = tube.curve.getPointAt(1), tan = tube.curve.getTangentAt(1);
+    const head = new THREE.Group(); head.position.copy(end); n.add(head);
+    head.quaternion.setFromUnitVectors(new V3(0, 0, 1), new V3(tan.x * 0.6, Math.min(tan.y, 0) * 0.6 - 0.35, Math.max(0.4, tan.z)).normalize());
+    charMesh([
+      [SPH(), C, 0, 0.05, 0, 0, 0, 0, 0.42, 0.36, 0.5, 0.3], [BOXG(), C, 0, 0.05, 0.55, -0.05, 0, 0, 0.42, 0.24, 0.8], [BOXG(), D, 0, 0.2, 0.3, 0, 0, 0, 0.5, 0.1, 0.4],
+      [SPH(), 0x111111, -0.13, 0.12, 0.93, 0, 0, 0, 0.04, 0.035, 0.03], [SPH(), 0x111111, 0.13, 0.12, 0.93, 0, 0, 0, 0.04, 0.035, 0.03],
+      [cgeo('hhorn', () => new THREE.ConeGeometry(0.08, 0.55, 6)), 0xd8ccb0, -0.25, 0.3, -0.25, -1.0, 0, 0.35], [cgeo('hhorn', () => new THREE.ConeGeometry(0.08, 0.55, 6)), 0xd8ccb0, 0.25, 0.3, -0.25, -1.0, 0, -0.35],
+      [cgeo('hfrill', () => new THREE.ConeGeometry(0.06, 0.35, 4)), SP, -0.38, 0.0, -0.2, 0, 0, 1.4], [cgeo('hfrill', () => new THREE.ConeGeometry(0.06, 0.35, 4)), SP, 0.38, 0.0, -0.2, 0, 0, -1.4],
+      ...[-0.15, -0.05, 0.05, 0.15].map(x => [cgeo('htooth', () => new THREE.ConeGeometry(0.035, 0.14, 4)), 0xf4f0e0, x, -0.1, 0.85, Math.PI, 0, 0]),
+    ], 0, head);
+    for (const s of [-1, 1]) { const e = new THREE.Mesh(cgeo('heye', () => new THREE.SphereGeometry(0.07, 8, 6)), lam(0xffd020, 0xffa000)); e.position.set(s * 0.24, 0.17, 0.32); head.add(e); }
+    const jaw = new THREE.Group(); jaw.position.set(0, -0.12, 0.05); head.add(jaw);
+    charMesh([[BOXG(), B, 0, -0.05, 0.42, 0, 0, 0, 0.36, 0.12, 0.75], [BOXG(), 0x8a2a2a, 0, 0.02, 0.4, 0, 0, 0, 0.28, 0.04, 0.6], ...[-0.13, 0, 0.13].map(x => [cgeo('htooth', () => new THREE.ConeGeometry(0.035, 0.14, 4)), 0xf4f0e0, x, 0.06, 0.7, 0, 0, 0])], 0, jaw);
+    necks.push(n); jaws.push(jaw);
+  }
+  g.scale.setScalar(0.95);
+  return { root: g, necks, jaws };
 }
 function hydraHit(e, dmg) {
   e.chop = (e.chop || 0) + dmg;
@@ -1992,7 +2029,7 @@ function updateHydra(e, dt) {
   e.heads = e.heads ?? 5;
   if (e.regrow && e.regrow.length && clock.elapsedTime > e.regrow[0]) { e.regrow.shift(); e.heads = Math.min(9, e.heads + 2); e.hp = Math.min(e.maxHp, e.hp + 160); floatText(e.x, e.y + 8, e.z, 'Zwei neue Köpfe wachsen nach!', '#9aff7a', true); sfx('hurt'); }
   e.def = Object.assign({}, e.def, { dmg: 10 + e.heads * 4 });
-  if (e.m.necks) e.m.necks.forEach((n, i) => { n.visible = i < e.heads; });
+  if (e.m.necks) e.m.necks.forEach((n, i) => { n.visible = [4, 3, 5, 2, 6, 1, 7, 0, 8].indexOf(i) < e.heads; });
 }
 
 // ---------- Friedliche Tiere: Hirsche, Wildpferde, Adler, der Hippogreif ----------
@@ -2025,8 +2062,8 @@ function buildLerna() {
   for (let k = 0; k < 600; k++) { const tx = cx + rr(-180, 180), tz = cz + rr(-180, 180), h = heightAt(tx, tz); if (h < 2 || h > 40 || slopeAt(tx, tz) > 0.3) continue; let m = 1e9; for (const L of LOC_LIST) m = Math.min(m, Math.hypot(tx - L.x, tz - L.z) - L.r); for (const F of FORESTS.concat(typeof MYTH_FORESTS !== 'undefined' ? MYTH_FORESTS : [])) m = Math.min(m, Math.hypot(tx - F.x, tz - F.z) - (F.r || 60) - 20); if (roadDist(tx, tz) < 25) continue; if (m > best) { best = m; x = tx; z = tz; } }
   LERNA.x = x; LERNA.z = z;
   // Sumpf: dunkle Tümpel, tote Bäume, Nebelsteine
-  const mud = lam(0x2a3a1e), pond = lam(0x1e3a2a, 0x061008), dead = lam(0x3a3024);
-  for (let i = 0; i < 9; i++) { const px = x + rr(-26, 26), pz = z + rr(-26, 26), h = heightAt(px, pz); addStatic(G.cyl, i % 2 ? pond : mud, px, h + 0.04, pz, 0, rand() * 3, 0, rr(5, 11), 0.08, rr(4, 9)); }
+  const mud = lam(0x7a7a48), pond = new THREE.MeshPhongMaterial({ color: 0x3a5a48, specular: 0x667766, shininess: 60, transparent: true, opacity: 0.85 }), dead = lam(0x3a3024);
+  for (let i = 0; i < 9; i++) { const px = x + rr(-26, 26), pz = z + rr(-26, 26), h = heightAt(px, pz); if (i % 2) { const pm = new THREE.Mesh(G.cyl, pond); pm.position.set(px, h + 0.06, pz); pm.scale.set(rr(5, 11), 0.05, rr(4, 9)); pm.rotation.y = rand() * 3; pm.receiveShadow = true; scene.add(pm); } else addStatic(G.cyl, mud, px, h + 0.02, pz, 0, rand() * 3, 0, rr(3, 6), 0.03, rr(3, 5)); for (let r2 = 0; r2 < 5; r2++) addStatic(G.cyl8, lam(0x6a7a3a), px + rr(-4, 4), h + 0.6, pz + rr(-4, 4), rr(-0.2, 0.2), 0, rr(-0.2, 0.2), 0.05, 1.2, 0.05); }
   for (let i = 0; i < 10; i++) { const px = x + rr(-34, 34), pz = z + rr(-34, 34), h = heightAt(px, pz); if (Math.hypot(px - x, pz - z) < 10) continue; addStatic(G.cyl8, dead, px, h + 2, pz, rr(-0.15, 0.15), 0, rr(-0.15, 0.15), 0.35, 4, 0.35); addStatic(G.cyl8, dead, px + 0.5, h + 3.4, pz, 0, 0, 0.9, 0.15, 1.8, 0.15); }
   reserve(x, z, 30);
   LERNA.e = spawnEnemy('hydra', x, z); LERNA.e.heads = 5;
@@ -2321,6 +2358,7 @@ function updateEnemy(e, dt) {
   const m = e.m, t = clock.elapsedTime;
   if (m.centaur) { animateQuad(m, e.speedNow, dt); if (e.atkAnim > 0) { const k = 1 - e.atkAnim; m.armR.rotation.x = k < 0.35 ? lerp(-0.3, -2.7, k / 0.35) : lerp(-2.7, -0.4, (k - 0.35) / 0.65); } else m.armR.rotation.x = -0.5; }
   else if (m.wings) { const f = Math.sin(t * 12 + e.x) * 0.7; m.wings[0].rotation.z = f; m.wings[1].rotation.z = -f; }
+  else if (m.necks && m.jaws) m.necks.forEach((n, i) => { const strike = e.atkAnim > 0 && i % 3 === Math.floor(t) % 3 ? Math.sin(e.atkAnim * Math.PI) : 0; n.rotation.x = Math.sin(t * 1.1 + i * 0.9) * 0.12 + strike * 0.55; n.rotation.z = Math.sin(t * 0.8 + i * 1.7) * 0.1; n.rotation.y = Math.sin(t * 0.6 + i) * 0.12; m.jaws[i].rotation.x = 0.15 + Math.max(0, Math.sin(t * 1.7 + i * 2.3)) * 0.35 + strike * 0.6; });
   else if (m.necks) m.necks.forEach((n, i) => { n.rotation.x = Math.sin(t * 1.5 + i) * 0.25 + (e.atkAnim > 0 ? Math.sin(e.atkAnim * Math.PI) * 0.9 : 0); n.rotation.z = Math.cos(t * 1.2 + i * 2) * 0.2; });
   else if (m.legs) { animateQuad(m, e.speedNow, dt); for (const h of (m.heads || [m.head])) h.rotation.x = e.atkAnim > 0 ? -Math.sin(e.atkAnim * Math.PI) * 0.6 : 0; }
   else animateHumanoid(m, e.speedNow, dt, { attack: e.atkAnim });
@@ -6409,7 +6447,7 @@ function init() {
   $('btnNew').onclick = () => startGame(false);
   const qb = $('btnQual'); if (qb) { const lbl = () => qb.textContent = QUALITY === 'hoch' ? 'Hoch' : 'Mittel (schneller)'; lbl(); qb.onclick = () => { setQuality(QUALITY === 'hoch' ? 'mittel' : 'hoch'); lbl(); }; }
   $('btnLoad').onclick = () => startGame(true);
-  window.__hellas = { openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
+  window.__hellas = { heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
   loop();
 }
 setTimeout(init, 30);
