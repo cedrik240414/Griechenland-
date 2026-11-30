@@ -2225,6 +2225,7 @@ function buildEnemies() {
 }
 function hurtPlayer(dmg, from) {
   if (player.dead || player.adminFly) return;
+  if (player.godMode && NET.account && NET.account.admin) { floatText(player.pos.x, player.pos.y + 2.4, player.pos.z, 'Unsterblich', '#ffe9b0'); return; }
   if ((player.iframe || 0) > clock.elapsedTime) { floatText(player.pos.x, player.pos.y + 2.4, player.pos.z, 'Ausgewichen!', '#c8f0ff'); return; }
   if (player.blocking) {
     const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
@@ -2257,11 +2258,13 @@ function hurtPlayer(dmg, from) {
 function die() {
   player.hp = 0; player.dead = true; race = null;
   if (player.mounted) dismount();
-  banner('Du bist gefallen', 'Hermes geleitet dich zurück nach Athen …');
+  const inRealm = player.realm, T0 = trialState();
+  banner('Du bist gefallen', inRealm ? (T0.done ? 'Die Götter tragen dich zurück zum Tor des Olymp …' : 'Zeus holt dich zurück in den Wolkentempel – versuch es noch einmal!') : 'Hermes geleitet dich zurück nach Athen …');
   setTimeout(() => fadeTo(() => {
     const lost = Math.floor(player.money * 0.2); player.money -= lost;
     curD = null; player.flying = false; player.sailing = false; player.stoned = 0; setWanted(Math.floor((player.wanted || 0) / 2));
-    player.pos.set(SPOTS.respawn[0], groundAt(SPOTS.respawn[0], SPOTS.respawn[1]) + 0.5, SPOTS.respawn[1]);
+    if (inRealm) { if (TRIAL_FIGHT) { removeEnemy(TRIAL_FIGHT); TRIAL_FIGHT = null; T0.fighting = false; } const sp = T0.done ? [REALM.X, REALM.Z + 20] : [REALM.CT[0], REALM.CT[1] + 28]; player.pos.set(sp[0], REALM.Y + 0.5, sp[1]); REALM.safe = sp; }
+    else player.pos.set(SPOTS.respawn[0], groundAt(SPOTS.respawn[0], SPOTS.respawn[1]) + 0.5, SPOTS.respawn[1]);
     player.hp = player.maxHp; player.dead = false; player.vy = 0;
     for (const e of enemies) if (!e.dead) { e.state = 'idle'; e.hp = e.maxHp; }
     if (lost) toast('-' + lost + ' Drachmen verloren');
@@ -3569,6 +3572,8 @@ function applyUpdate() {
     if (n > 0) { if (n <= 5) toast('Update in ' + n + ' …'); return; }
     clearInterval(tick);
     if (curD) { toast('Update wartet, bis du den Dungeon verlässt.'); UPD.pending = false; return; }
+    const busy = (TRIAL_FIGHT && !TRIAL_FIGHT.dead) || ARENA.run || BOARD.ship || OLY || race || player.dead || enemies.some(e => !e.dead && e.def.boss && e.state === 'chase' && Math.hypot(e.x - player.pos.x, e.z - player.pos.z) < 80);
+    if (busy) { toast('Update wartet, bis der Kampf vorbei ist.'); UPD.pending = false; return; }
     save(); cloudSave(true);
     try { sessionStorage.setItem('hellas-autocontinue', '1'); } catch (e) { }
     setTimeout(() => location.reload(), 400);
@@ -3636,6 +3641,7 @@ async function renderAdmin() {
   const sec = (t) => { const h = document.createElement('h4'); h.textContent = t; body.appendChild(h); };
   sec('Bewegung');
   body.appendChild(adminBtn(player.adminFly ? '✈ Fliegen: AN (klicken zum Ausschalten)' : '✈ Fliegen: AUS (klicken zum Einschalten)', () => { player.adminFly = !player.adminFly; if (player.adminFly) { if (player.mounted) dismount(); player.flying = false; player.sailing = false; toast('Admin-Flug: WASD, Leertaste hoch, C runter, Shift schnell'); } else player.vy = 0; renderAdmin(); }, player.adminFly ? 'on' : ''));
+  body.appendChild(adminBtn(player.godMode ? '🛡 Unsterblich: AN (klicken zum Ausschalten)' : '🛡 Unsterblich: AUS (klicken zum Einschalten)', () => { player.godMode = !player.godMode; if (player.godMode) { player.hp = player.maxHp; toast('Du bist unsterblich – kein Schaden mehr.', 'gold'); } else toast('Unsterblichkeit aus.'); renderAdmin(); }, player.godMode ? 'on' : ''));
   const hint = document.createElement('div'); hint.className = 'ahint'; hint.textContent = 'Im Flug: Leertaste = hoch, C = runter, Shift = schnell. Du bist unverwundbar und unsichtbar für Gegner.'; body.appendChild(hint);
   sec('Geld');
   { const row = document.createElement('div'); row.className = 'arow';
@@ -4200,6 +4206,7 @@ function tryPortal() {
 function realmTeleport(x, z, title, sub) {
   fadeTo(() => {
     if (player.mounted) dismount(); if (player.sailing) { player.sailing = false; ship.root.visible = false; } if (player.flying) stopFlying(true); if (player.bird) toggleBird(); if (player.riding) player.riding = null;
+    if (player.form) setForm(null);
     player.realm = true; player.pos.set(x, REALM.Y + 0.5, z); player.vy = 0; if (player.vel) player.vel.set(0, 0, 0);
     REALM.safe = [x, z]; showLoc({ name: title, sub }); sfx('quest');
     if (title === 'Der Wolkentempel' && !trialState().met) { trialState().met = true; setTimeout(talkZeusTrial, 900); }
@@ -4225,14 +4232,15 @@ function talkSage(i) {
 }
 let TRIAL_FIGHT = null;
 function startTrialFight() {
-  const T = trialState(); if (TRIAL_FIGHT && !TRIAL_FIGHT.dead) { toast('Der Kampf läuft bereits!'); return; }
+  const T = trialState(); if (TRIAL_FIGHT && !TRIAL_FIGHT.dead && enemies.includes(TRIAL_FIGHT)) { toast('Der Kampf läuft bereits!'); return; }
   const B = TRIAL_BOSSES[T.bosses]; const [cx, cz] = REALM.CT;
-  const e = spawnEnemy(B.type, cx, cz - 6); e.realm = true; e.trial = true; e.state = 'chase'; TRIAL_FIGHT = e;
+  if (player.form) setForm(null); if (player.bird) toggleBird(); if (player.flying) stopFlying(true); if (player.mounted) dismount();
+  const e = spawnEnemy(B.type, cx, cz - 6); e.realm = true; e.trial = true; e.state = 'chase'; TRIAL_FIGHT = e; T.fighting = true; save();
   player.pos.set(cx, REALM.Y + 0.5, cz + 14);
   banner(B.name, B.god ? 'Ein Gott fordert dich heraus!' : 'Ein Ungeheuer aus der Urzeit!'); sfx('hurt');
 }
 function trialBossKilled(e) {
-  const T = trialState(); T.bosses++; TRIAL_FIGHT = null; save();
+  const T = trialState(); T.bosses++; T.fighting = false; TRIAL_FIGHT = null; save();
   setTimeout(() => { banner('Sieg ' + T.bosses + '/5', T.bosses < 5 ? 'Sprich mit Zeus für den nächsten Kampf.' : 'Alle Kämpfe gewonnen!'); checkTrialDone(); }, 1200);
 }
 function checkTrialDone() {
@@ -4262,6 +4270,8 @@ function updateRealm(dt) {
   if ((PORTAL.chk = (PORTAL.chk || 0) - dt) <= 0) { PORTAL.chk = 2; const open = completionPct() >= 100 || isAdminHero(); if (open && !PORTAL.open && completionPct() >= 100 && !S.portalSeen) { S.portalSeen = true; banner('Ein Portal ist erschienen!', 'Du hast alles in Hellas vollbracht. Am Westrand der Welt, draußen im Meer, öffnet sich das Portal des Olymp.'); sfx('quest'); save(); } PORTAL.open = open; if (PORTAL.g) PORTAL.g.visible = open; }
   if (PORTAL.ring) { PORTAL.ring.rotation.x += dt * 0.3; PORTAL.inner.material.opacity = 0.45 + Math.sin(t * 2) * 0.15; PORTAL.inner.material.color.setHSL((t * 0.05) % 1, 0.6, 0.75); }
   if (REALM.gate) { REALM.gate.rotation.z += dt; REALM.gate.material.emissive.setHex(trialState().done ? 0xc0a040 : 0x302810); }
+  if (inTrialTemple() && (player.form || player.bird)) { if (player.bird) toggleBird(); else { const f = player.form; player.form = null; hero.root.visible = true; if (sirenM) sirenM.root.visible = false; if (centM) centM.root.visible = false; if (DRAGONS) for (const k in DRAGONS) DRAGONS[k].root.visible = false; if (f) toast('Im Wolkentempel musst du dich ohne Verwandlung beweisen.'); } }
+  { const T = trialState(); if (player.realm && T.fighting && !TRIAL_FIGHT && !player.dead && Math.hypot(player.pos.x - REALM.CT[0], player.pos.z - REALM.CT[1]) < 60) { T.fighting = false; startTrialFight(); toast('Der Kampf geht weiter!', 'gold'); } }
   if (REALM.sea) { REALM.sea.visible = player.realm; for (const pf of REALM.puffs || []) pf.visible = player.realm; }
   if (trialState().done && !player.gear.includes('olympdrache') && (REALM.gchk = (REALM.gchk || 0) + 1) % 120 === 0) gainGear('olympdrache');
   if (!player.realm) return;
@@ -5692,6 +5702,7 @@ function makeBird() {
   return { root: g, wings, outer, tail, flapT: 0 };
 }
 function toggleBird() {
+  if (!player.bird && inTrialTemple()) { toast('Im Wolkentempel musst du dich ohne Verwandlung beweisen.'); return; }
   if (player.form && !player.bird) setForm(null);
   if (!player.gear.includes('blitzvogel')) { toast('Nur wer Typhon besiegt, erhält die Gestalt des Blitzadlers.'); return; }
   if (curD) { toast('Unter der Erde kannst du dich nicht verwandeln.'); return; }
@@ -5988,7 +5999,9 @@ function makeCentaurForm() {
   const L = heroLook();
   return makeCentaur(Object.assign({}, L, { body: 0x6b4325, weapon: 'spear', shield: false, cape: undefined }));
 }
+const inTrialTemple = () => player.realm && !trialState().done && Math.hypot(player.pos.x - REALM.CT[0], player.pos.z - REALM.CT[1]) < 70;
 function setForm(form) {
+  if (form && inTrialTemple()) { toast('Im Wolkentempel musst du dich ohne Verwandlung beweisen.'); return; }
   if (curD) { toast('Unter der Erde kannst du dich nicht verwandeln.'); return; }
   const key = form === 'siren' ? 'sirene' : form === 'titan' ? 'titanform' : form === 'drache' ? 'olympdrache' : 'kentaur';
   if (form && !player.gear.includes(key)) { if (form === 'titan' || form === 'drache') { toast(form === 'titan' ? 'Die Gestalt der Titanen erhältst du, wenn du Atlas in der Götterwelt besiegst.' : 'Den Drachen des Olymp schenkt Zeus nur dem, der seine Prüfungen besteht.'); return; } toast(form === 'siren' ? 'Die Gestalt der Sirene schenkt Athene dem, der alle 64 Gelehrten überzeugt.' : 'Die Gestalt des Kentauren gibt Chiron nur dem, der alle 7 legendären Ungeheuer besiegt.'); return; }
@@ -6733,7 +6746,8 @@ function startGame(fromSave) {
     Object.assign(player, sv.p);
     player.pos.set(sv.p.x, groundAt(sv.p.x, sv.p.z) + 0.5, sv.p.z); player.realm = sv.p.x > 9000;
     if ((sv.v || 0) < 3) { player.wTier = (player.wTier || 0) + 1; if (player.shieldTier === undefined || player.shieldTier === 0) player.shieldTier = 2; }
-    if ((sv.v || 0) < 2 || groundAt(sv.p.x, sv.p.z) < -0.5) player.pos.set(SPOTS.respawn[0], groundAt(SPOTS.respawn[0], SPOTS.respawn[1]) + 0.5, SPOTS.respawn[1]);
+    if (player.realm) { if (groundAt(sv.p.x, sv.p.z) < REALM.Y - 5) { const T2 = (S.trial || {}); const sp = T2.done ? [REALM.X, REALM.Z + 20] : [REALM.CT[0], REALM.CT[1] + 28]; player.pos.set(sp[0], REALM.Y + 0.5, sp[1]); } }
+    else if ((sv.v || 0) < 2 || groundAt(sv.p.x, sv.p.z) < -0.5) player.pos.set(SPOTS.respawn[0], groundAt(SPOTS.respawn[0], SPOTS.respawn[1]) + 0.5, SPOTS.respawn[1]);
     for (const p of pickups) if (p.kind === 'amph' && S.amph.includes(p.id)) { p.taken = true; p.mesh.visible = false; p.ring.visible = false; }
     if (S.stage === 1) { S.olives = 0; spawnOlives(); }
     if (S.minoDead) { const m = enemies.find(e => e.type === 'minotaur'); if (m) { m.dead = true; m.respawn = 1e9; m.m.root.visible = false; m.deadT = 99; } }
@@ -6812,7 +6826,7 @@ function init() {
   $('btnNew').onclick = () => startGame(false);
   const qb = $('btnQual'); if (qb) { const lbl = () => qb.textContent = QUALITY === 'hoch' ? 'Hoch' : 'Mittel (schneller)'; lbl(); qb.onclick = () => { setQuality(QUALITY === 'hoch' ? 'mittel' : 'hoch'); lbl(); }; }
   $('btnLoad').onclick = () => startGame(true);
-  window.__hellas = { dragonBreath, chooseMightyForm, groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
+  window.__hellas = { hurtPlayer, save, dragonBreath, chooseMightyForm, groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
   loop();
 }
 setTimeout(init, 30);
