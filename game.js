@@ -4361,7 +4361,7 @@ function makeDragon() {
     const backIdx = pts.length; pts.push([-0.2, 0, -2.4]); kinds.push('v'); const sb = pts.length; pts.push(scal(tips[3], [-0.2, 0, -2.4])); kinds.push('e');
     tris.push([0, 8, backIdx], [8, 4, sb], [8, sb, backIdx]);
     el.add(membrane(pts, tris, kinds));
-    wings.push({ sh, el });
+    wings.push({ sh, el, s });
   }
   g.scale.setScalar(1.15);
   return { root: g, legs, wings, head, jaw, neck: neckG, tail: tailSegs, phase: 0 };
@@ -4377,11 +4377,11 @@ function poseDragon(M2, mode, t, sp, dt) {
     M2.flapT = (M2.flapT || 0) + dt * (climbing ? 6.5 : 4.5);
     const glide = climbing ? 0 : clamp(Math.sin(t * 0.7) * 2 - 0.6, 0, 1);
     const ph = M2.flapT, f = Math.sin(ph) * 0.55 * (1 - glide) + 0.06 * glide, fo = Math.sin(ph - 0.9) * 0.4 * (1 - glide) - 0.05 * glide;
-    for (const w of M2.wings) { S2(w.sh, 'z', f); S2(w.sh, 'y', 0.05); S2(w.sh, 'x', 0); S2(w.el, 'z', fo); S2(w.el, 'y', 0); }
+    for (const w of M2.wings) { S2(w.sh, 'z', (f) * w.s); S2(w.sh, 'y', (0.05) * w.s); S2(w.sh, 'x', 0); S2(w.el, 'z', fo); S2(w.el, 'y', 0); }
     M2.root.position.y += -Math.sin(ph) * 0.12 * (1 - glide);
     for (const l of M2.legs) { L(l.hip, 'x', 1.25); L(l.knee, 'x', 0.35); }
   } else if (mode === 'water') {
-    for (const [i, w] of M2.wings.entries()) { const f = Math.sin(t * 3 + i * Math.PI) * 0.35; S2(w.sh, 'z', -0.25 + f); S2(w.sh, 'y', 0.5); S2(w.sh, 'x', 0); S2(w.el, 'z', 0.6); S2(w.el, 'y', -1.2); }
+    for (const [i, w] of M2.wings.entries()) { const f = Math.sin(t * 3 + i * Math.PI) * 0.35; S2(w.sh, 'z', (-0.25 + f) * w.s); S2(w.sh, 'y', (0.5) * w.s); S2(w.sh, 'x', 0); S2(w.el, 'z', 0.6); S2(w.el, 'y', -1.2); }
     for (const [i, l] of M2.legs.entries()) { L(l.hip, 'x', 0.9 + Math.sin(t * 4 + i) * 0.3); L(l.knee, 'x', 0.4); }
   } else {
     // Gehen auf den Flügelknöcheln: diagonale Schrittfolge wie ein Vierbeiner
@@ -4389,7 +4389,7 @@ function poseDragon(M2, mode, t, sp, dt) {
     const ph = M2.walkT, amp = moving ? 1 : 0;
     for (const [i, w] of M2.wings.entries()) {
       const p = ph + i * Math.PI, sw = Math.sin(p) * amp, lift = Math.max(0, Math.cos(p)) * amp;
-      S2(w.sh, 'z', 0.25 + lift * 0.35); S2(w.sh, 'y', -0.55 + sw * 0.55); S2(w.sh, 'x', 0); S2(w.el, 'z', -1.95 + lift * 0.45); S2(w.el, 'y', -0.35 - sw * 0.2);
+      S2(w.sh, 'z', (0.25 + lift * 0.35) * w.s); S2(w.sh, 'y', (-0.55 + sw * 0.55) * w.s); S2(w.sh, 'x', 0); S2(w.el, 'z', -1.95 + lift * 0.45); S2(w.el, 'y', -0.35 - sw * 0.2);
     }
     for (const [i, l] of M2.legs.entries()) { const p = ph + i * Math.PI + Math.PI, sw = Math.sin(p) * amp; S2(l.hip, 'x', sw * 0.6); S2(l.knee, 'x', Math.max(0, -Math.cos(p)) * 0.9 * amp); }
     M2.root.position.y += Math.abs(Math.sin(ph)) * 0.12 * amp;
@@ -4406,7 +4406,7 @@ function poseDragon(M2, mode, t, sp, dt) {
   M2.neck.rotation.x = lerp(mode === 'air' ? 0.35 : Math.sin(t * 1.1) * 0.06, 0.75, M2.reach); M2.neck.rotation.y = Math.sin(t * 0.7) * 0.12 * (1 - M2.reach);
   M2.head.rotation.x = lerp(mode === 'air' ? -0.2 : Math.sin(t * 1.3) * 0.06, -0.55, M2.reach);
   M2.jaw.rotation.x = 0.08 + Math.max(0, Math.sin(t * 0.9)) * 0.15 + (player.atkAnim > 0 ? player.atkAnim * 0.6 : 0) + M2.reach * 0.15;
-  if (boosting && mode === 'air') for (const w of M2.wings) { w.sh.rotation.y = lerp(w.sh.rotation.y, -0.7, k); w.sh.rotation.z *= 0.4; }
+  if (boosting && mode === 'air') for (const w of M2.wings) { w.sh.rotation.y = lerp(w.sh.rotation.y, -0.7 * w.s, k); w.sh.rotation.z *= 0.4; }
 }
 const BOOSTFX = {};
 // Querneigung in Kurven wie bei einem Flugzeug
