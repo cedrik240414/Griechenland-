@@ -1970,21 +1970,14 @@ function taperTube(pts, r0, r1, seg = 20, rad = 9) {
 }
 function makeHydra() {
   const g = new THREE.Group(), C = 0x2e4f2a, D = 0x1c3018, B = 0x9aa860, SP = 0x5a3a2a;
-  // Körper: massiger Echsenleib mit hellem Bauch, Rückenstacheln und Schwanz
-  const body = [
-    [SPH(), C, 0, 2.0, -0.3, 0, 0, 0, 2.0, 1.55, 2.6, 0.45], [SPH(), B, 0, 1.4, 0.0, 0, 0, 0, 1.6, 0.9, 2.2], [SPH(), C, 0, 2.3, 1.4, 0, 0, 0, 1.6, 1.4, 1.4, 0.4],
-  ];
-  for (let k = 0; k < 9; k++) { const z = 1.6 - k * 0.6; body.push([cgeo('hspike', () => new THREE.ConeGeometry(0.22, 0.9, 5)), SP, 0, 3.55 - Math.abs(k - 3) * 0.12, z, -0.35, 0, 0, 1, 1 - k * 0.05, 1]); }
-  const tail = taperTube([[0, 1.8, -2.4], [0.6, 1.3, -4.2], [-0.4, 0.8, -6.0], [0.8, 0.5, -7.6], [1.6, 0.4, -8.6]], 0.95, 0.08, 24, 10);
-  body.push([tail.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.35]);
-  for (let k = 0; k < 6; k++) { const p = tail.curve.getPointAt(0.1 + k * 0.14); body.push([cgeo('hspike', () => new THREE.ConeGeometry(0.22, 0.9, 5)), SP, p.x, p.y + 0.55 - k * 0.07, p.z, -0.5, 0, 0, 0.8 - k * 0.1, 0.8 - k * 0.1, 0.8 - k * 0.1]); }
+  // Körper: dicker Schlangenleib, der in Windungen am Boden liegt und sich zu den Hälsen aufrichtet
+  const coil = [[0, 2.5, 1.7], [0, 1.9, 0.9], [0.2, 1.2, 0.1], [0.9, 0.75, -0.8]];
+  for (let k = 0; k <= 22; k++) { const a = -0.4 - k / 22 * Math.PI * 3.2, r = 2.6 - k * 0.075; coil.push([Math.cos(a) * r + 0.2, 0.7 - k * 0.012 + (k < 4 ? 0.25 - k * 0.06 : 0), Math.sin(a) * r * 0.85 - 1.6]); }
+  const bodyT = taperTube(coil, 1.15, 0.1, 80, 12);
+  const body = [[bodyT.g, C, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0.45], [SPH(), C, 0, 2.55, 1.75, 0, 0, 0, 1.35, 0.9, 1.0, 0.3]];
+  for (let k = 0; k < 26; k++) { const t = 0.02 + k / 26 * 0.9, p = bodyT.curve.getPointAt(t), tg = bodyT.curve.getTangentAt(t), r = lerp(1.15, 0.1, t); body.push([cgeo('hspike', () => new THREE.ConeGeometry(0.22, 0.9, 5)), SP, p.x, p.y + r * 0.85, p.z, -0.35 + tg.y, Math.atan2(tg.x, tg.z), 0, Math.max(0.3, r), Math.max(0.3, r), Math.max(0.3, r)]); }
+  for (let k = 0; k < 18; k++) { const t = 0.05 + k / 18 * 0.85, p = bodyT.curve.getPointAt(t), r = lerp(1.15, 0.1, t); body.push([SPH(), B, p.x, p.y - r * 0.55, p.z, 0, 0, 0, r * 0.8, r * 0.35, r * 0.8]); }
   charMesh(body, 0, g);
-  // Beine mit Krallen
-  for (const [x, z] of [[-1.6, 1.3], [1.6, 1.3], [-1.5, -1.5], [1.5, -1.5]]) {
-    const lp = [[CYL(0.5, 0.42, 1.3, 9), C, x * 1.05, 1.1, z, 0, 0, x > 0 ? -0.25 : 0.25], [SPH(), C, x * 1.2, 0.45, z + 0.15, 0, 0, 0, 0.5, 0.3, 0.6]];
-    for (let c = -1; c <= 1; c++) lp.push([cgeo('hclaw', () => new THREE.ConeGeometry(0.08, 0.4, 5)), 0xe8e0c8, x * 1.2 + c * 0.2, 0.25, z + 0.75, Math.PI / 2, 0, 0]);
-    charMesh(lp, 0, g);
-  }
   // Hälse mit Drachenköpfen
   const necks = [], jaws = [];
   for (let i = 0; i < 9; i++) {
