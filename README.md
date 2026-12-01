@@ -77,6 +77,7 @@ Admins haben Keraunos und Blitzadler von Anfang an.
 - **7 Stadtplätze**: 4 freie Bauplätze (Heimat, Eleusis, Lebadeia, Chalkis – weit über die Karte verteilt) und 3 feindliche Poleis (Megara, Argos, Korinth).
 - **Städten beitreten**: Für 50 Drachmen Tribut wirst du Bürger einer fremden Stadt (auch Megara, Argos, Korinth). Ihre Soldaten werden deine Verbündeten, du kannst beim Ausbau helfen und die Stadtwache mitfinanzieren. Herrscher können Bürger verbannen.
 - **Städte erobern**: Besiege die Garnison einer fremden Stadt und erobere sie am Grenzstein. Du erhältst ihre Schatzkammer, ihre Steuern und kannst sie weiter ausbauen. Im Mehrspieler können andere Helden auch deine Städte erobern!
+- **Schlafen am Lagerfeuer**: Nachts (ab 20 Uhr) kannst du dich an jedes Lagerfeuer (oder in dein eigenes Bett) legen. Offline beginnt sofort der Morgen. Online hat jede Lobby eine gemeinsame Tageszeit, und die Nacht wird erst übersprungen, wenn die Mehrheit der Helden schläft (bei 10 Spielern also 6). Eine Anzeige zeigt, wie viele schon schlafen; mit „Aufwachen“, bei einem Angriff oder am Morgen stehst du wieder auf.
 - **Konto mit Name und Passwort**: Spielstand liegt in der Cloud – auf jedem Gerät weiterspielen. Rangliste auf der Weltkarte (**M**).
 - **Admins** haben ein Admin-Menü (**P**): sich Drachmen geben, Spieler bannen/entbannen, andere zum Admin machen und frei herumfliegen.
 

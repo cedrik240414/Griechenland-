@@ -621,6 +621,7 @@ function campfire(x, z) {
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; f.put(G.sphere, M.stone2, Math.cos(a) * 1.0, 0.1, Math.sin(a) * 1.0, 0, 0, 0, 0.45, 0.35, 0.45); }
   const fm = new THREE.Mesh(G.cone, M.fire); fm.position.set(x, f.y + 0.75, z); fm.scale.set(0.9, 1.2, 0.9); scene.add(fm); fires.push(fm);
   interactables.push({ pos: () => new V3(x, f.y, z), r: 3, active: () => fishCount() > 0, label: 'Am Lagerfeuer kochen', fn: () => cookMenu('Lagerfeuer') });
+  interactables.push({ pos: () => new V3(x, f.y, z), r: 4.2, active: () => !curD && isNight() && !player.sleeping && !player.form && !player.mounted, label: 'Am Lagerfeuer schlafen', fn: () => startSleep('Lagerfeuer') });
 }
 function fountain(x, z) {
   reserve(x, z, 3.5);
@@ -2601,6 +2602,7 @@ function setupMapZoom() {
   c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
   c.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = toCanvas(e); mapZoomAt(x, y, MAPV.z * (e.deltaY > 0 ? 0.85 : 1.18), c.width); }, { passive: false });
   c.addEventListener('dblclick', (e) => { e.preventDefault(); const [x, y] = toCanvas(e); mapZoomAt(x, y, MAPV.z > 3 ? 1 : MAPV.z * 2.2, c.width); });
+  $('sleepWake').addEventListener('click', (e) => { e.stopPropagation(); wakeUp('Du bist aufgestanden.'); });
   $('mapClose').addEventListener('click', (e) => { e.stopPropagation(); if (mapOpen) pressKey('KeyM', true); });
   $('mapTown').addEventListener('click', (e) => { e.stopPropagation(); townTravelMenu(); });
   $('mapCenter').addEventListener('click', (e) => { e.stopPropagation(); const k = c.width / N; MAPV.cx = w2m(player.pos.x) * k; MAPV.cy = w2m(player.pos.z) * k; if (MAPV.z < 2.5) MAPV.z = 2.5; clampMapView(c.width); });
@@ -3358,6 +3360,7 @@ function netConnect() {
   ws.onmessage = (ev) => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } netHandle(m); };
   ws.onclose = () => {
     const was = NET.online; NET.ws = null; NET.online = false; NET.id = null;
+    if (player.sleeping) { player.sleeping = false; sleepUI(); }
     for (const id of [...NET.others.keys()]) removeRemote(id);
     updateOnlineBadge();
     if (NET.banned || NET.noRetry) return;
@@ -3372,6 +3375,7 @@ function netHandle(m) {
     NET.id = m.id; NET.room = m.room; NET.max = m.max || 10;
     for (const p of m.players) addRemote(p);
     NET.towns = m.towns; syncTowns();
+    if (m.clock) setNetClock(m.clock);
     toast(lobbyLabel(NET.room) + ': ' + (m.players.length ? m.players.length + ' weitere Helden' : 'du bist der erste Held hier'), 'gold');
   }
   else if (m.t === 'denied' || m.t === 'banned') { NET.noRetry = true; if (m.t === 'banned') { NET.banned = true; banner('Du wurdest gebannt', 'Ein Admin hat dein Konto gesperrt.'); } else toast('Verbindung abgelehnt: ' + m.reason); }
@@ -3382,6 +3386,17 @@ function netHandle(m) {
     for (const [k, T] of Object.entries(m.towns)) { const B = before[k]; if (B && isMine(B) && T && !isMine(T)) banner('Deine Stadt ' + T.name + ' wurde erobert!', 'Von ' + T.ownerName + ' – hol sie dir zurück!'); }
     syncTowns();
     if (m.event) { chatLine('Herold', m.event, false); if (m.by !== NET.id) toast(m.event); }
+  }
+  else if (m.t === 'clock') {
+    setNetClock(m);
+    if (m.morning) {
+      const was = player.sleeping; player.sleeping = false; sleepUI();
+      fadeTo(() => { if (was) { player.hp = player.maxHp; player.stamina = 100; } banner('Ein neuer Tag beginnt', m.n + ' von ' + m.total + ' Helden haben geschlafen – die Nacht ist vorbei.'); });
+    }
+  }
+  else if (m.t === 'sleep') {
+    NET.sleepInfo = m; sleepUI();
+    if (m.name && m.name !== (NET.account && NET.account.name) && m.on) toast('💤 ' + m.name + ' schläft (' + m.n + '/' + m.need + ' für den Morgen)');
   }
   else if (m.t === 'join') { addRemote(m); toast(m.name + ' hat Hellas betreten.'); }
   else if (m.t === 'leave') { removeRemote(m.id); toast(m.name + ' hat Hellas verlassen.'); }
@@ -3427,9 +3442,9 @@ function updateRemotes(dt) {
       if (own) { seatWorld(own, s.se || 0, r.h.root.position); r.yaw = own.rotation.y + ((s.se || 0) % 2 ? -0.4 : 0.4); } else r.h.root.position.set(P.x, P.y, P.z);
       sitting = true;
     }
-    else r.h.root.position.set(P.x, P.y + hy, P.z);
-    r.h.root.rotation.y = r.yaw;
-    animateHumanoid(r.h, sitting ? 0 : s.sp, dt, { attack: r.atkT, sitting });
+    else r.h.root.position.set(P.x, P.y + hy + (s.m === 'z' ? 0.3 : 0), P.z);
+    r.h.root.rotation.y = r.yaw; r.h.root.rotation.x = s.m === 'z' ? -Math.PI / 2 : 0;
+    animateHumanoid(r.h, sitting || s.m === 'z' ? 0 : s.sp, dt, { attack: r.atkT, sitting });
     if (r.bubble) { r.bubble.t -= dt; if (r.bubble.t <= 0) r.bubble = null; }
   }
 }
@@ -3437,7 +3452,7 @@ function netSend(dt) {
   if (!NET.ws || NET.ws.readyState !== 1 || !NET.id) return;
   NET.sendT -= dt; if (NET.sendT > 0) return; NET.sendT = 0.12;
   const P = player.pos;
-  const m = player.sailing ? 's' : (player.flying || player.bird) ? 'p' : player.form === 'centaur' ? 'h' : player.form === 'siren' ? 'k' : player.mounted ? 'h' : (player.swimming && player.gear.includes('poseidon')) ? 'k' : '';
+  const m = player.sleeping ? 'z' : player.sailing ? 's' : (player.flying || player.bird) ? 'p' : player.form === 'centaur' ? 'h' : player.form === 'siren' ? 'k' : player.mounted ? 'h' : (player.swimming && player.gear.includes('poseidon')) ? 'k' : '';
   const st = { t: 'st', x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), yaw: +player.yaw.toFixed(2), sp: +Math.min(60, player.speedNow).toFixed(1), m: player.riding ? 'r' : m, atk: player.atkAnim > 0.5, d: curD ? curD.idx : -1, sh: player.sailing ? (player.shipTier || 0) : 0, r: player.riding ? player.riding.id : '', se: player.riding ? player.riding.seat : 0 };
   const key = JSON.stringify(st), now = performance.now();
   if (key === NET.lastSt && now - (NET.lastStT || 0) < 1000) return;
@@ -3445,6 +3460,37 @@ function netSend(dt) {
   NET.ws.send(key);
 }
 function netSendLook() { if (NET.ws && NET.ws.readyState === 1) NET.ws.send(JSON.stringify({ t: 'look', look: lookForNet() })); }
+// ---------- Gemeinsame Tageszeit & Schlafen ----------
+function netReady() { return !!(NET.online && NET.ws && NET.ws.readyState === 1 && NET.id); }
+function setNetClock(c) { if (c && typeof c.t0 === 'number') NET.clock = { t0: c.t0, off: c.off, skew: (c.now || Date.now()) - Date.now() }; }
+function netTime() { const c = NET.clock; return (((c.off + (Date.now() + c.skew - c.t0) / 480000) % 1) + 1) % 1; }
+function startSleep(where) {
+  if (!isNight()) { toast('Schlafen kannst du nur nachts (ab 20 Uhr).'); return; }
+  if (clock.elapsedTime - (player.lastHurt || -99) < 5) { toast('Mitten im Kampf kannst du nicht schlafen.'); return; }
+  if (!netReady()) { fadeTo(() => { S.time = 0.27; player.hp = player.maxHp; player.stamina = 100; toast('Gut geschlafen – ein neuer Tag beginnt!', 'gold'); save(); }); return; }
+  player.sleeping = true; player.sleepAt = player.pos.clone(); player.speedNow = 0; if (player.vel) player.vel.set(0, 0, 0);
+  NET.sleepInfo = null; NET.ws.send(JSON.stringify({ t: 'sleep', on: true })); sleepUI();
+  toast('💤 Du legst dich ' + (where === 'Bett' ? 'ins Bett' : 'ans Lagerfeuer') + '. Schläft die Mehrheit der Helden, beginnt der Morgen.');
+}
+function wakeUp(msg) {
+  if (!player.sleeping) return; player.sleeping = false; sleepUI();
+  if (netReady()) NET.ws.send(JSON.stringify({ t: 'sleep', on: false }));
+  if (msg) toast(msg);
+}
+function sleepUI() {
+  const b = $('sleepBox'); if (!b) return;
+  b.style.display = player.sleeping ? 'block' : 'none'; if (!player.sleeping) return;
+  const I = NET.sleepInfo, total = NET.others.size + 1, need = I ? I.need : Math.floor(total / 2) + 1, n = I ? I.n : 1;
+  $('sleepTxt').textContent = '💤 Du schläfst … ' + n + ' von ' + need + ' Schläfern für den Morgen (' + (I ? I.total : total) + ' Helden in der Lobby)';
+}
+function updateSleep(dt) {
+  if (!player.sleeping) return;
+  if (!isNight()) { wakeUp(); return; }
+  if (!netReady()) { player.sleeping = false; sleepUI(); return; }
+  if (player.dead || clock.elapsedTime - (player.lastHurt || -99) < 0.5) { wakeUp('Du wurdest geweckt!'); return; }
+  if (player.sleepAt) player.pos.copy(player.sleepAt);
+  player.hp = Math.min(player.maxHp, player.hp + dt * 4);
+}
 function lobbyLabel(r) { return 'Lobby ' + String(r || '').split('-')[1]; }
 function updateOnlineBadge() {
   const b = $('online'); if (!b) return;
@@ -3927,7 +3973,7 @@ function buildHome() {
   mk('truhe', G.box, lam(0x6a4a2a), 3, 0.45, 7, 1.6, 0.9, 1); mk('truhe', G.box, M.bronze, 3, 0.92, 7, 1.65, 0.08, 1.05);
   for (const [x, z] of [[-7, -1], [7, 2]]) { mk('pflanzen', G.cyl, M.terracotta, x, 0.4, z, 0.8, 0.8, 0.8); mk('pflanzen', G.sphere, lam(0x7b8a4c), x, 1.5, z, 1.3, 1.3, 1.3); }
   interactables.push({ pos: () => new V3(r.x, y, r.z + 3), r: 4, active: () => curD === def, label: 'Haus einrichten', fn: furnishMenu });
-  interactables.push({ pos: () => new V3(r.x - 6, y, r.z + 6), r: 2.8, active: () => curD === def && (S.furn || []).includes('bett'), label: 'Schlafen bis zum Morgen', fn: () => { fadeTo(() => { S.time = 0.27; player.hp = player.maxHp; player.stamina = 100; toast('Gut geschlafen – ein neuer Tag beginnt!', 'gold'); save(); }); } });
+  interactables.push({ pos: () => new V3(r.x - 6, y, r.z + 6), r: 2.8, active: () => curD === def && (S.furn || []).includes('bett'), label: 'Schlafen bis zum Morgen', fn: () => { if (netReady()) { startSleep('Bett'); return; } fadeTo(() => { S.time = 0.27; player.hp = player.maxHp; player.stamina = 100; toast('Gut geschlafen – ein neuer Tag beginnt!', 'gold'); save(); }); } });
   interactables.push({ pos: () => new V3(r.x + 6, y, r.z + 5), r: 2.8, active: () => curD === def && (S.furn || []).includes('kamin'), label: 'Am Herd kochen', fn: () => cookMenu('Deine Herdstelle') });
   interactables.push({ pos: () => new V3(r.x + 3, y, r.z + 7), r: 2.5, active: () => curD === def && (S.furn || []).includes('truhe'), label: 'Truhe öffnen', fn: () => { const day = Math.floor(Date.now() / 86400000); if (S.chestDay === day) { toast('Die Truhe ist leer. Morgen liegt wieder Ambrosia darin.'); return; } S.chestDay = day; player.potions += 1; toast('+1 Ambrosia aus deiner Truhe', 'gold'); save(); } });
 }
@@ -6290,7 +6336,7 @@ function updatePlayer(dt) {
   const flt = player.stoned > 0 ? 'grayscale(1) brightness(0.8)' : ''; if (canvas.style.filter !== flt) canvas.style.filter = flt;
   _fwd.set(-Math.sin(camYaw), 0, -Math.cos(camYaw)); _right.set(Math.cos(camYaw), 0, -Math.sin(camYaw));
   _mv.set(0, 0, 0);
-  const canMove = !dialog && !player.dead && !mapOpen && !adminOpen && !heroOpen && !NET.chatOpen && !(player.stoned > 0) && !(OLY && OLY.lock);
+  const canMove = !player.sleeping && !dialog && !player.dead && !mapOpen && !adminOpen && !heroOpen && !NET.chatOpen && !(player.stoned > 0) && !(OLY && OLY.lock);
   if (canMove) {
     if (keys.KeyW || keys.ArrowUp) _mv.add(_fwd);
     if (keys.KeyS || keys.ArrowDown) _mv.sub(_fwd);
@@ -6377,6 +6423,7 @@ function updatePlayer(dt) {
   hero.root.rotation.y = player.yaw;
   animateHumanoid(hero, player.mounted || riding ? 0 : player.speedNow, dt, { attack: player.atkAnim, block: player.blocking, sitting: player.mounted || riding, bow: player.bowMode });
   if ((player.rollT || 0) > 0) { player.rollT -= dt; const k = 1 - Math.max(0, player.rollT) / 0.4; hero.root.rotation.x = Math.sin(k * Math.PI) * 1.1; hero.root.position.y -= Math.sin(k * Math.PI) * 0.5; } else if (!(HIPPO_ISLE.bow > 0)) hero.root.rotation.x = 0;
+  if (player.sleeping) { hero.root.rotation.x = -Math.PI / 2; hero.root.position.y += 0.3; }
   if (player.form && player.form !== 'titan') hero.root.visible = false;
   { const ts = player.form === 'titan' ? 2.6 : 1; if (hero.root.scale.x !== ts) hero.root.scale.setScalar(ts); }
   hippo.root.visible = riding; if (riding) { hippo.root.position.set(P.x, P.y - 0.4, P.z); hippo.root.rotation.y = player.yaw; animateQuad(hippo, player.speedNow * 0.4, dt); }
@@ -6735,7 +6782,8 @@ const SKY = {
 };
 const _c1 = new THREE.Color(), _c2 = new THREE.Color(), _sunDir = new V3();
 function updateSky(dt) {
-  S.time = (S.time + dt / 480) % 1; // 8 Minuten pro Tag
+  if (NET.online && NET.clock) S.time = netTime(); // online: gemeinsame Tageszeit der Lobby
+  else S.time = (S.time + dt / 480) % 1; // 8 Minuten pro Tag
   if (curD) {
     const T = THEMES[curD.theme], P = player.pos;
     sky.visible = false; stars.visible = false; water.visible = false; for (const c of clouds) c.visible = false;
@@ -6854,7 +6902,7 @@ function loop() {
     updatePlayer(dt);
     for (const e of enemies) updateEnemy(e, dt);
     updateNPCs(dt);
-    updateRemotes(dt); netSend(dt); updateAllies(dt); updateWanted(dt); updateArrows(dt); updateOly(dt); updateStrikes(dt); updateSirens(dt); updateForms(dt);
+    updateRemotes(dt); updateSleep(dt); netSend(dt); updateAllies(dt); updateWanted(dt); updateArrows(dt); updateOly(dt); updateStrikes(dt); updateSirens(dt); updateForms(dt);
     updatePickups(dt, t);
     updateSky(dt);
     animateWorld(dt, t);
@@ -6965,7 +7013,7 @@ function init() {
   $('btnNew').onclick = () => startGame(false);
   const qb = $('btnQual'); if (qb) { const lbl = () => qb.textContent = QUALITY === 'hoch' ? 'Hoch' : 'Mittel (schneller)'; lbl(); qb.onclick = () => { setQuality(QUALITY === 'hoch' ? 'mittel' : 'hoch'); lbl(); }; }
   $('btnLoad').onclick = () => startGame(true);
-  window.__hellas = { dragon: () => dragonM, hurtPlayer, save, dragonBreath, chooseMightyForm, groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
+  window.__hellas = { startSleep, wakeUp, netHandle, dragon: () => dragonM, hurtPlayer, save, dragonBreath, chooseMightyForm, groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
   loop();
 }
 setTimeout(init, 30);

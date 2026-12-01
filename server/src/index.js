@@ -5,6 +5,8 @@
 // GET  /ws?room=lobby-N  WebSocket in eine Lobby (max. 30 Helden)
 
 const MAX_PLAYERS = 30;
+const DAY_MS = 480000; // ein Spieltag dauert 8 Minuten (wie im Client)
+const nightAt = (tm) => { const h = tm * 24; return h < 5 || h >= 20; };
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', ...CORS } });
 const NAME_RE = /^[A-Za-z0-9ÄÖÜäöüß_\-]{3,20}$/;
@@ -160,6 +162,23 @@ export class Directory {
 // Eine Lobby: Positionen, Chat und die Städte dieser Lobby.
 export class World {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; this.towns = null; this.room = null; }
+  // gemeinsame Tageszeit der Lobby
+  async clock() { if (!this.clk) this.clk = (await this.ctx.storage.get('clock')) || { t0: Date.now(), off: Number(this.env.CLOCK_START) || 0.3 }; return this.clk; }
+  roomTime(c) { return ((c.off + (Date.now() - c.t0) / DAY_MS) % 1 + 1) % 1; }
+  // Schlafen: schläft die Mehrheit der Spieler (bei 10 Spielern 6), wird die Nacht übersprungen
+  async checkSleep(who) {
+    const c = await this.clock(), list = this.named(), night = nightAt(this.roomTime(c));
+    const sleepers = list.filter(s => { try { return !!s.deserializeAttachment().sleep; } catch { return false; } });
+    const need = Math.floor(list.length / 2) + 1;
+    if (night && sleepers.length && sleepers.length >= need) {
+      this.clk = { t0: Date.now(), off: 0.27 }; await this.ctx.storage.put('clock', this.clk);
+      for (const s of sleepers) { try { const a = s.deserializeAttachment(); a.sleep = false; s.serializeAttachment(a); } catch { } }
+      this.all({ t: 'clock', ...this.clk, now: Date.now(), morning: true, n: sleepers.length, total: list.length });
+      return;
+    }
+    if (!night && sleepers.length) for (const s of sleepers) { try { const a = s.deserializeAttachment(); a.sleep = false; s.serializeAttachment(a); } catch { } }
+    this.all({ t: 'sleep', n: night ? sleepers.length : 0, need, total: list.length, ...(who || {}) });
+  }
   async loadTowns() {
     if (this.towns) return;
     this.towns = (await this.ctx.storage.get('towns')) || {};
@@ -207,7 +226,8 @@ export class World {
       ws.serializeAttachment(a);
       const players = [];
       for (const s of this.others(ws)) { const o = s.deserializeAttachment(); if (o.name) players.push({ id: o.id, name: o.name, look: o.look, st: o.st, admin: o.admin }); }
-      this.send(ws, { t: 'welcome', id: a.id, room: this.room, max: MAX_PLAYERS, players, towns: this.towns });
+      const c = await this.clock();
+      this.send(ws, { t: 'welcome', id: a.id, room: this.room, max: MAX_PLAYERS, players, towns: this.towns, clock: { ...c, now: Date.now() } });
       this.broadcast(ws, { t: 'join', id: a.id, name: a.name, look: a.look, admin: a.admin });
       await this.reportCount();
       return;
@@ -218,6 +238,10 @@ export class World {
       a.st = { x: n(msg.x, 1e4), y: n(msg.y, 1e4), z: n(msg.z, 1e4), yaw: n(msg.yaw, 10), sp: n(msg.sp, 100), m: typeof msg.m === 'string' ? msg.m.slice(0, 2) : '', atk: !!msg.atk, d: n(msg.d, 99), sh: n(msg.sh, 9), r: typeof msg.r === 'string' ? msg.r.slice(0, 40) : '', se: n(msg.se, 20) };
       ws.serializeAttachment(a);
       this.broadcast(ws, { t: 'st', id: a.id, ...a.st });
+    } else if (msg.t === 'sleep') {
+      const c = await this.clock();
+      a.sleep = !!msg.on && nightAt(this.roomTime(c)); ws.serializeAttachment(a);
+      await this.checkSleep({ name: a.name, on: a.sleep });
     } else if (msg.t === 'chat') {
       const text = String(msg.text || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 160);
       if (text) this.all({ t: 'chat', id: a.id, name: a.name, text, admin: a.admin });
@@ -248,9 +272,12 @@ export class World {
   async webSocketError(ws) { await this.leave(ws); }
   async leave(ws) {
     let a = null; try { a = ws.deserializeAttachment(); } catch { }
-    if (a && a.name) { a.name = null; try { ws.serializeAttachment(a); } catch { } this.broadcast(ws, { t: 'leave', id: a.id }); }
+    const wasSleeping = !!(a && a.sleep);
+    if (a && a.name) { a.name = null; a.sleep = false; try { ws.serializeAttachment(a); } catch { } this.broadcast(ws, { t: 'leave', id: a.id }); }
     try { ws.close(); } catch { }
     await this.reportCount();
+    // wer geht, verändert die Mehrheit – evtl. reicht es jetzt für den Morgen
+    if (this.named().some(s => { try { return !!s.deserializeAttachment().sleep; } catch { return false; } }) || wasSleeping) await this.checkSleep();
   }
 }
 function isMember(T, cid) { return !!T && (T.members || []).some(m => m.cid === cid); }
