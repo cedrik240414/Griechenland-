@@ -2469,7 +2469,7 @@ function refreshHeroLook() {
   hero.root.position.copy(p); hero.root.rotation.y = r; scene.add(hero.root);
   netSendLook();
 }
-function heroLook() { ownWeapons(); const gr = player.gear || []; const sk = (SKINS.find(k => k.id === player.skin) || SKINS[0]).look; return Object.assign({ tunic: 0x24456e, armor: (player.aTier ? ARMORS[player.aTier].col : null) || (player.hasArmor ? 0xb98d3a : null), helmet: true, helmetCol: gr.includes('hadeshelm') ? 0x2a2a34 : (player.aTier >= 2 || player.hasArmor) ? 0xc9a24a : 0x8f6f45, crest: gr.includes('hadeshelm') ? 0x3a80ff : 0xa01818, bracers: 0x5a3a1e, beard: true, beardCol: 0x3a2414, skin: 0xc8946a, shield: curShield() !== 0, shieldCol: (SHIELDS[curShield()].col || 0x8a6a3a), shieldEmblem: (SHIELDS[curShield()].emb || 0x1c3a7a), bowCol: BOWS[curBow()].col, weapon: gr.includes('hephklinge') ? 'fireSword' : gr.includes('poseidon') ? 'trident' : (WEAPONS[player.wTier || 0].model || 'sword'), cape: CAPE_COLORS[nameHash(heroName()) % CAPE_COLORS.length], pants: 0x2e2a26, belt: 0x6a4424, greaves: player.hasArmor || player.aTier >= 2, hair: 0x2a1a0e }, sk, player.bowMode ? { weapon: 'bow' } : player.blitzMode ? { weapon: 'keraunos' } : player.javMode ? { weapon: 'javelin' } : {}, { helmet: true }); }
+function heroLook() { ownWeapons(); const gr = player.gear || []; const sk = (SKINS.find(k => k.id === player.skin) || SKINS[0]).look; return Object.assign({ tunic: 0x24456e, armor: (player.aTier ? ARMORS[player.aTier].col : null) || (player.hasArmor ? 0xb98d3a : null), helmet: true, helmetCol: gr.includes('hadeshelm') ? 0x2a2a34 : (player.aTier >= 2 || player.hasArmor) ? 0xc9a24a : 0x8f6f45, crest: gr.includes('hadeshelm') ? 0x3a80ff : 0xa01818, bracers: 0x5a3a1e, beard: true, beardCol: 0x3a2414, skin: 0xc8946a, shield: curShield() !== 0, shieldCol: (SHIELDS[curShield()].col || 0x8a6a3a), shieldEmblem: (SHIELDS[curShield()].emb || 0x1c3a7a), bowCol: BOWS[curBow()].col, weapon: (WEAPONS[player.wTier || 0].model || 'sword'), cape: CAPE_COLORS[nameHash(heroName()) % CAPE_COLORS.length], pants: 0x2e2a26, belt: 0x6a4424, greaves: player.hasArmor || player.aTier >= 2, hair: 0x2a1a0e }, sk, player.bowMode ? { weapon: 'bow' } : player.blitzMode ? { weapon: 'keraunos' } : player.javMode ? { weapon: 'javelin' } : {}, { helmet: true }); }
 
 // ---------- Sammelobjekte ----------
 const ampGeo = (() => { const pts = []; const prof = [[0, 0], [0.18, 0.02], [0.3, 0.25], [0.36, 0.55], [0.3, 0.85], [0.14, 1.0], [0.1, 1.15], [0.16, 1.22], [0.0, 1.22]]; for (const [r, y] of prof) pts.push(new THREE.Vector2(r, y)); return new THREE.LatheGeometry(pts, 12); })();
@@ -3296,6 +3296,7 @@ function gainGear(k) {
   if (k === 'poseidon') player.dmg += 15;
   banner(GEAR[k].name, GEAR[k].desc);
   toast('Göttlicher Schatz: ' + GEAR[k].name, 'gold');
+  if (WEAPONS.some(w => w.gear === k)) { ownWeapons(); setTimeout(() => toast('⚔ Neue Waffe im Heldenmenü (I → Ausrüstung) – dort kannst du sie ausrüsten.', 'gold'), 1800); }
   refreshHeroLook(); save();
 }
 
@@ -3766,6 +3767,10 @@ const WEAPONS = [
   { name: 'Kriegshammer (wirft Gegner um)', cost: 480, dmg: 36, model: 'hammer', reach: 3.0, cd: 1.15, knock: true },
   { name: 'Goldenes Schwert (legendär)', cost: 0, dmg: 30, model: 'longsword', reach: 3.5, cd: 0.6, legend: true },
   { name: 'Klinge des Olymp (göttlich)', cost: 0, dmg: 95, model: 'olympblade', reach: 4.2, cd: 0.5, legend: true, olymp: true },
+  // gefundene Götterwaffen (zusätzlich zu ihrem dauerhaften Bonus als Relikt)
+  { name: 'Keule des Herakles (legendär)', cost: 0, dmg: 34, model: 'hammer', reach: 3.3, cd: 0.95, knock: true, legend: true, gear: 'herakleskeule' },
+  { name: 'Klinge des Hephaistos (göttlich)', cost: 0, dmg: 38, model: 'fireSword', reach: 3.6, cd: 0.55, legend: true, gear: 'hephklinge' },
+  { name: 'Dreizack des Poseidon (göttlich)', cost: 0, dmg: 30, model: 'trident', reach: 4.6, cd: 0.6, legend: true, gear: 'poseidon' },
 ];
 const ARMORS = [
   { name: 'Keine Rüstung (Tunika)', cost: 0, red: 0, hp: 0 }, { name: 'Leinenpanzer', cost: 70, red: 0.1, hp: 20, col: 0xe8e0cc },
@@ -4889,7 +4894,7 @@ function setHorseModel() {
   horse = H.chariot ? makeChariot(H.style) : makeHorse(H.col);
   horse.root.visible = vis; scene.add(horse.root);
 }
-function ownWeapons() { if (!player.weapons) player.weapons = Array.from({ length: Math.min(4, player.wTier || 0) + 1 }, (_, i) => i); if (!player.weapons.includes(player.wTier || 0)) player.weapons.push(player.wTier || 0); return player.weapons; }
+function ownWeapons() { if (!player.weapons) player.weapons = Array.from({ length: Math.min(4, player.wTier || 0) + 1 }, (_, i) => i); if (!player.weapons.includes(player.wTier || 0)) player.weapons.push(player.wTier || 0); WEAPONS.forEach((w, i) => { if (w.gear && (player.gear || []).includes(w.gear) && !player.weapons.includes(i)) player.weapons.push(i); }); return player.weapons; }
 // ---------- Arena von Athen ----------
 const ARENA = { x: 0, z: 0, R: 22, run: null };
 const ARENA_WAVES = [
@@ -5195,7 +5200,7 @@ function athenaReward() {
 function quizItemReward(correct) {
   const n = S.quiz.length + 1, r = [];
   const give = (txt) => { r.push(txt); };
-  if ((player.wTier || 0) < 2 && n % 3 === 1) { player.wTier = (player.wTier || 0) + 1; give('Waffe: ' + WEAPONS[player.wTier].name); }
+  if ((player.wTier || 0) < 2 && n % 3 === 1) { player.wTier = (player.wTier || 0) + 1; ownWeapons(); give('Waffe: ' + WEAPONS[player.wTier].name); }
   else if ((player.shieldTier || 0) < 1 && n % 3 === 2) { player.shieldTier = 1; give('Holzschild'); }
   else if ((player.aTier || 0) < 1 && n % 3 === 0) { player.maxHp += ARMORS[1].hp; player.hp = player.maxHp; player.aTier = 1; give('Rüstung: Leinenpanzer'); }
   else {
@@ -5203,7 +5208,7 @@ function quizItemReward(correct) {
       () => { player.potions += 2; give('2 × Ambrosia'); },
       () => { const ks = Object.keys(UPGRADES).filter(k => upLvl(k) < 5); if (!ks.length) return false; const k = pick(ks); player.up[k] = upLvl(k) + 1; if (k === 'hp') { player.maxHp += 15; player.hp += 15; } give('Schriftrolle: ' + UPGRADES[k].name + ' Stufe ' + player.up[k]); },
       () => { const sk = SKINS.filter(x => x.cost && !player.skins.includes(x.id)); if (!sk.length || n % 5) return false; const x = pick(sk); player.skins.push(x.id); give('Skin: ' + x.name); },
-      () => { const ws = player.wTier || 0; if (ws >= WEAPONS.length - 1 || n % 6) return false; player.wTier = ws + 1; give('Waffe: ' + WEAPONS[player.wTier].name); },
+      () => { if (n % 6) return false; const own = ownWeapons(), nx = WEAPONS.findIndex((w, i) => !w.legend && !own.includes(i)); if (nx < 0) return false; own.push(nx); give('Waffe: ' + WEAPONS[nx].name + ' (im Heldenmenü ausrüstbar)'); },
       () => { player.dmg += 1; give('Amulett der Stärke (+1 Schaden)'); },
       () => { player.maxHp += 8; player.hp += 8; give('Lorbeerkranz (+8 Leben)'); },
     ];
@@ -5367,7 +5372,7 @@ function renderEquip(body) {
   const sec = (title) => { const h = document.createElement('div'); h.className = 'eqhead'; h.textContent = title; body.appendChild(h); const g = document.createElement('div'); g.className = 'eqgrid'; body.appendChild(g); return g; };
   const card = (g, icon, name, sub, on, fn) => { const b = document.createElement('button'); b.className = 'eqcard' + (on ? ' on' : ''); b.innerHTML = '<span class="ic"></span><span class="nm"></span><span class="sb"></span>'; b.children[0].textContent = icon; b.children[1].textContent = name + (on ? ' ✔' : ''); b.children[2].textContent = sub; b.onclick = fn; g.appendChild(b); };
   const melee = !player.bowMode && !player.blitzMode && !player.javMode;
-  const icons = { dagger: '🗡', spear: '🔱', axe: '🪓', hammer: '🔨', longsword: '⚔' };
+  const icons = { dagger: '🗡', spear: '🔱', axe: '🪓', hammer: '🔨', longsword: '⚔', fireSword: '🔥', trident: '🔱', olympblade: '✨' };
   const gw = sec('⚔ WAFFE');
   for (const i of ownWeapons().slice().sort((a, b) => a - b)) { const w = WEAPONS[i]; card(gw, icons[w.model] || '⚔', w.name.split(' (')[0], (player.dmg + w.dmg + upLvl('dmg') * 3) + ' Schaden · Reichweite ' + (w.reach || 3) + (w.knock ? ' · wirft um' : ''), melee && i === player.wTier, () => { player.wTier = i; setWeapon('sword'); save(); renderHero(); }); }
   if (player.gear.includes('keraunos')) card(gw, '⚡', 'Keraunos', 'Blitzschlag des Zeus', player.blitzMode, () => { setWeapon('blitz'); renderHero(); });
