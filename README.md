@@ -104,7 +104,7 @@ Der Server läuft unter https://hellas-server.cedrikve.workers.dev, der Code lie
 - **Trireme für 10:** Segelt ein anderer Held mit seiner Trireme vorbei, kannst du mit E an Bord gehen (bis zu 9 Mitfahrer plus Kapitän). Mit E steigst du wieder aus; legt der Kapitän an, gehen alle an Land.
 - **Stadt verkaufen:** In deiner eigenen Stadt gibt es „Stadt verkaufen“: die Hälfte aller Ausbaukosten plus 25 Drachmen pro Wachstufe, dazu die Schatzkammer. Die Gebäude verschwinden und der Platz wird wieder frei (eroberte Städte gehen an ihre alten Herren zurück).
 - **Siedlungsplätze auf der Karte:** 🚩 freie Plätze (grün) und 🏛 Städte (gold = deine, blau = Bürger, rot = fremd) auf Minikarte und großer Karte.
-- **Söldner in beliebiger Zahl:** In der Taverne gibst du ein, wie viele du willst – bis zu 30 Kämpfer, solange das Geld reicht.
+- **Söldner in beliebiger Zahl:** In der Taverne gibst du ein, wie viele du willst – bis zu 100 Soldaten insgesamt (Gefolge + Stadtwachen), solange das Geld reicht. In deiner eigenen Stadt (Grenzstein oder Heldenmenü → Städte) kannst du eine beliebige Anzahl davon als **Stadtwache** stationieren: Sie stehen rund um die Stadt, greifen Feinde in der Nähe an und machen die Stadt online schwerer zu erobern. Mit „Wache holen“ kommen sie zurück ins Gefolge.
 - **Inselstadt auf Lesbos:** Eine gewölbte Steinbrücke mit Pfeilern und Laternen verbindet die Insel mit dem Festland; im Westen liegt ein Holzsteg mit Fischerboot.
 - **Zur eigenen Stadt reisen:** Taste H, der Knopf „🏛 Zu meiner Stadt“ auf der großen Karte oder im Heldenmenü. Dein Gefolge reist mit. Nicht im Kampf, in der Unterwelt oder während eines Wettkampfs.
 - **Anlegen per Touch:** Beim Segeln erscheint unten der ⚓-Knopf (oder E); Land wird im Umkreis von 45 m gesucht.

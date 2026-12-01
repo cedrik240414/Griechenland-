@@ -955,7 +955,7 @@ function syncTowns() {
 }
 function garrison(site) { return enemies.filter(e => e.site === site); }
 function syncGarrison(site, T) {
-  const want = T && !isMine(T) && !isMember(T) && T.lvl > 0 ? Math.min(18, 2 + T.lvl * 2 + (T.def || 0)) : 0;
+  const want = T && !isMine(T) && !isMember(T) && T.lvl > 0 ? Math.min(40, 2 + T.lvl * 2 + (T.def || 0) + Math.min(22, T.guards || 0)) : 0;
   const cur = garrison(site);
   const owner = T ? T.ownerName : '';
   if (cur.length && (cur.length !== want || cur[0].owner !== owner) && !(cur.some(e => e.dead) && cur.length === want)) { for (const e of cur) removeEnemy(e); }
@@ -975,8 +975,9 @@ function townAction(site, action, extra = {}) {
   if (action === 'found') S.towns[site] = { owner: 'me', ownerName: heroName(), name: extra.name, lvl: 1, collected: now };
   if (action === 'upgrade') T.lvl++;
   if (action === 'collect') T.collected = now;
-  if (action === 'conquer') { T.owner = 'me'; T.ownerName = heroName(); T.collected = now; T.def = 0; T.members = []; }
+  if (action === 'conquer') { T.owner = 'me'; T.ownerName = heroName(); T.collected = now; T.def = 0; T.guards = 0; T.members = []; }
   if (action === 'train') T.def = Math.min(10, (T.def || 0) + 2);
+  if (action === 'guards') T.guards = Math.max(0, Math.min(MAX_ALLIES, extra.n | 0));
   if (action === 'join') T.members = (T.members || []).concat([{ cid: 'me', name: heroName() }]);
   if (action === 'leave') T.members = (T.members || []).filter(m => m.cid !== 'me');
   if (action === 'kick') T.members = (T.members || []).filter(m => m.cid !== extra.member);
@@ -994,7 +995,7 @@ function talkTown(site) {
   if (isMember(T)) {
     const next = L[T.lvl + 1], opts = [];
     if (next) opts.push({ label: 'Beim Ausbau helfen: ' + next.name + ' (' + next.cost + ' Drachmen)', fn: () => upgradeTown(site) });
-    opts.push({ label: 'Als Soldat ausbilden lassen (60 Drachmen) – Gefolge ' + allies.length + '/' + MAX_ALLIES, fn: () => { if (allies.length >= MAX_ALLIES) { toast('Dein Gefolge ist voll.'); return; } if (spend(60)) { spawnAlly('buerger'); toast('Ein Bürgersoldat aus ' + T.name + ' folgt dir!', 'gold'); save(); } } });
+    opts.push({ label: 'Als Soldat ausbilden lassen (60 Drachmen) – Soldaten ' + armySize() + '/' + MAX_ALLIES, fn: () => { if (armySize() >= MAX_ALLIES) { toast('Du hast schon ' + MAX_ALLIES + ' Soldaten (Gefolge + Stadtwachen).'); return; } if (spend(60)) { spawnAlly('buerger'); toast('Ein Bürgersoldat aus ' + T.name + ' folgt dir!', 'gold'); save(); } } });
     if ((T.def || 0) < 10) opts.push({ label: 'Stadtwache mitfinanzieren (100 Drachmen) – Verteidiger ' + (T.def || 0) + '/10', fn: () => { if (spend(100)) { townAction(site, 'train'); toast('Die Stadtwache von ' + T.name + ' wird stärker!', 'gold'); } } });
     opts.push({ label: 'Die Stadt verlassen', fn: () => { townAction(site, 'leave'); toast('Du bist kein Bürger von ' + T.name + ' mehr.'); } }, { label: 'Zurück', fn: () => { } });
     talk([{ who: T.name, text: 'Willkommen zurück, Bürger! ' + T.name + ' gehört ' + ownerTxt + ' (' + L[T.lvl].name + '). Bürger: ' + (T.members || []).map(m => m.name).join(', ') + '. Die Soldaten der Stadt sind deine Verbündeten.', opts }]);
@@ -1013,7 +1014,9 @@ function talkTown(site) {
   const next = L[T.lvl + 1], opts = [], tr = townTreasury(T);
   if (tr >= 1) opts.push({ label: 'Steuern einsammeln (' + tr + ' Drachmen)', fn: () => { addMoney(tr); townAction(site, 'collect'); } });
   if (next) opts.push({ label: 'Ausbauen zur ' + next.name + ' (' + next.cost + ' Drachmen)', fn: () => upgradeTown(site) });
-  opts.push({ label: 'Bürger zu Soldaten ausbilden (60 Drachmen) – Gefolge ' + allies.length + '/' + MAX_ALLIES, fn: () => { if (allies.length >= MAX_ALLIES) { toast('Dein Gefolge ist voll (' + MAX_ALLIES + ').'); return; } if (spend(60)) { spawnAlly('buerger'); toast('Ein Bürgersoldat aus ' + T.name + ' folgt dir!', 'gold'); save(); } } });
+  opts.push({ label: 'Bürger zu Soldaten ausbilden (60 Drachmen) – Soldaten ' + armySize() + '/' + MAX_ALLIES, fn: () => { if (armySize() >= MAX_ALLIES) { toast('Du hast schon ' + MAX_ALLIES + ' Soldaten (Gefolge + Stadtwachen).'); return; } if (spend(60)) { spawnAlly('buerger'); toast('Ein Bürgersoldat aus ' + T.name + ' folgt dir!', 'gold'); save(); } } });
+  opts.push({ label: '🛡 Soldaten als Stadtwache stationieren – Gefolge ' + allies.length + ', in der Stadt ' + guardCount(site), fn: () => askGuards(site, false) });
+  if (guardCount(site)) opts.push({ label: '📯 Stadtwache zurück ins Gefolge holen (' + guardCount(site) + ')', fn: () => askGuards(site, true) });
   if ((T.def || 0) < 10) opts.push({ label: 'Stadtwache trainieren (100 Drachmen) – Verteidiger ' + (T.def || 0) + '/10', fn: () => { if (spend(100)) { townAction(site, 'train'); toast('Die Stadtwache von ' + T.name + ' wird stärker!', 'gold'); } } });
   if ((T.members || []).length) opts.push({ label: 'Bürger verwalten (' + T.members.length + ')', fn: () => talk([{ who: T.name, text: 'Bürger von ' + T.name + ': ' + T.members.map(m => m.name).join(', ') + '. Wen willst du verbannen?', opts: T.members.slice(0, 8).map(m => ({ label: 'Verbannen: ' + m.name, fn: () => townAction(site, 'kick', { member: m.cid }) })).concat([{ label: 'Zurück', fn: () => talkTown(site) }]) }]) });
   { const price = townSellPrice(T); opts.push({ label: '💰 Stadt verkaufen (' + price + ' Drachmen' + (tr >= 1 ? ' + ' + tr + ' aus der Schatzkammer' : '') + ')', fn: () => talk([{ who: T.name, text: 'Willst du ' + T.name + ' wirklich verkaufen? Du bekommst ' + price + ' Drachmen' + (tr >= 1 ? ' und die ' + tr + ' Drachmen aus der Schatzkammer' : '') + '. Die Stadt ist danach weg' + (SITE[site].def ? ' und gehört wieder den ' + SITE[site].def.ownerName : ' und der Platz wird wieder frei') + '. Bürger verlieren ihre Stadt.', opts: [
@@ -3875,7 +3878,9 @@ const MERCS = {
   veteran: { name: 'Spartanischer Veteran', pl: 'Spartanische Veteranen', cost: 160, hp: 200, dmg: 19, look: { tunic: 0x8e1717, armor: 0xc99a42, helmet: true, crest: 0xa01818, shield: true, shieldEmblem: 0x8a1a1a, weapon: 'sword', cape: 0x8e1717, greaves: true, pants: 0x3a1414, beard: true } },
   buerger: { name: 'Bürgersoldat', cost: 0, hp: 100, dmg: 11, look: { tunic: 0x5a7a4a, armor: 0x8a7a5a, helmet: true, crest: 0x5a7a4a, shield: true, weapon: 'spear', pants: 0x3a3024 } },
 };
-const MAX_ALLIES = 30;
+const MAX_ALLIES = 100; // insgesamt: Gefolge + Stadtwachen
+const guardTotal = () => Object.values(S.guards || {}).reduce((n, g) => n + g.length, 0);
+const armySize = () => allies.length + guardTotal();
 const allies = [];
 const playerDamage = () => (player.form === 'titan' ? 2 : 1) * (player.dmg + WEAPONS[player.wTier || 0].dmg + upLvl('dmg') * 3) * (player.mounted && HORSES[player.horse || 'gaul'].war ? 1.3 : 1) * (clock.elapsedTime < (player.powerUntil || 0) ? 1.2 : 1);
 
@@ -4660,7 +4665,7 @@ function talkTavern(tv) {
     { label: 'Essen und ein Bett (10 Drachmen) – volle Heilung', fn: () => { if (spend(10)) { player.hp = player.maxHp; player.stamina = 100; for (const a of allies) a.hp = a.maxHp; toast('Gut gegessen und geschlafen – Leben voll!', 'gold'); sfx('drink'); } } },
     { label: '🍲 Speisekarte – antikes griechisches Essen', fn: () => talkFood(tv) },
     ...(fishCount() ? [{ label: '🐟 Fang kochen oder verkaufen', fn: () => cookMenu(tv.keeper) }] : []),
-    { label: 'Söldner anheuern (' + allies.length + '/' + MAX_ALLIES + ')', fn: () => talkHire(tv) },
+    { label: 'Söldner anheuern (' + armySize() + '/' + MAX_ALLIES + ')', fn: () => talkHire(tv) },
     { label: 'Kopfgeldbrett ansehen', fn: () => talkBounties(tv) },
   ];
   if (player.wanted > 0) opts.push({ label: 'Das Kopfgeld auf dich bezahlen (' + wantedCost() + ' Drachmen)', fn: () => { if (spend(wantedCost())) { setWanted(0); toast('Die Wachen suchen dich nicht mehr.', 'gold'); } } });
@@ -4670,16 +4675,16 @@ function talkTavern(tv) {
 function hireMany(k, n) {
   const m = MERCS[k]; n = Math.floor(n);
   if (!(n > 0)) return;
-  const free = MAX_ALLIES - allies.length;
-  if (free <= 0) { toast('Dein Gefolge ist voll (' + MAX_ALLIES + ').'); return; }
-  if (n > free) { toast('Du kannst nur noch ' + free + ' Kämpfer führen (höchstens ' + MAX_ALLIES + ').'); return; }
+  const free = MAX_ALLIES - armySize();
+  if (free <= 0) { toast('Du hast schon ' + MAX_ALLIES + ' Soldaten (Gefolge + Stadtwachen).'); return; }
+  if (n > free) { toast('Du kannst nur noch ' + free + ' Kämpfer aufnehmen (höchstens ' + MAX_ALLIES + ' Soldaten inkl. Stadtwachen).'); return; }
   const total = n * m.cost;
   if (player.money < total) { toast('Nicht genug Geld: ' + n + ' × ' + m.cost + ' = ' + total + ' Drachmen, du hast ' + player.money + '.'); return; }
   player.money -= total; for (let i = 0; i < n; i++) spawnAlly(k);
-  banner(n + ' × ' + (n > 1 ? (m.pl || m.name) : m.name), 'Für ' + total + ' Drachmen angeheuert. Gefolge: ' + allies.length + '/' + MAX_ALLIES); sfx('coin'); save();
+  banner(n + ' × ' + (n > 1 ? (m.pl || m.name) : m.name), 'Für ' + total + ' Drachmen angeheuert. Soldaten: ' + armySize() + '/' + MAX_ALLIES); sfx('coin'); save();
 }
 function askHire(k, tv) {
-  const m = MERCS[k], free = MAX_ALLIES - allies.length, can = Math.max(0, Math.min(free, Math.floor(player.money / m.cost)));
+  const m = MERCS[k], free = MAX_ALLIES - armySize(), can = Math.max(0, Math.min(free, Math.floor(player.money / m.cost)));
   let v = null;
   try { if (document.pointerLockElement) document.exitPointerLock(); v = window.prompt('Wie viele ' + (m.pl || m.name) + ' möchtest du anheuern?\nPreis: ' + m.cost + ' Drachmen pro Kämpfer · Du hast ' + player.money + ' Drachmen · Platz im Gefolge: ' + free + '\nDu kannst dir höchstens ' + can + ' leisten.', String(Math.max(1, can))); } catch (e) { }
   if (v === null) { talkHire(tv); return; }
@@ -4691,7 +4696,7 @@ function talkHire(tv) {
   const opts = Object.entries(MERCS).filter(([k]) => k !== 'buerger').map(([k, m]) => ({ label: m.name + ' anheuern – ' + m.cost + ' Dr pro Kopf (' + m.hp + ' Leben, ' + m.dmg + ' Schaden) – Anzahl wählen', fn: () => askHire(k, tv) }));
   if (allies.length) opts.push({ label: 'Alle Söldner entlassen', fn: () => { while (allies.length) removeAlly(allies[0]); toast('Deine Söldner ziehen weiter.'); save(); } });
   opts.push({ label: 'Zurück', fn: () => talkTavern(tv) });
-  talk([{ who: tv.keeper, text: 'Hier sitzen genug Kämpfer, die Arbeit suchen. Sag mir, wie viele du willst – solange dein Geld reicht. Gefolge: ' + allies.length + '/' + MAX_ALLIES + ', du hast ' + player.money + ' Drachmen.', opts }]);
+  talk([{ who: tv.keeper, text: 'Hier sitzen genug Kämpfer, die Arbeit suchen. Sag mir, wie viele du willst – solange dein Geld reicht. Soldaten: ' + armySize() + '/' + MAX_ALLIES + (guardTotal() ? ' (davon ' + guardTotal() + ' als Stadtwache)' : '') + ', du hast ' + player.money + ' Drachmen.', opts }]);
 }
 
 // ---------- Söldner / Gefolge ----------
@@ -4702,6 +4707,68 @@ function spawnAlly(type, hp) {
   const al = { type, def: M2, m: h, x, z, y: groundAt(x, z), yaw: 0, hp: hp || M2.hp, maxHp: M2.hp, cd: 0, atk: 0, speedNow: 0, lastHit: -99 };
   allies.push(al); return al;
 }
+// ---------- Stadtwache: Soldaten in der eigenen Stadt stationieren ----------
+// S.guards[site] = [{ type, hp }] – die Wachen stehen rund um die Stadt und greifen Feinde in der Nähe an
+const GUARD_RT = {};
+function guardCount(site) { return ((S.guards || {})[site] || []).length; }
+function stationGuards(site, n) {
+  const T = townsState()[site]; if (!T || !isMine(T)) { toast('Wachen kannst du nur in deinen eigenen Städten stationieren.'); return; }
+  n = Math.min(n, allies.length); if (n <= 0) { toast('Du hast kein Gefolge, das du stationieren könntest.'); return; }
+  S.guards = S.guards || {}; const g = S.guards[site] = S.guards[site] || [];
+  for (let k = 0; k < n; k++) { const a = allies[allies.length - 1]; g.push({ type: a.type, hp: a.hp }); removeAlly(a); }
+  despawnGuards(site); townAction(site, 'guards', { n: g.length });
+  banner('Stadtwache von ' + T.name, n + ' Soldaten bewachen jetzt die Stadt (insgesamt ' + g.length + ').'); sfx('quest'); save();
+}
+function recallGuards(site, n) {
+  const g = (S.guards || {})[site] || []; n = Math.min(n, g.length); if (n <= 0) { toast('In dieser Stadt sind keine Wachen stationiert.'); return; }
+  for (let k = 0; k < n; k++) { const w = g.pop(); if (MERCS[w.type]) spawnAlly(w.type, w.hp); }
+  if (!g.length) delete S.guards[site];
+  despawnGuards(site); townAction(site, 'guards', { n: g.length });
+  toast('📯 ' + n + ' Soldaten aus der Stadtwache folgen dir wieder.', 'gold'); save();
+}
+function askGuards(site, recall) {
+  const T = townsState()[site], have = guardCount(site), max = recall ? have : allies.length;
+  if (!max) { toast(recall ? 'In ' + T.name + ' sind keine Wachen stationiert.' : 'Du hast kein Gefolge. Söldner gibt es in Tavernen.'); return; }
+  let v = null;
+  try { if (document.pointerLockElement) document.exitPointerLock(); v = window.prompt(recall ? 'Wie viele Wachen sollen aus ' + T.name + ' zurück in dein Gefolge? (höchstens ' + max + ')' : 'Wie viele Soldaten sollen ' + T.name + ' beschützen?\nGefolge: ' + allies.length + ' · schon in der Stadt: ' + have, String(max)); } catch (e) { }
+  if (v === null) return;
+  const n = parseInt(String(v).trim(), 10);
+  if (!(n > 0)) { toast('Bitte eine Zahl größer als 0 eingeben.'); return; }
+  if (n > max) toast('Nur ' + max + ' möglich – es werden ' + max + '.');
+  if (recall) recallGuards(site, n); else stationGuards(site, n);
+}
+function despawnGuards(site) { for (const a of GUARD_RT[site] || []) scene.remove(a.m.root); delete GUARD_RT[site]; }
+function updateGuards(dt) {
+  const G2 = S.guards || {}, TS = townsState(), P = player.pos;
+  for (const site of Object.keys(GUARD_RT)) if (!G2[site]) despawnGuards(site);
+  for (const [site, list] of Object.entries(G2)) {
+    const T = TS[site], L = LOCS[site];
+    if (!L) continue;
+    if (T && !isMine(T)) { despawnGuards(site); delete G2[site]; banner('Stadtwache verloren', 'Deine Wachen in ' + T.name + ' sind gefallen – die Stadt gehört jetzt ' + T.ownerName + '.'); save(); continue; }
+    if (!T) { despawnGuards(site); delete G2[site]; continue; }
+    const near = !curD && !player.realm && Math.hypot(P.x - L.x, P.z - L.z) < 380;
+    if (!near) { despawnGuards(site); continue; }
+    let rt = GUARD_RT[site];
+    if (!rt || rt.length !== list.length) {
+      despawnGuards(site); rt = GUARD_RT[site] = [];
+      list.forEach((w, i) => { const M2 = MERCS[w.type] || MERCS.hoplit, h = makeHumanoid(M2.look); const ang = i / list.length * Math.PI * 2, r = 9 + (i % 4) * 4.5; const x = L.x + Math.cos(ang) * r, z = L.z + Math.sin(ang) * r;
+        const a = { def: M2, m: h, x, z, y: groundAt(x, z), yaw: ang, hx: x, hz: z, cd: 0, atk: 0, speedNow: 0, animDt: 0 }; h.root.position.set(x, a.y, z); scene.add(h.root); rt.push(a); });
+    }
+    const foes = enemies.filter(e => !e.dead && !e.oly && !(e.stoned > 0) && e.site !== site && Math.hypot(e.x - L.x, e.z - L.z) < 55);
+    rt.forEach((a, i) => {
+      a.cd -= dt; a.atk = Math.max(0, a.atk - dt * 2.6);
+      let tgt = null, best = 1e9; for (const e of foes) { const d = Math.hypot(e.x - a.x, e.z - a.z); if (d < best) { best = d; tgt = e; } }
+      let tx = a.hx, tz = a.hz, spd = 0;
+      if (tgt) { tx = tgt.x; tz = tgt.z; const reach = 2.2 + (tgt.def.hitR || 0.3); if (best > reach) spd = 8; else if (a.cd <= 0) { a.cd = 1.2; a.atk = 1; damageEnemy(tgt, a.def.dmg * rr(0.85, 1.15)); } }
+      const dd = Math.hypot(tx - a.x, tz - a.z);
+      if (!tgt && dd > 0.6) spd = Math.min(6, 2 + dd);
+      if (spd > 0 && dd > 0.01) { const q = { x: a.x + (tx - a.x) / dd * spd * dt, z: a.z + (tz - a.z) / dd * spd * dt }; resolveCollisions(q, 0.45); a.speedNow = Math.hypot(q.x - a.x, q.z - a.z) / dt; a.x = q.x; a.z = q.z; a.yaw = angLerp(a.yaw, Math.atan2(tx - a.x, tz - a.z), Math.min(1, dt * 8)); }
+      else { a.speedNow = 0; a.yaw = angLerp(a.yaw, Math.atan2(a.hx - L.x, a.hz - L.z), Math.min(1, dt * 2)); }
+      a.y = groundAt(a.x, a.z); a.m.root.position.set(a.x, a.y, a.z); a.m.root.rotation.y = a.yaw;
+      a.animDt += dt; if (rt.length < 30 || (i + (updateAllies.frame || 0)) % 2 === 0) { animateHumanoid(a.m, a.speedNow, Math.min(0.1, a.animDt), { attack: a.atk }); a.animDt = 0; }
+    });
+  }
+}
 function removeAlly(a) { scene.remove(a.m.root); const i = allies.indexOf(a); if (i >= 0) allies.splice(i, 1); }
 function hurtAlly(a, dmg) {
   a.hp -= dmg; a.lastHit = clock.elapsedTime;
@@ -4711,6 +4778,9 @@ function hurtAlly(a, dmg) {
 function updateAllies(dt) {
   const P = player.pos, t = clock.elapsedTime;
   const hidden = player.sailing || player.flying || player.adminFly || player.bird || (player.realm && !trialState().done);
+  // große Armeen: breitere Formation, und ab 40 Soldaten wird nur jeder zweite pro Bild animiert (spart Leistung auf dem iPad)
+  const cols = Math.max(5, Math.ceil(Math.sqrt(allies.length * 1.6))), many = allies.length > 40;
+  updateAllies.frame = (updateAllies.frame || 0) + 1;
   allies.forEach((a, i) => {
     a.m.root.visible = !hidden;
     if (hidden) return;
@@ -4727,7 +4797,7 @@ function updateAllies(dt) {
       if (best > reach) spd = 8;
       else if (a.cd <= 0) { a.cd = 1.2; a.atk = 1; damageEnemy(tgt, a.def.dmg * rr(0.85, 1.15)); }
     } else {
-      const row = Math.floor(i / 5), col = i % 5 - 2, fy = player.yaw, bx = ARMY.mode === 'halten' && ARMY.hold ? ARMY.hold.x : P.x - Math.sin(fy) * (3 + row * 1.8), bz = ARMY.mode === 'halten' && ARMY.hold ? ARMY.hold.z : P.z - Math.cos(fy) * (3 + row * 1.8);
+      const row = Math.floor(i / cols), col = i % cols - (cols - 1) / 2, fy = player.yaw, bx = ARMY.mode === 'halten' && ARMY.hold ? ARMY.hold.x : P.x - Math.sin(fy) * (3 + row * 1.8), bz = ARMY.mode === 'halten' && ARMY.hold ? ARMY.hold.z : P.z - Math.cos(fy) * (3 + row * 1.8);
       tx = bx + Math.cos(fy) * col * 1.6 - (ARMY.mode === 'halten' ? Math.sin(fy) * row * 1.8 : 0); tz = bz - Math.sin(fy) * col * 1.6 - (ARMY.mode === 'halten' ? Math.cos(fy) * row * 1.8 : 0);
       const d = Math.hypot(tx - a.x, tz - a.z);
       if (d > 1.2) spd = Math.min(player.mounted ? 26 : 13, 4 + d * 1.5);
@@ -4742,7 +4812,8 @@ function updateAllies(dt) {
     const g = groundAt(a.x, a.z);
     a.y = g < -1.4 ? -1.35 - 0.85 : g;
     a.m.root.position.set(a.x, a.y, a.z); a.m.root.rotation.y = a.yaw;
-    animateHumanoid(a.m, a.speedNow, dt, { attack: a.atk });
+    a.animDt = (a.animDt || 0) + dt;
+    if (!many || i < 20 || (i + updateAllies.frame) % 2 === 0) { animateHumanoid(a.m, a.speedNow, Math.min(0.1, a.animDt), { attack: a.atk }); a.animDt = 0; }
   });
 }
 
@@ -5453,6 +5524,7 @@ function renderTowns(body) {
     const btns = card.children[3], mk = (lab, fn) => { const b = document.createElement('button'); b.className = 'invmini'; b.textContent = lab; b.onclick = fn; btns.appendChild(b); };
     if (T && !isMine(T) && !isMember(T)) mk('Beitreten (50 Dr)', () => { if ((T.members || []).length >= 30) { toast('Diese Stadt hat schon 30 Bürger.'); return; } if (!spend(50)) return; townAction(s.key, 'join'); banner('Bürger von ' + T.name, 'Die Soldaten der Stadt sind jetzt deine Verbündeten. Im Städte-Menü kannst du hinreisen.'); sfx('quest'); setTimeout(renderHero, 600); });
     if (T && (isMine(T) || isMember(T))) mk('Hinreisen', () => travelToTown(s.key));
+    if (T && isMine(T)) { mk('🛡 Wache stationieren' + (guardCount(s.key) ? ' (' + guardCount(s.key) + ')' : ''), () => { askGuards(s.key, false); renderHero(); }); if (guardCount(s.key)) mk('📯 Wache holen', () => { askGuards(s.key, true); renderHero(); }); }
     if (T && isMember(T)) mk('Verlassen', () => { townAction(s.key, 'leave'); toast('Du bist kein Bürger von ' + T.name + ' mehr.'); setTimeout(renderHero, 600); });
     if (!T) mk('Auf der Karte zeigen', () => { toggleHero(); mapOpen = true; $('bigmap').classList.remove('hidden'); const c = $('bigmapCanvas'), k = c.width / N; MAPV.cx = w2m(L.x) * k; MAPV.cy = w2m(L.z) * k; MAPV.z = 2.5; clampMapView(c.width); });
   }
@@ -7022,7 +7094,8 @@ function updateHUD() {
   $('abilities').textContent = ab.join('  ·  ');
   $('wanted').textContent = player.wanted ? 'GESUCHT  ' + '★'.repeat(player.wanted) + '☆'.repeat(5 - player.wanted) : '';
   $('bountyText').textContent = S.bounty ? '☠ Kopfgeld: ' + S.bounty.name + ' – ' + S.bounty.reward + ' Drachmen' : '';
-  $('allyText').textContent = allies.length ? (allies.length <= 4 ? '⚔ Gefolge: ' + allies.map(a => a.def.name.split(' ').pop() + ' ' + Math.ceil(a.hp)).join(', ') : '⚔ Gefolge ' + allies.length + '/' + MAX_ALLIES + ': ' + Object.entries(allies.reduce((o, a) => { const k = a.def.name.split(' ').pop(); o[k] = (o[k] || 0) + 1; return o; }, {})).map(([k, n]) => k + ' ×' + n).join(', ')) : '';
+  $('allyText').textContent = allies.length ? (allies.length <= 4 ? '⚔ Gefolge: ' + allies.map(a => a.def.name.split(' ').pop() + ' ' + Math.ceil(a.hp)).join(', ') : '⚔ Gefolge ' + allies.length + '/' + MAX_ALLIES + ': ' + Object.entries(allies.reduce((o, a) => { const k = a.def.name.split(' ').pop(); o[k] = (o[k] || 0) + 1; return o; }, {})).map(([k, n]) => k + ' ×' + n).join(', ')) : ''
+  { const gt = guardTotal(); if (gt) $('allyText').textContent += (allies.length ? ' · ' : '') + '🛡 Stadtwache ' + gt + ' · Soldaten ' + armySize() + '/' + MAX_ALLIES; }
   nearInter = dialog ? null : findInteractable();
   updateTouchUI();
   $('prompt').innerHTML = nearInter ? '<b>E</b>' + (typeof nearInter.label === 'function' ? nearInter.label() : nearInter.label) : '';
@@ -7052,7 +7125,7 @@ function loop() {
     updatePlayer(dt);
     for (const e of enemies) updateEnemy(e, dt);
     updateNPCs(dt);
-    updateRemotes(dt); updateSleep(dt); netSend(dt); updateAllies(dt); updateWanted(dt); updateArrows(dt); updateFireballs(dt); updateOly(dt); updateStrikes(dt); updateSirens(dt); updateForms(dt);
+    updateRemotes(dt); updateSleep(dt); updateGuards(dt); netSend(dt); updateAllies(dt); updateWanted(dt); updateArrows(dt); updateFireballs(dt); updateOly(dt); updateStrikes(dt); updateSirens(dt); updateForms(dt);
     updatePickups(dt, t);
     updateSky(dt);
     animateWorld(dt, t);
@@ -7168,7 +7241,7 @@ function init() {
   $('newYes').onclick = () => { $('newConfirm').classList.add('hidden'); startGame(false); };
   const qb = $('btnQual'); if (qb) { const lbl = () => qb.textContent = QUALITY === 'hoch' ? 'Hoch' : 'Mittel (schneller)'; lbl(); qb.onclick = () => { setQuality(QUALITY === 'hoch' ? 'mittel' : 'hoch'); lbl(); }; }
   $('btnLoad').onclick = () => startGame(true);
-  window.__hellas = { gainWeapon, gainArmor, talkSmith, ARMORS, dragonFireball, FIREBALLS, startSleep, wakeUp, netHandle, dragon: () => dragonM, hurtPlayer, save, dragonBreath, chooseMightyForm, groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
+  window.__hellas = { stationGuards, recallGuards, GUARD_RT, armySize, gainWeapon, gainArmor, talkSmith, ARMORS, dragonFireball, FIREBALLS, startSleep, wakeUp, netHandle, dragon: () => dragonM, hurtPlayer, save, dragonBreath, chooseMightyForm, groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
   loop();
 }
 setTimeout(init, 30);
