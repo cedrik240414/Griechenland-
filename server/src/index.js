@@ -163,7 +163,13 @@ export class Directory {
 export class World {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; this.towns = null; this.room = null; }
   // gemeinsame Tageszeit der Lobby
-  async clock() { if (!this.clk) this.clk = (await this.ctx.storage.get('clock')) || { t0: Date.now(), off: Number(this.env.CLOCK_START) || 0.3 }; return this.clk; }
+  async clock() {
+    if (this.clk) return this.clk;
+    this.clk = await this.ctx.storage.get('clock');
+    // einmal festlegen und speichern – sonst würde die Uhr nach jedem Neustart des Servers wieder morgens beginnen
+    if (!this.clk) { this.clk = { t0: Date.now(), off: Number(this.env.CLOCK_START) || 0.3 }; await this.ctx.storage.put('clock', this.clk); }
+    return this.clk;
+  }
   roomTime(c) { return ((c.off + (Date.now() - c.t0) / DAY_MS) % 1 + 1) % 1; }
   // Schlafen: schläft die Mehrheit der Spieler (bei 10 Spielern 6), wird die Nacht übersprungen
   async checkSleep(who) {

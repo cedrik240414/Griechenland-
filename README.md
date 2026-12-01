@@ -127,6 +127,12 @@ Der Server läuft unter https://hellas-server.cedrikve.workers.dev, der Code lie
 - **Arena von Athen:** Fünf Wellen von Banditen bis zum Champion. Gold für jede Welle. Beim ersten Sieg gibt es die legendäre **Rüstung des Achilles** (−45 % Schaden, +130 Leben).
 - **Befehle ans Gefolge:** Taste O oder 📯: folgen, Stellung halten oder alle Feinde angreifen. Bis zu 30 Söldner marschieren in Reihen.
 
+## Waffen
+Im Heldenmenü (I → Ausrüstung → Waffe) wählst du jederzeit eine deiner Waffen. Viele haben eine eigene Klingenfarbe, manche leuchten.
+- **Beim Schmied** (nach Preis): Kurzschwert, Eisenschwert, Harpe, Kopis, Dory, Kriegskeule, Speer, Langschwert, Doppelaxt, Xiphos, Thrakische Sica, Rhomphaia, Kriegshammer, Sarissa, Streitaxt der Amazonen, Damaszener Klinge.
+- **Beute großer Bosse** (beim ersten Sieg, zusätzlich zur Rüstung): Eberzahn-Speer, Löwenklaue, Labrys des Minotauros, Säbel des Piratenkapitäns, Skyllas Fangzahn, Giftklinge der Hydra, Schlangenschwert der Gorgo, Höllenklinge des Kerberos, Bronzehammer des Talos, Chimärenfeuer, Greifenschwinge, Speer des Ares, Sturmklinge des Typhon, Sonnenschwert des Apollon, Wächterspeer des Argos, Weltenhammer des Atlas, Zeitenaxt des Kronos.
+- **Besondere:** Goldenes Schwert (Nebenquest), Keule des Herakles, Klinge des Hephaistos, Dreizack des Poseidon, Klinge des Olymp (stärkste Waffe).
+
 ## Rüstungen
 Im Heldenmenü (I → Ausrüstung → Rüstung) wechselst du jederzeit zwischen allen Rüstungen, die du besitzt. Jede Rüstung hat ihr eigenes Aussehen (Farbe, Helm, Kamm, Umhang).
 - **Beim Schmied:** Leinenpanzer, Lederrüstung des Jägers, Schuppenpanzer, Hoplitenrüstung, Bronzene Glockenrüstung, Spartanische Rüstung, Linothorax der Makedonen, Kataphrakten-Schuppenpanzer (70–1400 Drachmen).
