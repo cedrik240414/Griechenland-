@@ -2554,6 +2554,7 @@ function drawMinimap() {
   ctx.restore();
   const toMini = (x, z) => [S2 / 2 + (w2m(x) - px) * scale, S2 / 2 + (w2m(z) - pz) * scale];
   ctx.font = '600 10px Alegreya Sans, sans-serif'; ctx.textAlign = 'center';
+  { const Gd = isAdminHero() && DUNGEONS.find(d => d.key === 'gilde'); if (Gd && Gd.at) { const [mx, my] = toMini(Gd.at[0], Gd.at[1]); if (mx > -10 && my > -10 && mx < S2 + 10 && my < S2 + 10) { ctx.fillStyle = '#c01818'; ctx.beginPath(); ctx.arc(mx, my, 4.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke(); } } }
   for (const L of LOC_LIST) { if (L.hidden) continue; const [mx, my] = toMini(L.x, L.z); if (mx < -40 || my < -20 || mx > S2 + 40 || my > S2 + 20) continue; ctx.fillStyle = '#1b140c'; ctx.fillRect(mx - 2.5, my - 2.5, 5, 5); ctx.fillStyle = '#fff3d0'; ctx.fillText(L.name, mx, my - 6); }
   const q = questTarget();
   if (q) {
@@ -2648,6 +2649,7 @@ function drawBigMap() {
     ctx.font = '700 14px Alegreya Sans, sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText(lab, x, y + 30); ctx.fillStyle = col; ctx.fillText(lab, x, y + 30);
   }
   DUNGEONS.forEach(d => { if ((!d.reward || d.hidden) && !S.foundD.includes(d.idx)) return; const [x, y] = MP(d.at[0], d.at[1]); ctx.fillStyle = S.bossDead.includes(d.key) || (d.chest && d.chest.opened) ? '#6a5a70' : '#b05aff'; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.font = '600 13px Alegreya Sans, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(d.name, x, y - 10); ctx.fillStyle = '#e8d0ff'; ctx.fillText(d.name, x, y - 10); });
+  { const Gd = isAdminHero() && DUNGEONS.find(d => d.key === 'gilde'); if (Gd && Gd.at) { const [x, y] = MP(Gd.at[0], Gd.at[1]); ctx.fillStyle = '#c01818'; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke(); ctx.textAlign = 'center'; ctx.font = '700 14px Alegreya Sans, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('🗡', x, y + 5); ctx.font = '700 13px Alegreya Sans, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText('Schattengilde (Admin)', x, y + 24); ctx.fillStyle = '#ff9a9a'; ctx.fillText('Schattengilde (Admin)', x, y + 24); } }
   S.found.forEach(i => { const r = RUINS[i]; if (!r) return; const [x, y] = MP(r.x, r.z); ctx.fillStyle = r.chest.opened ? '#8a8070' : '#ffd24a'; ctx.fillRect(x - 5, y - 5, 10, 10); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.strokeRect(x - 5, y - 5, 10, 10); ctx.font = '600 13px Alegreya Sans, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(r.name, x, y + 20); ctx.fillStyle = '#fff3d0'; ctx.fillText(r.name, x, y + 20); });
   ctx.textAlign = 'center'; ctx.font = '700 18px Cinzel, serif'; ctx.fillText('N', W / 2, 24);
 }
@@ -3690,6 +3692,10 @@ async function renderAdmin() {
   body.appendChild(adminBtn(player.adminFly ? '✈ Fliegen: AN (klicken zum Ausschalten)' : '✈ Fliegen: AUS (klicken zum Einschalten)', () => { player.adminFly = !player.adminFly; if (player.adminFly) { if (player.mounted) dismount(); player.flying = false; player.sailing = false; toast('Admin-Flug: WASD, Leertaste hoch, C runter, Shift schnell'); } else player.vy = 0; renderAdmin(); }, player.adminFly ? 'on' : ''));
   body.appendChild(adminBtn(player.godMode ? '🛡 Unsterblich: AN (klicken zum Ausschalten)' : '🛡 Unsterblich: AUS (klicken zum Einschalten)', () => { player.godMode = !player.godMode; if (player.godMode) { player.hp = player.maxHp; toast('Du bist unsterblich – kein Schaden mehr.', 'gold'); } else toast('Unsterblichkeit aus.'); renderAdmin(); }, player.godMode ? 'on' : ''));
   if (player.realm && !trialState().done) body.appendChild(adminBtn('⚡ Wolkenprüfung: aktuellen Kampf als gewonnen werten', () => { const T = trialState(); if (TRIAL_FIGHT) { removeEnemy(TRIAL_FIGHT); TRIAL_FIGHT = null; } if (T.bosses < 5) { T.bosses++; T.fighting = false; toast('Kampf ' + T.bosses + '/5 als gewonnen gewertet.', 'gold'); } else if (T.sages.length < 4) { T.sages = [0, 1, 2, 3]; toast('Weise als überzeugt gewertet.', 'gold'); } checkTrialDone(); save(); renderAdmin(); }));
+  { const Gd = DUNGEONS.find(d => d.key === 'gilde'); if (Gd && Gd.at) {
+    body.appendChild(adminBtn('🗡 Zum Eingang der Schattengilde teleportieren', () => { if (curD) exitDungeon(); if (player.form) setForm(null); if (player.mounted) dismount(); fadeTo(() => { const [gx, gz] = Gd.at; player.pos.set(gx + 3, heightAt(gx + 3, gz + 3) + 0.5, gz + 3); toggleAdmin(); toast('🗡 Hier ist der geheime Eingang der Schattengilde (auf der Karte rot markiert).', 'gold'); }); }));
+    body.appendChild(adminBtn('🗡 Direkt in die Schattengilde', () => { if (player.form) setForm(null); if (player.mounted) dismount(); if (curD) exitDungeon(); toggleAdmin(); enterDungeon(Gd); }));
+  } }
   const hint = document.createElement('div'); hint.className = 'ahint'; hint.textContent = 'Im Flug: Leertaste = hoch, C = runter, Shift = schnell. Du bist unverwundbar und unsichtbar für Gegner.'; body.appendChild(hint);
   sec('Geld');
   { const row = document.createElement('div'); row.className = 'arow';
