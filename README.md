@@ -127,6 +127,12 @@ Der Server läuft unter https://hellas-server.cedrikve.workers.dev, der Code lie
 - **Arena von Athen:** Fünf Wellen von Banditen bis zum Champion. Gold für jede Welle. Beim ersten Sieg gibt es die legendäre **Rüstung des Achilles** (−45 % Schaden, +130 Leben).
 - **Befehle ans Gefolge:** Taste O oder 📯: folgen, Stellung halten oder alle Feinde angreifen. Bis zu 30 Söldner marschieren in Reihen.
 
+## Rüstungen
+Im Heldenmenü (I → Ausrüstung → Rüstung) wechselst du jederzeit zwischen allen Rüstungen, die du besitzt. Jede Rüstung hat ihr eigenes Aussehen (Farbe, Helm, Kamm, Umhang).
+- **Beim Schmied:** Leinenpanzer, Lederrüstung des Jägers, Schuppenpanzer, Hoplitenrüstung, Bronzene Glockenrüstung, Spartanische Rüstung, Linothorax der Makedonen, Kataphrakten-Schuppenpanzer (70–1400 Drachmen).
+- **Beute großer Bosse** (beim ersten Sieg): Eberhaut (Kalydonischer Eber), Fell des Nemeischen Löwen, Rüstung des Minotauros, Rüstung des Piratenkapitäns, Schuppenpanzer der Skylla, Hydraschuppen-Rüstung, Gorgonen-Rüstung (Medusa), Rüstung der Unterwelt (Kerberos), Bronzepanzer des Talos, Chimären-Panzer, Greifenfeder-Rüstung, Rüstung des Ares, Sturmpanzer des Typhon, Sonnenrüstung des Apollon, Rüstung der hundert Augen (Argos), Titanenpanzer des Atlas, Rüstung des Kronos.
+- **Besondere:** Rüstung des Achilles (Arena), Rüstung des Olympioniken (alle 5 Goldmedaillen in Olympia), Rüstung der Schattengilde, Rüstung des Olymp (Götterwelt).
+
 ## Piraten & Seeschlachten
 
 - **Piratenschiffe** kreuzen durch die Ägäis und greifen dich an, wenn du segelst. Sie schießen Brandkugeln auf dein Schiff. Der Rumpf wird angezeigt, und der Schiffsbauer repariert ihn für 30 Drachmen.
