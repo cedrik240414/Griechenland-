@@ -2751,8 +2751,8 @@ const DOCK_PRICE = { piraeus: 10, kreta: 10, thera: 15, seriphos: 15, sirenen: 1
 const GEAR = {
   fluchring: { name: 'Ring von Nekronesos', desc: 'Ein verfluchter Ring aus dem Gold der Toten: +10 Schaden.' },
   olympklinge: { name: 'Klinge des Olymp', desc: 'Die stärkste Waffe aller Welten: 95 Schaden, große Reichweite.' },
-  olympdrache: { name: 'Drache des Olymp', desc: 'Y oder 🌟: Die stärkste Verwandlung – blitzschnell im Wasser, an Land und in der Luft, mit Feueratem.' },
-  titanform: { name: 'Gestalt der Titanen', desc: 'Y oder 🌟: Werde zu einem riesigen Titanen – doppelter Schaden, halber erlittener Schaden, schneller.' },
+  olympdrache: { name: 'Drache des Olymp', desc: 'Y oder 🐉: Die stärkste Verwandlung – blitzschnell im Wasser, an Land und in der Luft, mit Feueratem.' },
+  titanform: { name: 'Gestalt der Titanen', desc: '0 oder 🗿: Werde zu einem riesigen Titanen – doppelter Schaden, halber erlittener Schaden, schneller.' },
   fluegelsandalen: { name: 'Flügelsandalen des Hermes', desc: '+25 % Lauftempo.' },
   ladonschuppe: { name: 'Schuppe des Ladon', desc: '+100 Leben.' },
   argosauge: { name: 'Auge des Argos', desc: '+20 Schaden.' },
@@ -4560,13 +4560,15 @@ function dragonBoost() {
   player.boostUntil = t + 2.6; player.boostCd = t + 7; sfx('zap'); flash = Math.max(flash, 0.3);
   floatText(player.pos.x, player.pos.y + 4, player.pos.z, 'BOOST!', '#ffb040', true);
 }
-function chooseMightyForm() {
-  if (player.form === 'drache' || player.form === 'titan') { setForm(null); return; }
-  const has = [player.gear.includes('olympdrache') && 'drache', player.gear.includes('titanform') && 'titan'].filter(Boolean);
-  if (!has.length) { toast('Diese Gestalten verleihen nur Zeus und die Titanen der Götterwelt.'); return; }
-  if (has.length === 1) { setForm(has[0]); return; }
-  talk([{ who: 'Göttliche Gestalten', text: 'Welche Gestalt willst du annehmen?', opts: [{ label: '🐉 Drache des Olymp – blitzschnell in Wasser, Land und Luft, Feueratem', fn: () => setForm('drache') }, { label: '🗿 Titan – riesig, doppelter Schaden, halber erlittener Schaden', fn: () => setForm('titan') }, { label: 'Abbrechen', fn: () => { } }] }]);
+// Göttliche Gestalten: eigener Knopf für Drache (Y / 🐉) und Titan (0 / 🗿) – kein Auswahlmenü mehr
+function mightyForm(kind) {
+  if (player.form === kind) { setForm(null); return; }
+  const gk = kind === 'drache' ? 'olympdrache' : 'titanform';
+  if (!player.gear.includes(gk)) { toast(kind === 'drache' ? 'Den Drachen des Olymp verleiht Zeus nach seinen Prüfungen.' : 'Die Gestalt der Titanen bekommst du, wenn du Atlas in der Götterwelt besiegst.'); return; }
+  if (player.form) setForm(null);
+  setForm(kind);
 }
+function chooseMightyForm() { mightyForm('drache'); }
 function talkTavern(tv) {
   const W = tv.keeper, opts = [
     { label: 'Essen und ein Bett (10 Drachmen) – volle Heilung', fn: () => { if (spend(10)) { player.hp = player.maxHp; player.stamina = 100; for (const a of allies) a.hp = a.maxHp; toast('Gut gegessen und geschlafen – Leben voll!', 'gold'); sfx('drink'); } } },
@@ -5283,7 +5285,8 @@ addEventListener('keydown', (e) => {
   if (k === 'KeyU') toggleBird();
   if (k === 'KeyJ') setForm('siren');
   if (k === 'KeyK') setForm('centaur');
-  if (k === 'KeyY' || k === 'KeyZ') chooseMightyForm();
+  if (k === 'KeyY' || k === 'KeyZ') mightyForm('drache');
+  if (k === 'Digit0') mightyForm('titan');
   if (k === 'KeyT') toggleFly();
   if (k === 'KeyB') toggleShip();
   if (k === 'KeyG') medusaHead();
@@ -6251,7 +6254,7 @@ function setForm(form) {
   player.dragonEl = null;
   flash = 0.6; sfx('zap');
   if (form === 'drache') { if (player.mounted) dismount(); toast('🐉 Drache des Olymp! Blitzschnell zu Land, im Wasser und in der Luft (Leertaste: steigen, C: sinken). Angriff = Feueratem.', 'gold'); return; }
-  if (form === 'titan') { toast('🌟 Gestalt der Titanen! Doppelter Schaden, halber Schaden für dich. Y zurückverwandeln', 'gold'); return; }
+  if (form === 'titan') { toast('🌟 Gestalt der Titanen! Doppelter Schaden, halber Schaden für dich. 0 oder 🗿 zurückverwandeln', 'gold'); return; }
   if (form) toast(form === 'siren' ? '🧜 Sirene! Im Wasser bist du blitzschnell. Angriff = Gesang. J zurückverwandeln' : '♐ Kentaur! Rasend schnell an Land. K zurückverwandeln', 'gold');
 }
 let songCd = 0;
@@ -6326,9 +6329,9 @@ function setupTouch() {
   mk('dn', '⤓', 'mid', () => pressKey('KeyC', true), () => pressKey('KeyC', false));
   mk('roll', '💨', 'mid', () => dodge());
   mk('fb', '☄️', 'mid', () => dragonFireball());
-  const side = [['Y', '🌟', 'KeyY'], ['L', '⚔', 'KeyL'], ['O', '📯', 'KeyO'], ['N', '🪨', 'KeyN'], ['I', '🎒', 'KeyI'], ['V', '⚡↗', 'KeyV'], ['U', '🦅', 'KeyU'], ['J', '🧜', 'KeyJ'], ['K', '♐', 'KeyK'], ['R', '🐎', 'KeyR'], ['F', '✚', 'KeyF'], ['Q', '⚡', 'KeyQ'], ['T', '🪽', 'KeyT'], ['B', '⛵', 'KeyB'], ['G', '🐍', 'KeyG'], ['M', '🗺', 'KeyM'], ['C', '💬', null], ['P', '⚙', 'KeyP']];
+  const side = [['Y', '🐉', 'KeyY'], ['Ti', '🗿', 'Digit0'], ['L', '⚔', 'KeyL'], ['O', '📯', 'KeyO'], ['N', '🪨', 'KeyN'], ['I', '🎒', 'KeyI'], ['V', '⚡↗', 'KeyV'], ['U', '🦅', 'KeyU'], ['J', '🧜', 'KeyJ'], ['K', '♐', 'KeyK'], ['R', '🐎', 'KeyR'], ['F', '✚', 'KeyF'], ['Q', '⚡', 'KeyQ'], ['T', '🪽', 'KeyT'], ['B', '⛵', 'KeyB'], ['G', '🐍', 'KeyG'], ['M', '🗺', 'KeyM'], ['C', '💬', null], ['P', '⚙', 'KeyP']];
   const col = document.createElement('div'); col.id = 'tCol'; ui.appendChild(col);
-  const COL = ['L', 'R', 'N', 'M', 'wpn', 'V', 'U', 'J', 'K', 'Y'];
+  const COL = ['L', 'R', 'N', 'M', 'wpn', 'V', 'U', 'J', 'K', 'Ti', 'Y'];
   const sideMap = Object.fromEntries(side.map(x => [x[0], x]));
   for (const id of COL) {
     if (id === 'wpn') { mk('wpn', '🏹', 'small', () => pressKey('KeyX', true), () => pressKey('KeyX', false), col); continue; }
@@ -6357,7 +6360,7 @@ function updateTouchUI() {
   const show = (id, v) => { v = !!v; const b = TOUCH.btns[id]; if (b && (b.style.display === 'none') === v) b.style.display = v ? '' : 'none'; };
   const fly = player.flying || player.adminFly || player.bird;
   show('dn', fly || player.form === 'drache'); show('fb', player.form === 'drache'); show('sQ', player.blessed && player.form !== 'drache'); show('sT', player.gear.includes('pegasus')); show('sG', player.gear.includes('pegasus'));
-  show('sY', player.gear.includes('titanform') || player.gear.includes('olympdrache')); show('sN', ownedSieges().length > 0); show('sO', allies.length > 0); show('roll', !fly && !player.sailing && !player.mounted); show('sB', player.hasShip); show('sV', player.gear.includes('keraunos')); show('sU', player.gear.includes('blitzvogel')); show('sJ', player.gear.includes('sirene')); show('sK', player.gear.includes('kentaur')); show('sC', NET.online); show('sP', !!(NET.account && NET.account.admin));
+  show('sY', player.gear.includes('olympdrache')); show('sTi', player.gear.includes('titanform')); show('sN', ownedSieges().length > 0); show('sO', allies.length > 0); show('roll', !fly && !player.sailing && !player.mounted); show('sB', player.hasShip); show('sV', player.gear.includes('keraunos')); show('sU', player.gear.includes('blitzvogel')); show('sJ', player.gear.includes('sirene')); show('sK', player.gear.includes('kentaur')); show('sC', NET.online); show('sP', !!(NET.account && NET.account.admin));
   show('use', !!nearInter || !!dialog || player.sailing);
   { const b = TOUCH.btns.use; if (b) { const lab = player.sailing && !nearInter && !dialog ? '⚓' : 'E'; if (b.textContent !== lab) b.textContent = lab; } }
   { const b = TOUCH.btns.wpn; if (b) { const lab = player.form === 'drache' ? '🚀' : player.bowMode ? '⚔' : '🏹'; if (b.textContent !== lab) b.textContent = lab; } }
@@ -6913,7 +6916,8 @@ function updateHUD() {
   if (player.gear.includes('keraunos')) ab.push(player.blitzCd > 0 ? 'Blitz ' + player.blitzCd.toFixed(1) + ' s' : '[V] Blitz werfen');
   if (player.gear.includes('blitzvogel')) ab.push(player.bird ? '[U] Zurückverwandeln' : '[U] Blitzadler');
   if (player.gear.includes('sirene')) ab.push(player.form === 'siren' ? '[J] Zurückverwandeln' : '[J] Sirene');
-  if (player.gear.includes('titanform') || player.gear.includes('olympdrache')) ab.push(player.form === 'titan' || player.form === 'drache' ? '[Y] Zurückverwandeln' : '[Y] Göttliche Gestalt');
+  if (player.gear.includes('olympdrache')) ab.push(player.form === 'drache' ? '[Y] Zurückverwandeln' : '[Y] 🐉 Drache');
+  if (player.gear.includes('titanform')) ab.push(player.form === 'titan' ? '[0] Zurückverwandeln' : '[0] 🗿 Titan');
   if (player.gear.includes('kentaur')) ab.push(player.form === 'centaur' ? '[K] Zurückverwandeln' : '[K] Kentaur');
   if (NET.account && NET.account.admin) ab.push('[P] Admin');
   if (player.hasShip && player.sailing) ab.push('⛵ Rumpf ' + Math.round(player.shipHp ?? shipHpMax()) + '/' + shipHpMax() + ' · ⚔ Geschütz feuern');
