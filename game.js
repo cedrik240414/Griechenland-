@@ -5864,7 +5864,37 @@ function talkGuild() {
     ...buyArmor,
     { label: 'Nicht jetzt', fn: () => { } }] }]);
 }
+// ---------- Secret: Ahmed, der Zeitreisende, auf dem Hügel nordwestlich von Ephesos ----------
+function buildTimeTraveler() {
+  const L = LOCS.ephesos; if (!L) return;
+  let x = L.x - 49, z = L.z - 95;
+  for (let k = 0; k < 12 && heightAt(x, z) < 1.5; k++) { x += 3; z += 4; }
+  const n = addNPC('Ahmed, der Zeitreisende', x, z, { skin: 0xd0a07a, tunic: 0x1c1c20, pants: 0x1c1c20, belt: 0x111111, hair: 0x1a120c, cape: null }, function () {
+    const first = !S.timeTraveler;
+    if (first) { S.timeTraveler = true; banner('Secret entdeckt!', 'Ahmed – ein Zeitreisender aus der Zukunft'); sfx('quest'); save(); }
+    const who = this.name.split(',')[0];
+    talk([
+      { who, text: 'Ayo, Bro! Endlich mal einer, der normal aussieht … nee warte, du hast ja so ’nen Rock an. Digga.' },
+      { who, text: 'Ich schwör, ich bin zeitgereist. War in so ’nem Escape Room, hab auf ’nen komischen goldenen Knopf gedrückt – und zack: Antike. Komplett lost, Bruder.' },
+      { who, text: 'Hier gibt’s kein WLAN, keine Steckdosen, nicht mal Pommes. Mein Handy hat noch 2 %. Das ist so cringe, ich schwör.' },
+      { who, text: 'Aber euer Zeus ist lowkey mein Lieblings-Influencer. Der Typ schießt einfach Blitze. Sheesh! 🔥', opts: [
+        { label: 'Woher kommst du genau?', fn: () => talk([{ who, text: 'Aus dem Jahr 2026, Bro. Da gibt’s Autos, Handys, Döner und Shorts auf TikTok. Ihr habt … Ziegen. Respekt trotzdem, ehrlich.' }]) },
+        { label: 'Was ist ein Handy?', fn: () => talk([{ who, text: 'Digga … das ist so ein Stein, der leuchtet und in dem alle Menschen der Welt drin sind. Und Katzenvideos. Erklär ich dir ein andermal, okay?' }]) },
+        { label: 'Kann ich dir helfen?', fn: () => { if (!S.ttGift) { S.ttGift = true; player.hp = player.maxHp; player.stamina = 100; player.potions += 3; save(); talk([{ who, text: 'Wenn du ’ne Zeitmaschine findest, sag Bescheid! Hier, nimm meinen letzten Energy-Drink – Ehrenmann-Move. (Volle Gesundheit und 3 × Ambrosia)' }]); } else talk([{ who, text: 'Du hast mir schon geholfen, Bro. Einfach mit mir chillen reicht. No cap.' }]); } },
+        { label: 'Tschüss!', fn: () => talk([{ who, text: 'Bleib cremig, Bro! Und wenn du ’nen goldenen Knopf siehst – NICHT drücken. 😤' }]) }] }]);
+  });
+  // Jogginganzug mit Streifen, Cap, Goldkette und Bauchtasche
+  const H = n.h, blk = lam(0x111114), wht = lam(0xf0f0f0), gold = lam(0xffd040, 0x5a4000);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.14, 0.09, 12), blk); cap.position.set(0, 0.19, 0); H.head.add(cap);
+  const brim = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.018, 0.14), blk); brim.position.set(0, 0.15, 0.15); H.head.add(brim);
+  const logo = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.01), wht); logo.position.set(0, 0.2, 0.135); H.head.add(logo);
+  const chain = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.016, 6, 16), gold); chain.position.set(0, 1.42, 0.1); chain.rotation.x = 1.15; H.root.add(chain);
+  const bag = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, 0.08), lam(0x2a2a30)); bag.position.set(0.04, 1.18, 0.2); bag.rotation.z = -0.35; H.root.add(bag);
+  const strap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.6, 0.02), lam(0x2a2a30)); strap.position.set(0, 1.3, 0.17); strap.rotation.z = 0.75; H.root.add(strap);
+  for (const [leg, sx] of [[H.legL, 1], [H.legR, -1]]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.42, 0.02), wht); st.position.set(sx * 0.085, -0.22, 0); leg.add(st); }
+}
 function buildSecretPlaces() {
+  buildTimeTraveler();
   const mk = (d, spot) => { if (!spot) return; d.at = spot; d.hidden = true; buildDungeonInterior(d); buildHiddenEntrance(d); };
   // Mondtempel der Selene – nur nachts geöffnet
   const moon = { key: 'mondtempel', name: 'Mondtempel der Selene', sub: 'Nur im Mondlicht öffnen sich seine Tore', theme: 'moon', rooms: 3, enemies: ['schatten', 'harpyie'], boss: 'dryade', bossOver: { name: 'Hüterin des Mondes', hp: 900, dmg: 22, boss: true, money: [260, 260] }, reward: 'mondbogen', req: () => isNight(), reqMsg: 'Die silbernen Tore sind fest verschlossen. Sie öffnen sich nur nachts (20 bis 5 Uhr).' };

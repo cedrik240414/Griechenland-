@@ -141,6 +141,7 @@ Im Heldenmenü (I → Ausrüstung → Rüstung) wechselst du jederzeit zwischen 
 
 ## Piraten & Seeschlachten
 
+- **Secret:** Auf dem Hügel nordwestlich von Ephesos (über der Bucht) steht **Ahmed, der Zeitreisende** im Jogginganzug mit Cap und Goldkette. Er redet wie ein Jugendlicher von heute, erzählt, wie er aus dem Jahr 2026 in die Antike gereist ist – und schenkt dir seinen letzten Energy-Drink.
 - **Piratenschiffe** kreuzen durch die Ägäis und greifen dich an, wenn du segelst. Sie schießen Brandkugeln auf dein Schiff. Der Rumpf wird angezeigt, und der Schiffsbauer repariert ihn für 30 Drachmen.
 - **Schiffsgeschütz:** Beim Segeln feuert ⚔ einen Brandbolzen in Blickrichtung.
 - **Entern:** Ist ein Schiff schwer beschädigt, fahr heran und drücke E. Du kämpfst an Deck gegen die Mannschaft samt Kapitän, nimmst die Beute und kehrst mit E auf dein Schiff zurück.
