@@ -1746,7 +1746,7 @@ function questTarget() {
 // ---------- Speichern ----------
 function saveData() {
     const sp = curD ? { x: curD.out[0], z: curD.out[1] } : player.pos;
-  return ({ v: 3, S, p: { x: sp.x, z: sp.z, hp: player.hp, maxHp: player.maxHp, money: player.money, potions: player.potions, dmg: player.dmg, blessed: player.blessed, hasArmor: player.hasArmor, hasBlade: player.hasBlade, relics: player.relics, shieldTier: player.shieldTier, gear: player.gear, hasShip: player.hasShip, chiron: player.chiron, wTier: player.wTier, aTier: player.aTier, horse: player.horse, horses: player.horses, prevRide: player.prevRide, weapons: player.weapons, javelins: player.javelins, shieldEq: player.shieldEq, bowEq: player.bowEq, bows: player.bows, shipTier: player.shipTier, wanted: player.wanted, allies: allies.map(a => ({ type: a.type, hp: Math.round(a.hp) })), up: player.up, skins: player.skins, skin: player.skin } });
+  return ({ v: 3, S, p: { x: sp.x, z: sp.z, hp: player.hp, maxHp: player.maxHp, money: player.money, potions: player.potions, dmg: player.dmg, blessed: player.blessed, hasArmor: player.hasArmor, hasBlade: player.hasBlade, relics: player.relics, shieldTier: player.shieldTier, gear: player.gear, hasShip: player.hasShip, chiron: player.chiron, wTier: player.wTier, aTier: player.aTier, horse: player.horse, horses: player.horses, prevRide: player.prevRide, weapons: player.weapons, armors: player.armors, javelins: player.javelins, shieldEq: player.shieldEq, bowEq: player.bowEq, bows: player.bows, shipTier: player.shipTier, wanted: player.wanted, allies: allies.map(a => ({ type: a.type, hp: Math.round(a.hp) })), up: player.up, skins: player.skins, skin: player.skin } });
 }
 function save() {
   try { localStorage.setItem(saveKey(), JSON.stringify(saveData())); } catch (e) { /* ignorieren */ }
@@ -2333,7 +2333,7 @@ function updateEnemy(e, dt) {
     const tx = e.tx - e.x, tz = e.tz - e.z, td = Math.hypot(tx, tz);
     if (td > 0.8) { mvx = tx / td; mvz = tz / td; spd = D.speed * 0.3; }
     const homeD = Math.hypot(e.x - e.home[0], e.z - e.home[1]);
-    if (d < D.aggro && !player.dead && !player.flying && !player.adminFly && !player.bird && !player.sailing && !(player.swimming && !D.fly) && homeD < 90 && Math.abs(P.y - e.y) < 12) e.state = 'chase';
+    if (d < D.aggro * (ARMORS[player.aTier || 0].shadow ? 0.5 : 1) && !player.dead && !player.flying && !player.adminFly && !player.bird && !player.sailing && !(player.swimming && !D.fly) && homeD < 90 && Math.abs(P.y - e.y) < 12) e.state = 'chase';
   } else if (e.state === 'chase') {
     const homeD = Math.hypot(e.x - e.home[0], e.z - e.home[1]);
     if (player.dead || player.flying || player.adminFly || player.bird || player.sailing || d > D.aggro * 2.5 || homeD > (D.hunter ? 1e9 : D.boss ? 40 : e.type === 'gigant' ? 70 : D.charge ? 30 : 110)) { e.state = 'idle'; e.tx = e.home[0]; e.tz = e.home[1]; if (e.type !== 'gigant') e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.5); }
@@ -2469,7 +2469,7 @@ function refreshHeroLook() {
   hero.root.position.copy(p); hero.root.rotation.y = r; scene.add(hero.root);
   netSendLook();
 }
-function heroLook() { ownWeapons(); const gr = player.gear || []; const sk = (SKINS.find(k => k.id === player.skin) || SKINS[0]).look; return Object.assign({ tunic: 0x24456e, armor: (player.aTier ? ARMORS[player.aTier].col : null) || (player.hasArmor ? 0xb98d3a : null), helmet: true, helmetCol: gr.includes('hadeshelm') ? 0x2a2a34 : (player.aTier >= 2 || player.hasArmor) ? 0xc9a24a : 0x8f6f45, crest: gr.includes('hadeshelm') ? 0x3a80ff : 0xa01818, bracers: 0x5a3a1e, beard: true, beardCol: 0x3a2414, skin: 0xc8946a, shield: curShield() !== 0, shieldCol: (SHIELDS[curShield()].col || 0x8a6a3a), shieldEmblem: (SHIELDS[curShield()].emb || 0x1c3a7a), bowCol: BOWS[curBow()].col, weapon: (WEAPONS[player.wTier || 0].model || 'sword'), cape: CAPE_COLORS[nameHash(heroName()) % CAPE_COLORS.length], pants: 0x2e2a26, belt: 0x6a4424, greaves: player.hasArmor || player.aTier >= 2, hair: 0x2a1a0e }, sk, player.bowMode ? { weapon: 'bow' } : player.blitzMode ? { weapon: 'keraunos' } : player.javMode ? { weapon: 'javelin' } : {}, { helmet: true }); }
+function heroLook() { ownWeapons(); ownArmors(); const gr = player.gear || []; const sk = (SKINS.find(k => k.id === player.skin) || SKINS[0]).look; return Object.assign({ tunic: 0x24456e, armor: (player.aTier ? ARMORS[player.aTier].col : null) || (player.hasArmor ? 0xb98d3a : null), helmet: true, helmetCol: gr.includes('hadeshelm') ? 0x2a2a34 : (player.aTier >= 2 || player.hasArmor) ? 0xc9a24a : 0x8f6f45, crest: gr.includes('hadeshelm') ? 0x3a80ff : 0xa01818, bracers: 0x5a3a1e, beard: true, beardCol: 0x3a2414, skin: 0xc8946a, shield: curShield() !== 0, shieldCol: (SHIELDS[curShield()].col || 0x8a6a3a), shieldEmblem: (SHIELDS[curShield()].emb || 0x1c3a7a), bowCol: BOWS[curBow()].col, weapon: (WEAPONS[player.wTier || 0].model || 'sword'), cape: CAPE_COLORS[nameHash(heroName()) % CAPE_COLORS.length], pants: 0x2e2a26, belt: 0x6a4424, greaves: player.hasArmor || player.aTier >= 2, hair: 0x2a1a0e }, sk, ARMORS[player.aTier || 0].shadow ? SHADOW_LOOK : {}, player.bowMode ? { weapon: 'bow' } : player.blitzMode ? { weapon: 'keraunos' } : player.javMode ? { weapon: 'javelin' } : {}, { helmet: true }); }
 
 // ---------- Sammelobjekte ----------
 const ampGeo = (() => { const pts = []; const prof = [[0, 0], [0.18, 0.02], [0.3, 0.25], [0.36, 0.55], [0.3, 0.85], [0.14, 1.0], [0.1, 1.15], [0.16, 1.22], [0.0, 1.22]]; for (const [r, y] of prof) pts.push(new THREE.Vector2(r, y)); return new THREE.LatheGeometry(pts, 12); })();
@@ -3783,7 +3783,21 @@ const ARMORS = [
   { name: 'Schuppenpanzer', cost: 160, red: 0.2, hp: 40, col: 0x8a7a5a }, { name: 'Hoplitenrüstung', cost: 320, red: 0.3, hp: 70, col: 0xd8b050 },
   { name: 'Rüstung des Achilles (legendär)', cost: 0, red: 0.45, hp: 130, col: 0xf0c850, legend: true },
   { name: 'Rüstung des Olymp (göttlich)', cost: 0, red: 0.6, hp: 250, col: 0xfff6d8, legend: true, god: true },
+  { name: 'Rüstung der Schattengilde (legendär)', cost: 0, red: 0.42, hp: 110, col: 0x24212a, legend: true, shadow: true },
 ];
+// Rüstungen: wer eine hat, behält sie und kann im Heldenmenü wechseln
+function ownArmors() {
+  if (!player.armors) { player.armors = []; for (let i = 0; i <= (player.aTier || 0); i++) if (!ARMORS[i].legend) player.armors.push(i); if (S.arenaWon) player.armors.push(ARMORS.findIndex(a => a.name.startsWith('Rüstung des Achilles'))); }
+  const cur = player.aTier || 0; if (!player.armors.includes(cur)) player.armors.push(cur);
+  return player.armors;
+}
+function setArmor(i) {
+  const old = ARMORS[player.aTier || 0].hp, A = ARMORS[i]; if (!A) return;
+  ownArmors(); if (!player.armors.includes(i)) player.armors.push(i);
+  player.aTier = i; player.maxHp += A.hp - old; player.hp = Math.min(player.hp, player.maxHp); if (player.hp <= 0) player.hp = 1;
+  refreshHeroLook(); save();
+}
+const SHADOW_LOOK = { tunic: 0x18171c, armor: 0x2a2630, helmetCol: 0x1a1a1e, crest: 0x6a0a0a, cape: 0x3a0a0a, pants: 0x141418, belt: 0x2a1414, shieldEmblem: 0x6a0a0a };
 const SHIPS = [
   null, { name: 'Fischerboot', cost: 80, speed: [16, 22], scale: 0.6, sail: 0xd8d0b8 },
   { name: 'Handelsschiff', cost: 200, speed: [22, 30], scale: 0.85, sail: 0xf2ead6 },
@@ -4324,7 +4338,7 @@ function talkGodSmith() {
   const best = ARMORS.length - 1, A = ARMORS[best];
   const opts = [];
   if (!A.god) {} 
-  if ((player.aTier || 0) !== ARMORS.findIndex(a => a.god)) opts.push({ label: 'Rüstung des Olymp (−60 % Schaden, +250 Leben) – 6000 Drachmen', fn: () => { const gi = ARMORS.findIndex(a => a.god); if (spend(6000)) { const old = ARMORS[player.aTier || 0].hp; player.aTier = gi; player.maxHp += ARMORS[gi].hp - old; player.hp = player.maxHp; refreshHeroLook(); banner('Rüstung des Olymp', 'Die beste Rüstung aller Welten.'); save(); } } });
+  if (!ownArmors().includes(ARMORS.findIndex(a => a.god))) opts.push({ label: 'Rüstung des Olymp (−60 % Schaden, +250 Leben) – 6000 Drachmen', fn: () => { const gi = ARMORS.findIndex(a => a.god); if (spend(6000)) { const old = ARMORS[player.aTier || 0].hp; player.aTier = gi; player.maxHp += ARMORS[gi].hp - old; player.hp = player.maxHp; refreshHeroLook(); banner('Rüstung des Olymp', 'Die beste Rüstung aller Welten.'); save(); } } });
   opts.push({ label: 'Auf Wiedersehen', fn: () => { } });
   talk([{ who: 'Hephaistos', text: 'Hier oben schmiede ich mit dem Feuer der Sterne.', opts }]);
 }
@@ -4981,7 +4995,7 @@ function talkSmith() {
   opts.push({ label: 'Wurfspeere: 10 Stück – 60 Drachmen (du hast ' + (player.javelins || 0) + ')', fn: () => { if (spend(60)) { player.javelins = (player.javelins || 0) + 10; toast('10 Wurfspeere! X wechselt zu den Wurfspeeren.', 'gold'); save(); } talkSmith(); } });
   if ((player.shieldTier || 0) < 1) opts.push({ label: 'Schild: Holzschild (Blocken möglich) – 40 Drachmen', fn: () => { if (spend(40)) { player.shieldTier = 1; player.shieldEq = 1; toast('Holzschild! Rechte Maustaste / 🛡 zum Blocken', 'gold'); refreshHeroLook(); save(); } talkSmith(); } });
   if ((player.shieldTier || 0) < 2) opts.push({ label: 'Schild: Bronzeschild (blockt deutlich mehr) – 150 Drachmen', fn: () => { if (spend(150)) { player.shieldTier = 2; player.shieldEq = 2; toast('Bronzeschild angelegt!', 'gold'); refreshHeroLook(); save(); } talkSmith(); } });
-  ARMORS.forEach((a, i) => { if (i > (player.aTier || 0) && !a.legend) opts.push({ label: 'Rüstung: ' + a.name + ' (−' + Math.round(a.red * 100) + ' % Schaden, +' + a.hp + ' Leben) – ' + a.cost + ' Drachmen', fn: () => { if (spend(a.cost)) { player.maxHp += a.hp - ARMORS[player.aTier || 0].hp; player.aTier = i; player.hp = player.maxHp; toast('Neue Rüstung: ' + a.name, 'gold'); refreshHeroLook(); save(); } talkSmith(); } }); });
+  ARMORS.forEach((a, i) => { if (!ownArmors().includes(i) && i > Math.max(...ownArmors().filter(j => !ARMORS[j].legend)) && !a.legend) opts.push({ label: 'Rüstung: ' + a.name + ' (−' + Math.round(a.red * 100) + ' % Schaden, +' + a.hp + ' Leben) – ' + a.cost + ' Drachmen', fn: () => { if (spend(a.cost)) { player.maxHp += a.hp - ARMORS[player.aTier || 0].hp; player.aTier = i; player.hp = player.maxHp; toast('Neue Rüstung: ' + a.name, 'gold'); refreshHeroLook(); save(); } talkSmith(); } }); });
   opts.push({ label: 'Auf Wiedersehen', fn: () => { } });
   talk([{ who: 'Schmied Hephaistion', text: 'Klirr, klirr! Deine Waffe: ' + WEAPONS[player.wTier || 0].name + ', deine Rüstung: ' + ARMORS[player.aTier || 0].name + ', dein Schild: ' + ['keiner', 'Holzschild', 'Bronzeschild'][player.shieldTier || 0] + '.' + (opts.length === 1 ? ' Du trägst schon das Beste, was ich schmieden kann!' : ' Was soll ich dir schmieden?'), opts }]);
 }
@@ -5392,6 +5406,8 @@ function renderEquip(body) {
   const gs = sec('🛡 SCHILD');
   for (const k of ownedShields()) { const SD = SHIELDS[k]; card(gs, SD.icon, SD.name, SD.desc, curShield() === k, () => { player.shieldEq = k; refreshHeroLook(); save(); renderHero(); toast(k === 0 ? 'Schild abgelegt' : SD.name + ' angelegt', 'gold'); }); }
   if (ownedShields().length === 1) { const h = document.createElement('div'); h.className = 'ahint'; h.textContent = 'Schilde verkauft der Schmied (Holz 40, Bronze 150 Drachmen).'; body.appendChild(h); }
+  const ga = sec('🥋 RÜSTUNG');
+  for (const i of ownArmors().slice().sort((a, b) => a - b)) { const A = ARMORS[i]; card(ga, A.shadow ? '🗡' : A.god ? '✨' : A.legend ? '🏆' : i ? '🥋' : '👕', A.name.split(' (')[0], '−' + Math.round(A.red * 100) + ' % Schaden · +' + A.hp + ' Leben' + (A.shadow ? ' · Gegner bemerken dich später' : ''), (player.aTier || 0) === i, () => { setArmor(i); renderHero(); toast(A.name.split(' (')[0] + ' angelegt', 'gold'); }); }
 }
 function toggleHero() {
   heroOpen = !heroOpen;
@@ -5698,10 +5714,16 @@ const CONTRACTS = [
 function talkGuild() {
   const n = S.contractN || 0;
   if (S.bounty && S.bounty.contract) { talk([{ who: 'Meisterin der Schatten', text: 'Dein Ziel ist ' + S.bounty.name + '. Kehre erst zurück, wenn der Auftrag erledigt ist. Sein Versteck ist auf deiner Karte mit ☠ markiert.', opts: [{ label: 'Auftrag abbrechen', fn: () => cancelBounty() }, { label: 'Ich gehe', fn: () => { } }] }]); return; }
-  if (n >= CONTRACTS.length) { talk([{ who: 'Meisterin der Schatten', text: 'Du bist jetzt einer von uns – ein Meister der Schatten. Das Gewand der Gilde steht dir zu (Heldenmenü → Skins).' }]); return; }
+  const si = ARMORS.findIndex(a => a.shadow), hasShadow = ownArmors().includes(si);
+  if (n >= CONTRACTS.length) {
+    if (!hasShadow) { setArmor(si); banner('Rüstung der Schattengilde', 'Schwarzes Leder und dunkler Stahl: −42 % Schaden, +110 Leben, Gegner bemerken dich erst spät.'); talk([{ who: 'Meisterin der Schatten', text: 'Du hast alle Aufträge erfüllt. Nimm die Rüstung der Schattengilde – sie ist leicht wie ein Schatten und hart wie Stahl. Du kannst sie im Heldenmenü unter Ausrüstung wechseln.' }]); return; }
+    talk([{ who: 'Meisterin der Schatten', text: 'Du bist jetzt einer von uns – ein Meister der Schatten. Das Gewand der Gilde steht dir zu (Heldenmenü → Skins), und die Rüstung der Schattengilde trägst du bereits bei dir.' }]); return;
+  }
+  const buyArmor = !hasShadow && n >= 1 ? [{ label: '🗡 Rüstung der Schattengilde kaufen – 2500 Drachmen (nach allen 6 Aufträgen gratis)', fn: () => { if (spend(2500)) { setArmor(si); banner('Rüstung der Schattengilde', '−42 % Schaden, +110 Leben, Gegner bemerken dich erst spät.'); } } }] : [];
   const C = CONTRACTS[n];
   talk([{ who: 'Meisterin der Schatten', text: (n === 0 ? 'Niemand findet uns, außer wir wollen es. Du hast uns gefunden – also bist du nützlich. ' : '') + 'Auftrag ' + (n + 1) + ' von ' + CONTRACTS.length + ': ' + C.text + ' Belohnung: ' + C.reward + ' Drachmen.', opts: [
     { label: 'Auftrag annehmen', fn: () => { if (S.bounty) { toast('Erledige zuerst dein offenes Kopfgeld.'); return; } const L = LOCS[C.at]; const a = rand() * 6.28; let x = L.x + Math.cos(a) * (L.r + 40), z = L.z + Math.sin(a) * (L.r + 40); for (let k = 0; k < 40 && heightAt(x, z) < 2; k++) { x = L.x + rr(-120, 120); z = L.z + rr(-120, 120); } acceptBounty({ name: C.name, x, z, reward: C.reward, contract: true }); } },
+    ...buyArmor,
     { label: 'Nicht jetzt', fn: () => { } }] }]);
 }
 function buildSecretPlaces() {
