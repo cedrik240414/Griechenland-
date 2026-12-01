@@ -4503,6 +4503,52 @@ function dragonBreath() {
   for (const e of enemies) { if (e.dead) continue; const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz); if (d < 22 + (e.def.hitR || 0) && (dx * fx + dz * fz) / (d || 1) > 0.55 && Math.abs(e.y - P.y) < 14) { damageEnemy(e, 160 + playerDamage() * 1.2); if (!e.dead && !e.def.boss) e.stunT = 1; } }
   for (const s of SEA_SHIPS) { if (s.sunk) continue; if (Math.hypot(s.x - P.x, s.z - P.z) < 24) shipShotHit({ x: s.x, y: 2, z: s.z }, 120); }
 }
+// Feuerkugeln des Drachen: fliegen aus dem Maul, zielen automatisch auf Gegner vor dir und explodieren mit Flächenschaden
+const FIREBALLS = [];
+function dragonFireball() {
+  const t = clock.elapsedTime;
+  if (player.form !== 'drache') return;
+  if ((player.fbCd || 0) > t) return; player.fbCd = t + 0.45;
+  const M2 = dragonM, P = player.pos, o = new V3();
+  if (M2) { M2.root.updateMatrixWorld(true); M2.head.getWorldPosition(o); } else o.set(P.x, P.y + 3.5, P.z);
+  const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
+  o.x += fx * 1.5; o.z += fz * 1.5;
+  // Ziel: nächster Gegner im Blickkegel, sonst geradeaus (in der Luft leicht nach unten)
+  let best = null, bd = 1e9;
+  for (const e of enemies) { if (e.dead) continue; const dx = e.x - o.x, dz = e.z - o.z, d = Math.hypot(dx, dz); if (d < 110 && d > 2 && (dx * fx + dz * fz) / d > 0.82 && d < bd) { bd = d; best = e; } }
+  const dir = new V3();
+  if (best) dir.set(best.x - o.x, (best.y + 1.5 + (best.def.hitR || 0) * 0.4) - o.y, best.z - o.z).normalize();
+  else dir.set(fx, player.onGround ? 0.02 : -0.22, fz).normalize();
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(G.sphere, new THREE.MeshBasicMaterial({ color: 0xfff0a0 })); core.scale.setScalar(0.75); g.add(core);
+  const mid = new THREE.Mesh(G.sphere, new THREE.MeshBasicMaterial({ color: 0xff9a20, transparent: true, opacity: 0.85, depthWrite: false })); mid.scale.setScalar(1.25); g.add(mid);
+  const out = new THREE.Mesh(G.sphere, new THREE.MeshBasicMaterial({ color: 0xff4a08, transparent: true, opacity: 0.4, depthWrite: false })); out.scale.setScalar(1.9); g.add(out);
+  g.position.copy(o); scene.add(g);
+  FIREBALLS.push({ g, mid, out, v: dir.multiplyScalar(105), life: 2.6, trailT: 0 });
+  sfx('zap'); player.atkAnim = 1;
+}
+function fireballBoom(x, y, z) {
+  const b = new THREE.Mesh(G.sphere, new THREE.MeshBasicMaterial({ color: 0xff7a18, transparent: true, opacity: 0.9, depthWrite: false }));
+  b.position.set(x, y, z); scene.add(b); FIREBALLS.push({ boom: b, t: 0 });
+  sfx('hit'); flash = Math.max(flash, 0.15);
+  for (const e of enemies) { if (e.dead) continue; const d = Math.hypot(e.x - x, e.z - z, (e.y + 1) - y); if (d < 7 + (e.def.hitR || 0)) { damageEnemy(e, Math.round((140 + playerDamage()) * (d < 3 + (e.def.hitR || 0) ? 1 : 0.6))); if (!e.dead && !e.def.boss) e.stunT = Math.max(e.stunT || 0, 0.6); } }
+  for (const s of SEA_SHIPS) { if (s.sunk) continue; if (Math.hypot(s.x - x, s.z - z) < 14 && y < 12) shipShotHit({ x: s.x, y: 2, z: s.z }, 90); }
+}
+function updateFireballs(dt) {
+  for (let i = FIREBALLS.length - 1; i >= 0; i--) {
+    const f = FIREBALLS[i];
+    if (f.boom) { f.t += dt; const k = f.t / 0.45; f.boom.scale.setScalar(1.5 + k * 8); f.boom.material.opacity = 0.9 * (1 - k); if (k >= 1) { scene.remove(f.boom); f.boom.material.dispose(); FIREBALLS.splice(i, 1); } continue; }
+    if (f.puff) { f.t -= dt; f.puff.material.opacity = Math.max(0, f.t / 0.4) * 0.6; f.puff.scale.multiplyScalar(1 + dt * 1.5); f.puff.position.y += dt * 1.5; if (f.t <= 0) { scene.remove(f.puff); f.puff.material.dispose(); FIREBALLS.splice(i, 1); } continue; }
+    f.life -= dt; const p = f.g.position; p.addScaledVector(f.v, dt); f.v.y -= dt * 4;
+    const fl = 1 + Math.sin(clock.elapsedTime * 40 + i) * 0.12; f.mid.scale.setScalar(1.25 * fl); f.out.scale.setScalar(1.9 / fl);
+    if ((f.trailT -= dt) <= 0) { f.trailT = 0.03; const m = new THREE.Mesh(G.sphere, new THREE.MeshBasicMaterial({ color: Math.random() < 0.5 ? 0xff8a20 : 0x60402a, transparent: true, opacity: 0.6, depthWrite: false })); m.position.copy(p); m.scale.setScalar(0.9); scene.add(m); FIREBALLS.push({ puff: m, t: 0.4 }); }
+    let hit = f.life <= 0;
+    if (!hit) for (const e of enemies) { if (e.dead) continue; if (Math.hypot(e.x - p.x, e.z - p.z) < 1.6 + (e.def.hitR || 0) && p.y > e.y - 1 && p.y < e.y + 3.5 + (e.def.hitR || 0) * 1.5) { hit = true; break; } }
+    const floor = curD ? -1e9 : Math.max(groundAt(p.x, p.z), player.realm ? REALM.Y - 3.6 : -1);
+    if (!hit && p.y <= floor + 0.4) hit = true;
+    if (hit) { scene.remove(f.g); for (const c of f.g.children) c.material.dispose(); FIREBALLS.splice(i, 1); fireballBoom(p.x, p.y, p.z); }
+  }
+}
 function dragonBoost() {
   const t = clock.elapsedTime;
   if ((player.boostCd || 0) > t) { toast('Boost lädt noch … (' + Math.ceil(player.boostCd - t) + ' s)'); return; }
@@ -5223,7 +5269,7 @@ addEventListener('keydown', (e) => {
   if (k === 'KeyR' && !player.flying && !player.sailing) { if (player.mounted) dismount(); else { if (HORSES[player.horse].siege) { player.horse = player.prevRide && player.horses.includes(player.prevRide) ? player.prevRide : 'gaul'; setHorseModel(); } mount(); } }
   if (k === 'KeyN' && !player.flying && !player.sailing) summonSiege();
   if (k === 'KeyF') { if (player.potions > 0 && player.hp < player.maxHp) { player.potions--; player.hp = Math.min(player.maxHp, player.hp + 60); sfx('drink'); floatText(player.pos.x, player.pos.y + 2.4, player.pos.z, '+60', '#7aff8a'); } else if (player.potions <= 0) toast('Keine Ambrosia mehr. Kleon in Athen verkauft welche.'); }
-  if (k === 'KeyQ') zeusBolt();
+  if (k === 'KeyQ') { if (player.form === 'drache') dragonFireball(); else zeusBolt(); }
   if (k === 'KeyP') toggleAdmin();
   if (k === 'KeyI' || (k === 'Escape' && heroOpen)) { toggleHero(); return; }
   if (adminOpen || heroOpen) return;
@@ -6274,6 +6320,7 @@ function setupTouch() {
   mk('use', 'E', 'mid gold', () => pressKey('KeyE', true), () => pressKey('KeyE', false));
   mk('dn', '⤓', 'mid', () => pressKey('KeyC', true), () => pressKey('KeyC', false));
   mk('roll', '💨', 'mid', () => dodge());
+  mk('fb', '☄️', 'mid', () => dragonFireball());
   const side = [['Y', '🌟', 'KeyY'], ['L', '⚔', 'KeyL'], ['O', '📯', 'KeyO'], ['N', '🪨', 'KeyN'], ['I', '🎒', 'KeyI'], ['V', '⚡↗', 'KeyV'], ['U', '🦅', 'KeyU'], ['J', '🧜', 'KeyJ'], ['K', '♐', 'KeyK'], ['R', '🐎', 'KeyR'], ['F', '✚', 'KeyF'], ['Q', '⚡', 'KeyQ'], ['T', '🪽', 'KeyT'], ['B', '⛵', 'KeyB'], ['G', '🐍', 'KeyG'], ['M', '🗺', 'KeyM'], ['C', '💬', null], ['P', '⚙', 'KeyP']];
   const col = document.createElement('div'); col.id = 'tCol'; ui.appendChild(col);
   const COL = ['L', 'R', 'N', 'M', 'wpn', 'V', 'U', 'J', 'K', 'Y'];
@@ -6304,7 +6351,7 @@ function updateTouchUI() {
   if (!TOUCH.on) return;
   const show = (id, v) => { v = !!v; const b = TOUCH.btns[id]; if (b && (b.style.display === 'none') === v) b.style.display = v ? '' : 'none'; };
   const fly = player.flying || player.adminFly || player.bird;
-  show('dn', fly || player.form === 'drache'); show('sQ', player.blessed); show('sT', player.gear.includes('pegasus')); show('sG', player.gear.includes('pegasus'));
+  show('dn', fly || player.form === 'drache'); show('fb', player.form === 'drache'); show('sQ', player.blessed && player.form !== 'drache'); show('sT', player.gear.includes('pegasus')); show('sG', player.gear.includes('pegasus'));
   show('sY', player.gear.includes('titanform') || player.gear.includes('olympdrache')); show('sN', ownedSieges().length > 0); show('sO', allies.length > 0); show('roll', !fly && !player.sailing && !player.mounted); show('sB', player.hasShip); show('sV', player.gear.includes('keraunos')); show('sU', player.gear.includes('blitzvogel')); show('sJ', player.gear.includes('sirene')); show('sK', player.gear.includes('kentaur')); show('sC', NET.online); show('sP', !!(NET.account && NET.account.admin));
   show('use', !!nearInter || !!dialog || player.sailing);
   { const b = TOUCH.btns.use; if (b) { const lab = player.sailing && !nearInter && !dialog ? '⚓' : 'E'; if (b.textContent !== lab) b.textContent = lab; } }
@@ -6857,7 +6904,7 @@ function updateHUD() {
   const ab = [];
   ab.push(player.mounted ? '[R] Absteigen' : '[R] ' + HORSES[player.horse || 'gaul'].name);
   if (ownedSieges().length) ab.push(player.mounted && HORSES[player.horse].siege ? '[N] Kriegsgerät abstellen' : '[N] Kriegsgerät');
-  if (player.form === 'drache') ab.push((player.boostCd || 0) > clock.elapsedTime ? 'Boost ' + Math.ceil(player.boostCd - clock.elapsedTime) + ' s' : '[X] 🚀 Boost'); else ab.push('[X] ' + (player.bowMode ? (player.gear.includes('keraunos') ? 'Keraunos' : 'Schwert') : player.blitzMode ? 'Schwert' : 'Bogen'), '[I] Held');
+  if (player.form === 'drache') ab.push((player.boostCd || 0) > clock.elapsedTime ? 'Boost ' + Math.ceil(player.boostCd - clock.elapsedTime) + ' s' : '[X] 🚀 Boost'); if (player.form === 'drache') ab.push('[Q] ☄️ Feuerkugel'); else ab.push('[X] ' + (player.bowMode ? (player.gear.includes('keraunos') ? 'Keraunos' : 'Schwert') : player.blitzMode ? 'Schwert' : 'Bogen'), '[I] Held');
   if (player.gear.includes('keraunos')) ab.push(player.blitzCd > 0 ? 'Blitz ' + player.blitzCd.toFixed(1) + ' s' : '[V] Blitz werfen');
   if (player.gear.includes('blitzvogel')) ab.push(player.bird ? '[U] Zurückverwandeln' : '[U] Blitzadler');
   if (player.gear.includes('sirene')) ab.push(player.form === 'siren' ? '[J] Zurückverwandeln' : '[J] Sirene');
@@ -6902,7 +6949,7 @@ function loop() {
     updatePlayer(dt);
     for (const e of enemies) updateEnemy(e, dt);
     updateNPCs(dt);
-    updateRemotes(dt); updateSleep(dt); netSend(dt); updateAllies(dt); updateWanted(dt); updateArrows(dt); updateOly(dt); updateStrikes(dt); updateSirens(dt); updateForms(dt);
+    updateRemotes(dt); updateSleep(dt); netSend(dt); updateAllies(dt); updateWanted(dt); updateArrows(dt); updateFireballs(dt); updateOly(dt); updateStrikes(dt); updateSirens(dt); updateForms(dt);
     updatePickups(dt, t);
     updateSky(dt);
     animateWorld(dt, t);
@@ -7010,10 +7057,15 @@ function init() {
   autoContinueAfterUpdate();
   $('dlgClose').onclick = (e) => { e.stopPropagation(); dialog = null; renderDialog(); };
   $('heroClose').onclick = (e) => { e.stopPropagation(); if (heroOpen) toggleHero(); };
-  $('btnNew').onclick = () => startGame(false);
+  $('btnNew').onclick = () => {
+    $('newConfirmTxt').textContent = loadSave() ? 'Dein bisheriger Spielstand (Fortschritt, Gold, Ausrüstung) wird überschrieben und ist dann weg.' : 'Ein neues Abenteuer beginnt in Athen.';
+    $('newConfirm').classList.remove('hidden');
+  };
+  $('newNo').onclick = () => $('newConfirm').classList.add('hidden');
+  $('newYes').onclick = () => { $('newConfirm').classList.add('hidden'); startGame(false); };
   const qb = $('btnQual'); if (qb) { const lbl = () => qb.textContent = QUALITY === 'hoch' ? 'Hoch' : 'Mittel (schneller)'; lbl(); qb.onclick = () => { setQuality(QUALITY === 'hoch' ? 'mittel' : 'hoch'); lbl(); }; }
   $('btnLoad').onclick = () => startGame(true);
-  window.__hellas = { startSleep, wakeUp, netHandle, dragon: () => dragonM, hurtPlayer, save, dragonBreath, chooseMightyForm, groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
+  window.__hellas = { dragonFireball, FIREBALLS, startSleep, wakeUp, netHandle, dragon: () => dragonM, hurtPlayer, save, dragonBreath, chooseMightyForm, groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
   loop();
 }
 setTimeout(init, 30);

@@ -65,7 +65,7 @@
   .tbtn.big { width:96px; height:96px; right:calc(34px + env(safe-area-inset-right)); bottom:40px; font-size:40px; }
   .tbtn.mid { width:64px; height:64px; }
   .tbtn.gold { color:var(--gold); font-family:'Cinzel',serif; font-weight:700; }
-  #tb_blk { right:150px; bottom:34px; } #tb_jmp { right:140px; bottom:118px; } #tb_use { right:56px; bottom:150px; } #tb_dn { right:214px; bottom:110px; } #tb_roll { right:236px; bottom:30px; }
+  #tb_blk { right:150px; bottom:34px; } #tb_jmp { right:140px; bottom:118px; } #tb_use { right:56px; bottom:150px; } #tb_dn { right:214px; bottom:110px; } #tb_roll { right:236px; bottom:30px; } #tb_fb { right:226px; bottom:190px; }
   .tbtn.small { width:46px; height:46px; font-size:20px; right:calc(18px + env(safe-area-inset-right)); }
   #tCol { position:absolute; top:228px; right:calc(18px + env(safe-area-inset-right)); display:flex; flex-direction:column; flex-wrap:wrap-reverse; align-content:flex-start; max-height:calc(100vh - 390px); max-height:calc(100dvh - 390px); gap:7px; pointer-events:none; }
   #tCol .tbtn.small { position:static; pointer-events:auto; }
@@ -265,6 +265,12 @@
     <div>
       <button class="btn" id="btnNew" disabled>Neues Spiel</button>
       <button class="btn alt hidden" id="btnLoad">Fortsetzen</button>
+    </div>
+    <div id="newConfirm" class="hidden" style="margin:12px auto 4px;padding:12px 14px;border:1px solid rgba(232,196,106,.55);border-radius:10px;background:rgba(0,0,0,.35);max-width:420px">
+      <div style="font-size:18px;margin-bottom:6px"><b>Bist du dir sicher?</b></div>
+      <div id="newConfirmTxt" style="font-size:14px;opacity:.9;margin-bottom:10px"></div>
+      <button class="btn small" id="newYes">Ja, neues Spiel</button>
+      <button class="btn alt small" id="newNo">Abbrechen</button>
     </div>
     <div id="mpBox">
       <div id="loginBox">
