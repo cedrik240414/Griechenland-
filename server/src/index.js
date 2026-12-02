@@ -45,6 +45,7 @@ export default {
       return env.WORLD.get(env.WORLD.idFromName(room)).fetch(new Request(u.toString(), req));
     }
     if (url.pathname === '/api/lobbies') return json(await (await env.DIR.get(env.DIR.idFromName('dir')).fetch('https://dir/list')).json());
+    if (url.pathname === '/api/event') { const r = await store(env, { op: 'event_get' }); return json(await r.json(), r.status); }
     if (url.pathname === '/api/leaderboard') { const r = await store(env, { op: 'top' }); return json(await r.json(), r.status); }
     if ((url.pathname === '/api/account' || url.pathname === '/api/admin') && req.method === 'POST') {
       let body; try { body = await req.json(); } catch { return json({ error: 'Ungültige Anfrage' }, 400); }
@@ -69,6 +70,7 @@ export class Store {
     this.env = env; this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS accounts (name_lc TEXT PRIMARY KEY, name TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL, admin INTEGER NOT NULL DEFAULT 0, banned INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, data TEXT, score INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL DEFAULT 0)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, name_lc TEXT NOT NULL, created INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS acc_score ON accounts (score DESC)');
   }
   isAdminLogin(name_lc, pw) { return this.env.ADMIN_NAME && this.env.ADMIN_PW_HASH && name_lc === String(this.env.ADMIN_NAME).toLowerCase() ? sha256(pw).then(h => h === this.env.ADMIN_PW_HASH) : Promise.resolve(false); }
@@ -120,6 +122,16 @@ export class Store {
         if (raw.length > 80000) return out({ error: 'Spielstand zu groß' }, 413);
         this.sql.exec('UPDATE accounts SET data = ?, score = ?, updated = ? WHERE name_lc = ?', raw, scoreOf(b.data || {}), Date.now(), a.name_lc);
         return out({ ok: true });
+      }
+      case 'event_get': { const r = this.sql.exec('SELECT v FROM kv WHERE k = ?', 'event').toArray()[0]; let ev = null; try { ev = r ? JSON.parse(r.v) : null; } catch { } return out({ event: ev }); }
+      case 'admin_event': {
+        const me = this.bySession(b.token);
+        if (!me || !me.admin) return out({ error: 'Nur für Admins' }, 403);
+        const at = b.at === null || b.at === undefined ? null : Math.floor(Number(b.at));
+        if (at !== null && !(at > 0)) return out({ error: 'Ungültiger Termin' }, 400);
+        const ev = at ? { at, by: me.name, set: Date.now() } : null;
+        this.sql.exec('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', 'event', JSON.stringify(ev));
+        return out({ ok: true, event: ev });
       }
       case 'admin_list': case 'admin_ban': case 'admin_unban': case 'admin_promote': {
         const me = this.bySession(b.token);

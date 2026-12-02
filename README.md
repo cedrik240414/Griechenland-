@@ -190,6 +190,14 @@ Im Heldenmenü (I → Ausrüstung → Rüstung) wechselst du jederzeit zwischen 
   - die Arena der Titanen mit Atlas.
 - Dazu neue Gegner (Wächter des Olymp, Sturmgeister, Phönixe, Titanenwächter) und 12 goldene Äpfel. Im Wolkenmeer kann man schwimmen und klettert am Inselrand von selbst wieder hinauf.
 
+## Live-Event: Die Invasion
+Ein Admin legt im Admin-Menü (P) **Tag und Uhrzeit** fest – dann startet das Event für alle Spieler gleichzeitig und läuft 30 Minuten. 15 Minuten vorher kommt eine Ankündigung, während des Events ist das Schlachtfeld nördlich des Olymp rot auf Karte und Minikarte markiert.
+- **Zwischensequenz 1:** Eine Flotte landet in der Bucht von Pierien, 3000 Krieger des Königs Draukon gehen an Land.
+- **Zwischensequenz 2:** Die Heere von Troja, Athen und Sparta (je 600 Mann) eilen herbei. Hermes schenkt dir maximale Schnelligkeit.
+- **Selbst spielen:** Du stürmst mit deinem Heer auf den Feind zu – der Feind rennt dir entgegen.
+- **Zwischensequenz 3:** Die Heere prallen aufeinander, du kämpfst im Zweikampf gegen den König – beim letzten Schlag faltest du die Hände, ein goldenes Zeichen erscheint am Himmel und das feindliche Heer fällt. Belohnung: 5000 Drachmen.
+- Admins können das Event jederzeit mit „▶ Event jetzt testen“ nur für sich starten (zählt nicht als echtes Event) und ein laufendes Event abbrechen.
+
 ## Admin
 
 - Im Admin-Menü (⚙ oder P) gibt es neben Fliegen, Geld und Bann-Liste jetzt auch **Unsterblich**: Du nimmst keinen Schaden mehr.

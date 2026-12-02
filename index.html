@@ -194,6 +194,12 @@
   @keyframes introDrift { from { transform:scale(.97); } to { transform:scale(1.04); } }
   @keyframes introOut { to { opacity:0; visibility:hidden; transform:scale(1.02); } }
   @keyframes fadeIn { to { opacity:1; } }
+  body.cine #hud, body.cine #touchUI { display:none !important; }
+  #cineTop, #cineBot { position:fixed; left:0; right:0; height:0; background:#000; z-index:60; transition:height .7s; pointer-events:none; }
+  #cineTop { top:0; } #cineBot { bottom:0; }
+  body.cine #cineTop, body.cine #cineBot { height:9vh; }
+  #cineSub { position:fixed; left:50%; bottom:11vh; transform:translateX(-50%); color:#fff6dc; font:600 22px 'Alegreya Sans', sans-serif; text-shadow:0 2px 8px #000, 0 0 2px #000; z-index:61; text-align:center; max-width:88vw; display:none; pointer-events:none; }
+  body.cine #cineSub { display:block; }
 </style>
 </head>
 <body class="preintro">

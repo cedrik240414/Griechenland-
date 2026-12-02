@@ -2238,7 +2238,7 @@ function buildEnemies() {
   RUINS.forEach((r, i) => { r.guards.forEach(([gx, gz], k) => { const e = spawnEnemy(r.kind === 'old' ? 'skelett' : r.kind === 'forest' ? r.guardTypes[k] : 'guard', gx, gz); e.ruin = i; }); });
 }
 function hurtPlayer(dmg, from) {
-  if (player.dead || player.adminFly) return;
+  if (player.dead || player.adminFly || INV) return;
   if (player.godMode && NET.account && NET.account.admin) { floatText(player.pos.x, player.pos.y + 2.4, player.pos.z, 'Unsterblich', '#ffe9b0'); return; }
   if ((player.iframe || 0) > clock.elapsedTime) { floatText(player.pos.x, player.pos.y + 2.4, player.pos.z, 'Ausgewichen!', '#c8f0ff'); return; }
   if (player.blocking) {
@@ -2569,6 +2569,7 @@ function drawMinimap() {
   ctx.restore();
   const toMini = (x, z) => [S2 / 2 + (w2m(x) - px) * scale, S2 / 2 + (w2m(z) - pz) * scale];
   ctx.font = '600 10px Alegreya Sans, sans-serif'; ctx.textAlign = 'center';
+  if (liveEventOn() && S.invDone !== LIVE.at) { const F = invField(); let [mx, my] = toMini(F.x, F.z); const c = S2 / 2, d = Math.hypot(mx - c, my - c), R = S2 / 2 - 8; if (d > R) { mx = c + (mx - c) / d * R; my = c + (my - c) / d * R; } ctx.fillStyle = '#ff2a2a'; ctx.beginPath(); ctx.arc(mx, my, 6, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
   { const Gd = isAdminHero() && DUNGEONS.find(d => d.key === 'gilde'); if (Gd && Gd.at) { const [mx, my] = toMini(Gd.at[0], Gd.at[1]); if (mx > -10 && my > -10 && mx < S2 + 10 && my < S2 + 10) { ctx.fillStyle = '#c01818'; ctx.beginPath(); ctx.arc(mx, my, 4.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke(); } } }
   for (const L of LOC_LIST) { if (L.hidden) continue; const [mx, my] = toMini(L.x, L.z); if (mx < -40 || my < -20 || mx > S2 + 40 || my > S2 + 20) continue; ctx.fillStyle = '#1b140c'; ctx.fillRect(mx - 2.5, my - 2.5, 5, 5); ctx.fillStyle = '#fff3d0'; ctx.fillText(L.name, mx, my - 6); }
   const q = questTarget();
@@ -2664,6 +2665,7 @@ function drawBigMap() {
     ctx.font = '700 14px Alegreya Sans, sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText(lab, x, y + 30); ctx.fillStyle = col; ctx.fillText(lab, x, y + 30);
   }
   DUNGEONS.forEach(d => { if ((!d.reward || d.hidden) && !S.foundD.includes(d.idx)) return; const [x, y] = MP(d.at[0], d.at[1]); ctx.fillStyle = S.bossDead.includes(d.key) || (d.chest && d.chest.opened) ? '#6a5a70' : '#b05aff'; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.font = '600 13px Alegreya Sans, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(d.name, x, y - 10); ctx.fillStyle = '#e8d0ff'; ctx.fillText(d.name, x, y - 10); });
+  if ((liveEventOn() && S.invDone !== LIVE.at) || INV) { const F = invField(), [x, y] = MP(F.x, F.z); ctx.strokeStyle = '#ff2a2a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 22, 0, 7); ctx.stroke(); ctx.textAlign = 'center'; ctx.font = '700 15px Alegreya Sans, sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText('⚔ LIVE-EVENT: Invasion', x, y - 28); ctx.fillStyle = '#ff6a5a'; ctx.fillText('⚔ LIVE-EVENT: Invasion', x, y - 28); }
   { const Gd = isAdminHero() && DUNGEONS.find(d => d.key === 'gilde'); if (Gd && Gd.at) { const [x, y] = MP(Gd.at[0], Gd.at[1]); ctx.fillStyle = '#c01818'; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke(); ctx.textAlign = 'center'; ctx.font = '700 14px Alegreya Sans, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('🗡', x, y + 5); ctx.font = '700 13px Alegreya Sans, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText('Schattengilde (Admin)', x, y + 24); ctx.fillStyle = '#ff9a9a'; ctx.fillText('Schattengilde (Admin)', x, y + 24); } }
   S.found.forEach(i => { const r = RUINS[i]; if (!r) return; const [x, y] = MP(r.x, r.z); ctx.fillStyle = r.chest.opened ? '#8a8070' : '#ffd24a'; ctx.fillRect(x - 5, y - 5, 10, 10); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.strokeRect(x - 5, y - 5, 10, 10); ctx.font = '600 13px Alegreya Sans, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(r.name, x, y + 20); ctx.fillStyle = '#fff3d0'; ctx.fillText(r.name, x, y + 20); });
   ctx.textAlign = 'center'; ctx.font = '700 18px Cinzel, serif'; ctx.fillText('N', W / 2, 24);
@@ -3712,6 +3714,20 @@ async function renderAdmin() {
     body.appendChild(adminBtn('🗡 Direkt in die Schattengilde', () => { if (player.form) setForm(null); if (player.mounted) dismount(); if (curD) exitDungeon(); toggleAdmin(); enterDungeon(Gd); }));
   } }
   const hint = document.createElement('div'); hint.className = 'ahint'; hint.textContent = 'Im Flug: Leertaste = hoch, C = runter, Shift = schnell. Du bist unverwundbar und unsichtbar für Gegner.'; body.appendChild(hint);
+  sec('⚔ Live-Event: Die Invasion');
+  { const info = document.createElement('div'); info.className = 'ahint';
+    info.textContent = LIVE.at ? 'Termin: ' + new Date(LIVE.at).toLocaleString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr (dauert 30 Minuten, für alle Spieler)' + (liveEventOn() ? ' – LÄUFT GERADE' : Date.now() > LIVE.at + INV_WINDOW ? ' – vorbei' : '') : 'Kein Termin festgelegt.';
+    body.appendChild(info);
+    const row = document.createElement('div'); row.className = 'arow';
+    const inp = document.createElement('input'); inp.className = 'ainp'; inp.type = 'datetime-local'; inp.style.width = '210px';
+    const pad = (n) => String(n).padStart(2, '0'), d0 = new Date(LIVE.at && LIVE.at > Date.now() ? LIVE.at : Date.now() + 3600000); inp.value = d0.getFullYear() + '-' + pad(d0.getMonth() + 1) + '-' + pad(d0.getDate()) + 'T' + pad(d0.getHours()) + ':' + pad(d0.getMinutes());
+    row.appendChild(inp);
+    row.appendChild(adminBtn('Termin speichern', async () => { const at = new Date(inp.value).getTime(); if (!(at > 0)) { toast('Bitte Tag und Uhrzeit wählen.'); return; } try { await accCall({ op: 'event', token: NET.account.token, at }, '/api/admin'); LIVE.at = at; LIVE.liveShown = null; toast('⚔ Invasion geplant: ' + new Date(at).toLocaleString('de-DE') + ' Uhr', 'gold'); renderAdmin(); } catch (e) { toast('Fehler: ' + e.message); } }));
+    body.appendChild(row);
+    if (LIVE.at) body.appendChild(adminBtn('Termin löschen', async () => { try { await accCall({ op: 'event', token: NET.account.token, at: null }, '/api/admin'); LIVE.at = null; toast('Termin gelöscht.'); renderAdmin(); } catch (e) { toast('Fehler: ' + e.message); } }));
+    body.appendChild(adminBtn('▶ Event jetzt testen (nur für mich)', () => { if (INV) { toast('Das Event läuft schon.'); return; } toggleAdmin(); fadeTo(() => { const F = invField(); player.pos.set(F.x - 60, heightAt(F.x - 60, F.z) + 0.5, F.z); invStart(true); }); }));
+    if (INV) body.appendChild(adminBtn('■ Laufendes Event abbrechen', () => { invEnd(); toggleAdmin(); }));
+  }
   sec('Geld');
   { const row = document.createElement('div'); row.className = 'arow';
     const inp = document.createElement('input'); inp.className = 'ainp'; inp.type = 'number'; inp.value = '1000'; inp.min = '1'; row.appendChild(inp);
@@ -5895,6 +5911,208 @@ function talkGuild() {
     ...buyArmor,
     { label: 'Nicht jetzt', fn: () => { } }] }]);
 }
+// ======================================================================
+// LIVE-EVENT: Die Invasion von Pierien (nördlich des Olymp)
+// Admins legen Tag und Uhrzeit fest; dann läuft das Event 30 Minuten für alle Spieler.
+// ======================================================================
+const LIVE = { at: null, fetchT: 0, announced: 0, liveShown: null };
+const INV_WINDOW = 30 * 60 * 1000;
+function fetchLiveEvent() {
+  if (!serverBase()) return;
+  fetch(serverBase() + '/api/event').then(r => r.json()).then(j => { const at = j && j.event ? j.event.at : null; if (at !== LIVE.at) { LIVE.at = at; LIVE.liveShown = null; } }).catch(() => { });
+}
+function invField() { const O = LOCS.olymp; return { x: O.x + 70, z: O.z - 290, O }; }
+function liveEventOn() { const now = Date.now(); return !!(LIVE.at && now >= LIVE.at && now < LIVE.at + INV_WINDOW); }
+function invKey() { return LIVE.at || 'test'; }
+let INV = null;
+// --- Massenheere als InstancedMesh (tausende Krieger bei wenig Leistung) ---
+function soldierGeo(c) {
+  return colored([
+    [new THREE.BoxGeometry(0.36, 0.8, 0.22), c.legs, 0, 0.4, 0],
+    [new THREE.BoxGeometry(0.5, 0.72, 0.3), c.armor, 0, 1.16, 0, 0, 0, 0, 1, 1, 1, 0.3],
+    [new THREE.SphereGeometry(1, 6, 4), 0xc8946a, 0, 1.66, 0.02, 0, 0, 0, 0.15, 0.17, 0.15],
+    [new THREE.SphereGeometry(1, 6, 4), c.helm, 0, 1.74, 0, 0, 0, 0, 0.18, 0.15, 0.19],
+    [new THREE.BoxGeometry(0.06, 0.2, 0.38), c.crest, 0, 1.93, -0.02],
+    [new THREE.CylinderGeometry(0.44, 0.44, 0.06, 10), c.shield, -0.33, 1.12, 0.18, Math.PI / 2, 0, 0.15],
+    [new THREE.CylinderGeometry(0.025, 0.025, 2.6, 4), 0x6a4a2a, 0.34, 1.45, 0.1, 0.3, 0, 0],
+    [new THREE.ConeGeometry(0.05, 0.25, 4), 0xd0d0c8, 0.34, 2.68, 0.5, 0.3, 0, 0],
+  ]);
+}
+const ARMY_COL = {
+  feind: { legs: 0x1e1a22, armor: 0x2e2434, helm: 0x241c2a, crest: 0x8a1010, shield: 0x3a2a4a },
+  troja: { legs: 0x4a3a24, armor: 0xb08a40, helm: 0xa07a30, crest: 0x2a5a9a, shield: 0x2a4a7a },
+  athen: { legs: 0x3a3a3a, armor: 0xd8c8a0, helm: 0xc0c0b8, crest: 0x1c3a7a, shield: 0x1c3a7a },
+  sparta: { legs: 0x5a2a1a, armor: 0xc99a42, helm: 0xb88a30, crest: 0xa01818, shield: 0x8e1717 },
+};
+function makeCrowd(kind, n, cols, sp) {
+  const im = new THREE.InstancedMesh(soldierGeo(ARMY_COL[kind]), CHAR_MAT, n); im.frustumCulled = false; im.castShadow = false; im.count = 0; scene.add(im);
+  const C = { kind, im, n, x: new Float32Array(n), z: new Float32Array(n), y: new Float32Array(n), ox: new Float32Array(n), oz: new Float32Array(n), ph: new Float32Array(n), fall: new Float32Array(n), fallAt: new Float32Array(n), ax: 0, az: 0, yaw: 0, speed: 8, mode: 'march', shown: 0 };
+  const rows = Math.ceil(n / cols);
+  for (let i = 0; i < n; i++) { const c = i % cols, r = Math.floor(i / cols); C.oz[i] = (c - (cols - 1) / 2) * sp + rr(-0.25, 0.25); C.ox[i] = -r * sp + rr(-0.25, 0.25); C.ph[i] = rand() * 6.28; C.fallAt[i] = rand(); }
+  C.depth = rows * sp; C.width = cols * sp;
+  return C;
+}
+const _im4 = new THREE.Matrix4(), _imq = new THREE.Quaternion(), _ime = new THREE.Euler(), _imp = new V3(), _ims = new V3(1, 1, 1);
+function crowdTarget(C, i) { const f = C.yaw; // Formation: ox entlang Blickrichtung, oz quer
+  const fx = Math.sin(f), fz = Math.cos(f); return [C.ax + fx * C.ox[i] + fz * C.oz[i], C.az + fz * C.ox[i] - fx * C.oz[i]]; }
+function updateCrowd(C, dt, t) {
+  const n = C.shown;
+  for (let i = 0; i < n; i++) {
+    const [tx, tz] = crowdTarget(C, i);
+    let dx = tx - C.x[i], dz = tz - C.z[i]; const d = Math.hypot(dx, dz), mv = C.speed * (0.85 + (C.ph[i] % 1) * 0.3) * dt;
+    let moving = false;
+    if (C.fall[i] <= 0 && d > 0.15) { const k = Math.min(1, mv / d); C.x[i] += dx * k; C.z[i] += dz * k; moving = d > 0.5; C.y[i] = heightAt(C.x[i], C.z[i]); }
+    let bob = 0, lean = 0, yaw = C.yaw;
+    if (C.mode === 'fight' && C.fall[i] <= 0) { const s = Math.sin(t * 7 + C.ph[i] * 3); bob = Math.abs(s) * 0.08; lean = Math.max(0, s) * 0.35; yaw += Math.sin(t * 2 + C.ph[i]) * 0.5; if (C.ox[i] > -6) { const push = Math.max(0, s) * 0.9; C.x[i] += Math.sin(C.yaw) * push * dt * 3; C.z[i] += Math.cos(C.yaw) * push * dt * 3; } }
+    else if (moving) { bob = Math.abs(Math.sin(t * 11 + C.ph[i])) * 0.14; lean = 0.18; }
+    else if (C.mode === 'cheer') { bob = Math.max(0, Math.sin(t * 6 + C.ph[i])) * 0.35; }
+    if (INV && INV.clear) { const cx = C.x[i] - INV.clear.x, cz = C.z[i] - INV.clear.z, cd = Math.hypot(cx, cz); if (cd < INV.clear.r && cd > 0.01) { C.x[i] = INV.clear.x + cx / cd * INV.clear.r; C.z[i] = INV.clear.z + cz / cd * INV.clear.r; C.y[i] = heightAt(C.x[i], C.z[i]); } }
+    const fl = C.fall[i];
+    _ime.set(lean + fl * -1.45, yaw, 0); _imq.setFromEuler(_ime);
+    _imp.set(C.x[i], C.y[i] + bob - fl * 0.25, C.z[i]);
+    _im4.compose(_imp, _imq, _ims); C.im.setMatrixAt(i, _im4);
+  }
+  C.im.count = n; C.im.instanceMatrix.needsUpdate = true;
+}
+function removeCrowd(C) { if (!C) return; scene.remove(C.im); C.im.geometry.dispose(); }
+// --- goldenes Zeichen: Dreieck, Kreis und Linie ---
+function makeSigil() {
+  const g = new THREE.Group(), s = 18, h = s * 0.866;
+  const gold = new THREE.MeshBasicMaterial({ color: 0xffd34a }), glow = new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.35, depthWrite: false });
+  const bar = (x1, y1, x2, y2, w, mat) => { const L = Math.hypot(x2 - x1, y2 - y1), m = new THREE.Mesh(new THREE.BoxGeometry(L, w, w), mat); m.position.set((x1 + x2) / 2, (y1 + y2) / 2, 0); m.rotation.z = Math.atan2(y2 - y1, x2 - x1); g.add(m); };
+  for (const [w, mat] of [[0.55, gold], [1.4, glow]]) {
+    bar(-s / 2, 0, s / 2, 0, w, mat); bar(-s / 2, 0, 0, h, w, mat); bar(s / 2, 0, 0, h, w, mat); bar(0, 0, 0, h, w, mat);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(h / 3, w / 2, 8, 56), mat); ring.position.set(0, h / 3, 0); g.add(ring);
+  }
+  g.children.forEach(m => m.position.y -= h / 2);
+  g.scale.setScalar(0.01); scene.add(g); return g;
+}
+// --- Zwischensequenzen: Kamera, schwarze Balken und Untertitel ---
+function cineUI(on, text) {
+  let el = $('cineSub');
+  if (!el) { el = document.createElement('div'); el.id = 'cineSub'; document.body.appendChild(el); const t = document.createElement('div'); t.id = 'cineTop'; document.body.appendChild(t); const b = document.createElement('div'); b.id = 'cineBot'; document.body.appendChild(b); }
+  document.body.classList.toggle('cine', !!on);
+  if (on && text !== el.textContent) { bannerTimer = Math.min(bannerTimer, 0.01); }
+  el.textContent = text || '';
+}
+function invCam(pos, look) { INV.camPos = pos; INV.camLook = look; }
+function invStart(test) {
+  if (INV) return;
+  if (player.form) setForm(null); if (player.mounted) dismount(); if (player.flying) toggleFly(); if (player.bird) toggleBird();
+  const F = invField(), O = F.O;
+  INV = { phase: 'landing', t: 0, T: 0, test: !!test, key: test ? 'test' : invKey(), ships: [], lock: true };
+  // Flotte in der Bucht
+  for (let i = 0; i < 12; i++) { const s = makeShip(); s.root.scale.setScalar(1.1); scene.add(s.root);
+    const sx = O.x + 120 + (i % 4) * 30, sz = O.z - 20 - Math.floor(i / 4) * 18, ex = O.x + 112 + (i % 4) * 16, ez = O.z - 150 - Math.floor(i / 4) * 9;
+    s.root.position.set(sx, -0.3, sz); s.root.rotation.y = Math.atan2(ex - sx, ez - sz); INV.ships.push({ s, sx, sz, ex, ez, d: rand() * 0.15 }); }
+  // feindliches Heer: 3000 Krieger, Front nach Westen
+  const E = INV.enemy = makeCrowd('feind', 3000, 75, 1.5); E.yaw = -Math.PI / 2; E.ax = O.x + 235; E.az = F.z; E.speed = 7;
+  const shore = { x: O.x + 140, z: O.z - 200 };
+  for (let i = 0; i < E.n; i++) { E.x[i] = shore.x + rr(-14, 14); E.z[i] = shore.z + rr(-10, 10); E.y[i] = heightAt(E.x[i], E.z[i]); }
+  // König
+  const K = INV.king = makeHumanoid({ skin: 0xb88a6a, tunic: 0x2a1a30, armor: 0x3a2a40, helmet: true, helmetCol: 0xffd040, crest: 0xffd040, cape: 0x6a0a1a, shield: true, shieldCol: 0x3a2a4a, shieldEmblem: 0xffd040, weapon: 'longsword', wcol: 0x9a8aa8, beard: true, scale: 1.35 });
+  K.root.visible = false; scene.add(K.root);
+  // verbündete Heere
+  INV.allies = [['troja', 0, -150, -46], ['athen', -140, 30, 0], ['sparta', -170, -40, 46]].map(([k, sx, sz, oz]) => { const C = makeCrowd(k, 600, 30, 1.5); C.yaw = Math.PI / 2; C.ax = O.x - 66; C.az = F.z + oz; C.speed = 12; C.oz0 = oz;
+    for (let i = 0; i < C.n; i++) { C.x[i] = C.ax + sx + rr(-15, 15) + C.ox[i] * 0.6; C.z[i] = F.z + sz + oz + rr(-15, 15); C.y[i] = heightAt(C.x[i], C.z[i]); } C.shown = C.n; C.im.visible = false; return C; });
+  cineUI(true, 'Eine fremde Flotte erreicht die Küste von Pierien …');
+  banner('⚔ LIVE-EVENT: Die Invasion', '3000 Krieger des Königs Draukon landen nördlich des Olymp!'); sfx('quest');
+}
+function invEnd() {
+  if (!INV) return;
+  for (const sh of INV.ships) scene.remove(sh.s.root);
+  removeCrowd(INV.enemy); for (const C of INV.allies) removeCrowd(C);
+  if (INV.king) scene.remove(INV.king.root); if (INV.sigil) scene.remove(INV.sigil);
+  cineUI(false); INV = null;
+}
+function updateInvasion(dt) {
+  // Termin abrufen / ankündigen
+  if (started && serverBase() && (LIVE.fetchT -= dt) <= 0) { LIVE.fetchT = 60; fetchLiveEvent(); }
+  const now = Date.now();
+  if (!INV && LIVE.at && now < LIVE.at && LIVE.at - now < 15 * 60000 && now - LIVE.announced > 5 * 60000) { LIVE.announced = now; toast('⚔ Live-Event „Die Invasion“ beginnt in ' + Math.ceil((LIVE.at - now) / 60000) + ' Minuten – nördlich des Olymp!', 'gold'); }
+  if (!INV && liveEventOn() && S.invDone !== LIVE.at && LIVE.liveShown !== LIVE.at) { LIVE.liveShown = LIVE.at; banner('⚔ LIVE-EVENT: Die Invasion', 'Eine Flotte landet nördlich des Olymp – eile auf das rote Schlachtfeld (Karte)!'); sfx('quest'); }
+  if (!INV && liveEventOn() && S.invDone !== LIVE.at && !curD && !player.realm && !player.sailing && !player.dead) { const F = invField(); if (Math.hypot(player.pos.x - F.x, player.pos.z - F.z) < 230) invStart(false); }
+  if (!INV) return;
+  INV.t += dt; INV.T += dt;
+  const t = clock.elapsedTime, F = invField(), O = F.O, E = INV.enemy, P = player.pos;
+  const ease = (a) => a < 0 ? 0 : a > 1 ? 1 : a * a * (3 - 2 * a);
+  if (INV.phase === 'landing') {
+    const k = ease(INV.t / 7);
+    for (const sh of INV.ships) { const kk = ease((INV.t - sh.d * 6) / 7); sh.s.root.position.x = lerp(sh.sx, sh.ex, kk); sh.s.root.position.z = lerp(sh.sz, sh.ez, kk); sh.s.root.position.y = -0.3 + Math.sin(t * 1.2 + sh.sx) * 0.12; sh.s.root.rotation.z = Math.sin(t * 0.9 + sh.sz) * 0.03; }
+    if (INV.t < 6.5) invCam(new V3(O.x + 260 - k * 40, 70 - k * 25, O.z - 30 - k * 60), new V3(O.x + 140, 2, O.z - 130 - k * 30));
+    else { E.shown = Math.min(E.n, Math.floor((INV.t - 6.5) / 6 * E.n)); E.mode = 'march'; invCam(new V3(O.x + 95, 38, O.z - 235), new V3(O.x + 150, 10, O.z - 215)); if (INV.t > 7) cineUI(true, '3000 Krieger des Königs Draukon gehen an Land. Sie wollen den Olymp erobern!'); }
+    updateCrowd(E, dt, t);
+    if (INV.t > 13) { E.shown = E.n; INV.phase = 'allies'; INV.t = 0; for (const C of INV.allies) C.im.visible = true;
+      player.pos.set(O.x - 60, heightAt(O.x - 60, F.z) + 0.3, F.z); player.yaw = Math.PI / 2; camYaw = -Math.PI / 2; camPitch = 0.28;
+      allies.forEach((a, i) => { a.x = O.x - 64 - Math.floor(i / 8) * 1.6; a.z = F.z + (i % 8 - 3.5) * 1.6; a.y = heightAt(a.x, a.z); }); }
+  } else if (INV.phase === 'allies') {
+    E.speed = 9; updateCrowd(E, dt, t); for (const C of INV.allies) updateCrowd(C, dt, t);
+    const shot = INV.t < 4.5 ? 0 : INV.t < 9 ? 1 : 2, C = INV.allies[shot], c0 = C.x[Math.floor(C.n / 2)], z0 = C.z[Math.floor(C.n / 2)];
+    invCam(new V3(c0 + 22, heightAt(c0, z0) + 16, z0 + (shot === 0 ? -30 : 30)), new V3(c0, heightAt(c0, z0) + 2, z0));
+    cineUI(true, ['Die Trojaner eilen herbei – 600 Speerträger!', 'Athen schickt seine Hopliten!', 'Und Sparta – 600 Spartaner, die niemals weichen!'][shot]);
+    if (INV.t > 13.5) {
+      // ans Ziel setzen
+      for (const A of [E, ...INV.allies]) for (let i = 0; i < A.n; i++) { const [tx, tz] = crowdTarget(A, i); A.x[i] = tx; A.z[i] = tz; A.y[i] = heightAt(tx, tz); }
+      player.up = player.up || {}; const had = upLvl('spd'); player.up.spd = 5;
+      INV.phase = 'charge'; INV.t = 0; INV.lock = false; cineUI(false);
+      banner('⚔ ANGRIFF!', (had < 5 ? 'Hermes schenkt dir maximale Schnelligkeit! ' : '') + 'Stürm mit deinem Heer auf den Feind zu!'); sfx('quest'); save();
+    }
+  } else if (INV.phase === 'charge') {
+    // Verbündete laufen mit dem Spieler, der Feind stürmt entgegen
+    for (const C of INV.allies) { C.ax = Math.max(C.ax, P.x - 4); C.az = F.z + C.oz0 + (P.z - F.z) * 0.6; C.speed = 13; C.mode = 'march'; updateCrowd(C, dt, t); }
+    if (INV.t > 1.2) { E.ax -= dt * 8; E.az += (P.z - E.az) * Math.min(1, dt * 0.4); }
+    E.speed = 9; updateCrowd(E, dt, t);
+    if (INV.t < 4) cineUI(false); 
+    if (E.ax - P.x < 7) {
+      INV.phase = 'battle'; INV.t = 0; INV.lock = true;
+      E.ax = P.x + 2.5; E.mode = 'fight'; for (const C of INV.allies) { C.ax = P.x + 4.5; C.mode = 'fight'; } INV.clear = { x: P.x + 1.6, z: P.z, r: 7.5 };
+      const K = INV.king; K.root.visible = true; K.root.position.set(P.x + 3.2, heightAt(P.x + 3.2, P.z), P.z); K.root.rotation.y = -Math.PI / 2; player.yaw = Math.PI / 2;
+      cineUI(true, 'Die Heere prallen aufeinander!'); camShake = 0.6; sfx('hit');
+    }
+  } else if (INV.phase === 'battle') {
+    E.speed = 4; for (const C of INV.allies) { C.speed = 4; updateCrowd(C, dt, t); } updateCrowd(E, dt, t);
+    const K = INV.king, T2 = INV.t, kp = K.root.position;
+    if (INV.clear) for (const a of allies) { const cx = a.x - INV.clear.x, cz = a.z - INV.clear.z, cd = Math.hypot(cx, cz); if (cd < INV.clear.r && cd > 0.01) { a.x = INV.clear.x + cx / cd * INV.clear.r; a.z = INV.clear.z + cz / cd * INV.clear.r; a.y = heightAt(a.x, a.z); a.m.root.position.set(a.x, a.y, a.z); } }
+    K.root.position.y = heightAt(kp.x, kp.z); player.yaw = Math.PI / 2;
+    if (T2 < 5) invCam(new V3(P.x - 25, P.y + 32, P.z + 45), new V3(P.x + 10, P.y, P.z));
+    else if (T2 < 13.5) {
+      if (T2 > 5 && !INV.duel) { INV.duel = true; cineUI(true, 'König Draukon fordert dich zum Zweikampf!'); }
+      if (T2 > 7.5) cineUI(true, 'Schlag auf Schlag – der König weicht zurück!');
+      INV.hitT = (INV.hitT || 0) - dt;
+      if (INV.hitT <= 0) { INV.hitT = 0.75; INV.turn = !INV.turn; if (INV.turn) { player.atkAnim = 1; floatText(kp.x, kp.y + 3.2, kp.z, String(Math.round(60 + rand() * 80)), '#ffd24a', true); sfx('hit'); camShake = 0.2; } else { INV.kAtk = 1; sfx('block'); } }
+      INV.kAtk = Math.max(0, (INV.kAtk || 0) - dt * 2.6); animateHumanoid(K, 0, dt, { attack: INV.kAtk });
+      const side = Math.sin(T2 * 0.5) * 0.6;
+      invCam(new V3(P.x + 1.6 + side, P.y + 2.6, P.z + 6.5), new V3(P.x + 1.6, P.y + 1.5, P.z));
+    } else if (T2 < 16.5) {
+      if (!INV.clap) { INV.clap = true; cineUI(true, 'Mit dem letzten Schlag faltest du die Hände …'); }
+      const k = ease((T2 - 13.5) / 0.8);
+      hero.armL.rotation.x = -1.45 * k; hero.armR.rotation.x = -1.45 * k; hero.armL.rotation.z = 0.55 * k; hero.armR.rotation.z = -0.55 * k; if (hero.foreL) hero.foreL.rotation.x = -0.4 * k; if (hero.foreR) hero.foreR.rotation.x = -0.4 * k;
+      animateHumanoid(K, 0, dt, {});
+      invCam(new V3(P.x + 4.2, P.y + 1.9, P.z + 1.2), new V3(P.x, P.y + 1.5, P.z));
+    } else {
+      hero.armL.rotation.x = -1.45; hero.armR.rotation.x = -1.45; hero.armL.rotation.z = 0.55; hero.armR.rotation.z = -0.55;
+      if (!INV.sigil) { INV.sigil = makeSigil(); flash = 1; camShake = 1; sfx('zap'); cineUI(true, 'Ein goldenes Zeichen erscheint am Himmel – das Heer des Königs fällt!'); }
+      const S3 = INV.sigil, k = ease((T2 - 16.5) / 1.6);
+      S3.position.set(P.x + 10, P.y + 13 + k * 3, P.z); S3.quaternion.copy(camera.quaternion); S3.scale.setScalar(0.05 + k);
+      S3.children.forEach((m, i) => { if (m.material.transparent) m.material.opacity = 0.25 + Math.sin(t * 6 + i) * 0.12; });
+      const fallK = (T2 - 17) / 3;
+      for (let i = 0; i < E.n; i++) if (E.fallAt[i] < fallK) E.fall[i] = Math.min(1, E.fall[i] + dt * 3);
+      K.root.rotation.x = Math.max(-1.5, K.root.rotation.x - dt * 1.2 * (T2 > 17 ? 1 : 0));
+      invCam(new V3(P.x - 26 - k * 8, P.y + 6 + k * 8, P.z + 26), new V3(P.x + 8, P.y + 11, P.z));
+      if (T2 > 22) {
+        INV.phase = 'victory'; INV.t = 0; INV.lock = false; cineUI(false);
+        for (const C of INV.allies) C.mode = 'cheer'; E.mode = 'fallen'; INV.clear = null;
+        const reward = 5000; addMoney(reward); if (!INV.test) S.invDone = INV.key; save();
+        banner('🏆 SIEG! Pierien ist gerettet', 'König Draukon ist besiegt – ' + reward + ' Drachmen Belohnung!'); sfx('quest');
+      }
+    }
+  } else if (INV.phase === 'victory') {
+    for (const C of INV.allies) updateCrowd(C, dt, t); updateCrowd(E, dt, t);
+    if (INV.sigil) { const S3 = INV.sigil; S3.quaternion.copy(camera.quaternion); S3.position.y += dt * 1.5; S3.children.forEach(m => { m.material.transparent = true; m.material.opacity = Math.max(0, (m.material.opacity || 1) - dt * 0.2); }); }
+    if (INV.t > 25) invEnd();
+  }
+}
+
 // ---------- Secret: Ahmed, der Zeitreisende, auf dem Hügel nordwestlich von Ephesos ----------
 function buildTimeTraveler() {
   const L = LOCS.ephesos; if (!L) return;
@@ -6618,7 +6836,7 @@ function updatePlayer(dt) {
   const flt = player.stoned > 0 ? 'grayscale(1) brightness(0.8)' : ''; if (canvas.style.filter !== flt) canvas.style.filter = flt;
   _fwd.set(-Math.sin(camYaw), 0, -Math.cos(camYaw)); _right.set(Math.cos(camYaw), 0, -Math.sin(camYaw));
   _mv.set(0, 0, 0);
-  const canMove = !player.sleeping && !dialog && !player.dead && !mapOpen && !adminOpen && !heroOpen && !NET.chatOpen && !(player.stoned > 0) && !(OLY && OLY.lock);
+  const canMove = !(INV && INV.lock) && !player.sleeping && !dialog && !player.dead && !mapOpen && !adminOpen && !heroOpen && !NET.chatOpen && !(player.stoned > 0) && !(OLY && OLY.lock);
   if (canMove) {
     if (keys.KeyW || keys.ArrowUp) _mv.add(_fwd);
     if (keys.KeyS || keys.ArrowDown) _mv.sub(_fwd);
@@ -7108,6 +7326,7 @@ function camBlocked(x, y, z) {
   return false;
 }
 function updateCamera(dt) {
+  if (INV && INV.lock && INV.camPos) { camera.position.lerp(INV.camPos, Math.min(1, dt * 3)); if (camera.position.distanceTo(INV.camPos) > 18) camera.position.copy(INV.camPos); camera.lookAt(INV.camLook); return; }
   const P = player.pos;
   const tgt = new V3(P.x, P.y + (player.form === 'drache' ? 3.2 : player.form === 'titan' ? 4.6 : player.form === 'centaur' ? 2.8 : player.bird ? 1.5 : player.sailing || player.riding ? 3.5 : player.mounted && horse && horse.siege ? 4.6 : player.mounted || player.flying ? 3.0 : 1.75) + (player.swimming && !player.gear.includes('poseidon') ? -0.6 : 0), P.z);
   if (player.bowMode && !player.sailing) { tgt.x += Math.cos(camYaw) * 0.8; tgt.z -= Math.sin(camYaw) * 0.8; tgt.y += 0.2; }
@@ -7186,7 +7405,7 @@ function loop() {
     updatePlayer(dt);
     for (const e of enemies) updateEnemy(e, dt);
     updateNPCs(dt);
-    updateRemotes(dt); updateSleep(dt); updateGuards(dt); netSend(dt); updateAllies(dt); updateWanted(dt); updateArrows(dt); updateFireballs(dt); updateOly(dt); updateStrikes(dt); updateSirens(dt); updateForms(dt);
+    updateRemotes(dt); updateSleep(dt); updateGuards(dt); updateInvasion(dt); netSend(dt); updateAllies(dt); updateWanted(dt); updateArrows(dt); updateFireballs(dt); updateOly(dt); updateStrikes(dt); updateSirens(dt); updateForms(dt);
     updatePickups(dt, t);
     updateSky(dt);
     animateWorld(dt, t);
@@ -7302,7 +7521,7 @@ function init() {
   $('newYes').onclick = () => { $('newConfirm').classList.add('hidden'); startGame(false); };
   const qb = $('btnQual'); if (qb) { const lbl = () => qb.textContent = QUALITY === 'hoch' ? 'Hoch' : 'Mittel (schneller)'; lbl(); qb.onclick = () => { setQuality(QUALITY === 'hoch' ? 'mittel' : 'hoch'); lbl(); }; }
   $('btnLoad').onclick = () => startGame(true);
-  window.__hellas = { resolveCollisions, stationGuards, recallGuards, GUARD_RT, armySize, gainWeapon, gainArmor, talkSmith, ARMORS, dragonFireball, FIREBALLS, startSleep, wakeUp, netHandle, dragon: () => dragonM, hurtPlayer, save, dragonBreath, chooseMightyForm, groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
+  window.__hellas = { updateInvasion, invStart, invEnd, INV: () => INV, LIVE, liveEventOn, resolveCollisions, stationGuards, recallGuards, GUARD_RT, armySize, gainWeapon, gainArmor, talkSmith, ARMORS, dragonFireball, FIREBALLS, startSleep, wakeUp, netHandle, dragon: () => dragonM, hurtPlayer, save, dragonBreath, chooseMightyForm, groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
   loop();
 }
 setTimeout(init, 30);
