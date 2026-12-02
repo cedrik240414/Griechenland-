@@ -918,7 +918,7 @@ function buildTownLevel0(site, l) {
       const a = i / 140 * Math.PI * 2;
       if (Math.abs(((a + Math.PI) % (Math.PI * 2)) - Math.PI) < 0.13 || Math.abs(a - Math.PI) < 0.13) continue; // Tore im Osten und Westen
       const f = new Frame(X + Math.cos(a) * 48, Z + Math.sin(a) * 48, 0);
-      f.put(G.cone, M.darkwood, 0, 1.6, 0, 0, 0, 0, 0.6, 3.2, 0.6); circleCol(f.x, f.z, 0.4);
+      f.put(G.cone, M.darkwood, 0, 1.6, 0, 0, 0, 0, 0.6, 3.2, 0.6); circleCol(f.x, f.z, 1.25); // überlappend: zwischen den Pfählen kommt niemand durch
     }
     townNPC(site, 'Priesterin Phoibe', 3, -20, { tunic: 0xf4f0e6, pants: 0xd8d0c0, veil: 0xf4f0e6, wreath: true }, 4);
   }
@@ -955,7 +955,7 @@ function syncTowns() {
 }
 function garrison(site) { return enemies.filter(e => e.site === site); }
 function syncGarrison(site, T) {
-  const want = T && !isMine(T) && !isMember(T) && T.lvl > 0 ? Math.min(40, 2 + T.lvl * 2 + (T.def || 0) + Math.min(22, T.guards || 0)) : 0;
+  const want = T && !isMine(T) && !isMember(T) && T.lvl > 0 ? Math.min(60, 2 + T.lvl * 2 + (T.def || 0) + (T.guards || 0)) : 0;
   const cur = garrison(site);
   const owner = T ? T.ownerName : '';
   if (cur.length && (cur.length !== want || cur[0].owner !== owner) && !(cur.some(e => e.dead) && cur.length === want)) { for (const e of cur) removeEnemy(e); }
@@ -4716,14 +4716,14 @@ function stationGuards(site, n) {
   n = Math.min(n, allies.length); if (n <= 0) { toast('Du hast kein Gefolge, das du stationieren könntest.'); return; }
   S.guards = S.guards || {}; const g = S.guards[site] = S.guards[site] || [];
   for (let k = 0; k < n; k++) { const a = allies[allies.length - 1]; g.push({ type: a.type, hp: a.hp }); removeAlly(a); }
-  despawnGuards(site); townAction(site, 'guards', { n: g.length });
+  despawnGuards(site); townAction(site, 'guards', { n: g.length }); { const T2 = townsState()[site]; if (T2) T2.guards = g.length; }
   banner('Stadtwache von ' + T.name, n + ' Soldaten bewachen jetzt die Stadt (insgesamt ' + g.length + ').'); sfx('quest'); save();
 }
 function recallGuards(site, n) {
   const g = (S.guards || {})[site] || []; n = Math.min(n, g.length); if (n <= 0) { toast('In dieser Stadt sind keine Wachen stationiert.'); return; }
   for (let k = 0; k < n; k++) { const w = g.pop(); if (MERCS[w.type]) spawnAlly(w.type, w.hp); }
   if (!g.length) delete S.guards[site];
-  despawnGuards(site); townAction(site, 'guards', { n: g.length });
+  despawnGuards(site); townAction(site, 'guards', { n: g.length }); { const T2 = townsState()[site]; if (T2) T2.guards = g.length; }
   toast('📯 ' + n + ' Soldaten aus der Stadtwache folgen dir wieder.', 'gold'); save();
 }
 function askGuards(site, recall) {
@@ -4739,13 +4739,27 @@ function askGuards(site, recall) {
 }
 function despawnGuards(site) { for (const a of GUARD_RT[site] || []) scene.remove(a.m.root); delete GUARD_RT[site]; }
 function updateGuards(dt) {
-  const G2 = S.guards || {}, TS = townsState(), P = player.pos;
-  for (const site of Object.keys(GUARD_RT)) if (!G2[site]) despawnGuards(site);
+  // online erst arbeiten, wenn die Städte vom Server da sind – sonst sähe es so aus, als gäbe es deine Stadt nicht
+  if (mpEnabled() && !NET.towns) return;
+  S.guards = S.guards || {};
+  const G2 = S.guards, TS = townsState(), P = player.pos;
+  // eigene Wachen mit dem Server abgleichen (holt z. B. verlorene Wachen zurück)
+  for (const s2 of TOWN_SITES) { const T = TS[s2.key]; if (!T || !isMine(T)) continue; const want = T.guards || 0, have = (G2[s2.key] || []).length;
+    if (want > have && armySize() + (want - have) <= MAX_ALLIES) { G2[s2.key] = (G2[s2.key] || []).concat(Array.from({ length: want - have }, () => ({ type: 'veteran' }))); save(); }
+    else if (have > want && NET.towns && !(G2[s2.key].synced)) { G2[s2.key].synced = true; townAction(s2.key, 'guards', { n: have }); } }
+  // was angezeigt wird: eigene Wachen + Wachen der Städte, in denen du Bürger bist (die siehst du auch)
+  const show = {};
   for (const [site, list] of Object.entries(G2)) {
+    const T = TS[site];
+    if (T && !isMine(T)) { despawnGuards(site); delete G2[site]; banner('Stadtwache verloren', 'Deine Wachen in ' + T.name + ' sind gefallen – die Stadt gehört jetzt ' + T.ownerName + '.'); save(); continue; }
+    if (!T) { delete G2[site]; continue; }
+    if (list.length) show[site] = list;
+  }
+  for (const s2 of TOWN_SITES) { const T = TS[s2.key]; if (T && isMember(T) && (T.guards || 0) > 0) show[s2.key] = Array.from({ length: Math.min(100, T.guards) }, () => ({ type: 'veteran' })); }
+  for (const site of Object.keys(GUARD_RT)) if (!show[site]) despawnGuards(site);
+  for (const [site, list] of Object.entries(show)) {
     const T = TS[site], L = LOCS[site];
     if (!L) continue;
-    if (T && !isMine(T)) { despawnGuards(site); delete G2[site]; banner('Stadtwache verloren', 'Deine Wachen in ' + T.name + ' sind gefallen – die Stadt gehört jetzt ' + T.ownerName + '.'); save(); continue; }
-    if (!T) { despawnGuards(site); delete G2[site]; continue; }
     const near = !curD && !player.realm && Math.hypot(P.x - L.x, P.z - L.z) < 380;
     if (!near) { despawnGuards(site); continue; }
     let rt = GUARD_RT[site];
