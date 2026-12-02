@@ -3428,6 +3428,13 @@ function netHandle(m) {
     NET.sleepInfo = m; sleepUI();
     if (m.name && m.name !== (NET.account && NET.account.name) && m.on) toast('💤 ' + m.name + ' schläft (' + m.n + '/' + m.need + ' für den Morgen)');
   }
+  else if (m.t === 'gift') {
+    const n = Math.floor(+m.amount || 0); if (n > 0) { addMoney(n); save(); cloudSave(true); banner('💰 Geschenk!', 'Admin ' + m.from + ' schenkt dir ' + n + ' Drachmen.'); sfx('coin'); }
+  }
+  else if (m.t === 'demoted') {
+    if (NET.account) { NET.account.admin = false; lsSet('hellas-session', JSON.stringify(NET.account)); }
+    if (adminOpen) { adminOpen = false; $('adminPanel').classList.add('hidden'); } if (player.adminFly) { player.adminFly = false; player.flying = false; } player.godMode = false; banner('Admin-Rechte entzogen', m.by + ' hat dir die Admin-Rechte weggenommen.');
+  }
   else if (m.t === 'join') { addRemote(m); toast(m.name + ' hat Hellas betreten.'); }
   else if (m.t === 'leave') { removeRemote(m.id); toast(m.name + ' hat Hellas verlassen.'); }
   else if (m.t === 'st') { const r = NET.others.get(m.id); if (r) { r.st = m; if (!r.seen) { r.seen = true; r.pos.set(m.x, m.y, m.z); r.yaw = m.yaw; } } }
@@ -3438,7 +3445,7 @@ function netHandle(m) {
 function remoteLook(look) { return Object.assign({ tunic: 0x9b1c1c, armor: 0x7a5a3a, helmet: true, crest: 0xe8c46a, shield: true, shieldCol: 0xb98d3a, shieldEmblem: 0x1c3a7a, weapon: 'sword', cape: 0x1c3a7a, pants: 0x3a2a1e, hair: 0x2a1a0e }, look || {}); }
 function addRemote(p) {
   if (!p || p.id === NET.id || NET.others.has(p.id)) return;
-  const r = { id: p.id, name: p.name, look: p.look, h: null, pos: new V3(0, -500, 0), yaw: 0, st: p.st || null, seen: false, mounts: {}, atkT: 0, lastAtk: false, bubble: null };
+  const r = { id: p.id, name: p.name, admin: !!p.admin, look: p.look, h: null, pos: new V3(0, -500, 0), yaw: 0, st: p.st || null, seen: false, mounts: {}, atkT: 0, lastAtk: false, bubble: null };
   if (p.st) { r.pos.set(p.st.x, p.st.y, p.st.z); r.seen = true; }
   rebuildRemote(r);
   NET.others.set(p.id, r);
@@ -3707,6 +3714,19 @@ async function adminPromote(name) {
   catch (e) { toast('⚠ ' + e.message); }
   renderAdmin();
 }
+async function adminGive(name) {
+  let v = null; try { if (document.pointerLockElement) document.exitPointerLock(); v = window.prompt('Wie viele Drachmen soll ' + name + ' bekommen?', '1000'); } catch (e) { }
+  if (v === null) return; const amount = Math.floor(+String(v).replace(/[^0-9]/g, '') || 0);
+  if (!(amount > 0)) { toast('Bitte einen Betrag größer als 0 eingeben.'); return; }
+  try { const j = await accCall({ op: 'give', token: NET.account.token, name, amount }, '/api/admin'); toast('💰 ' + j.name + ' bekommt ' + j.amount + ' Drachmen.', 'gold'); }
+  catch (e) { toast('⚠ ' + e.message); }
+}
+async function adminDemote(name) {
+  if (!confirm(name + ' wirklich die Admin-Rechte wegnehmen?')) return;
+  try { const j = await accCall({ op: 'demote', token: NET.account.token, name }, '/api/admin'); toast(j.name + ' ist kein Admin mehr.', 'gold'); }
+  catch (e) { toast('⚠ ' + e.message); }
+  renderAdmin();
+}
 async function adminBan(name, ban) {
   try { const j = await accCall({ op: ban ? 'ban' : 'unban', token: NET.account.token, name }, '/api/admin'); toast((ban ? 'Gebannt: ' : 'Entbannt: ') + j.name, 'gold'); }
   catch (e) { toast('⚠ ' + e.message); }
@@ -3796,6 +3816,8 @@ async function renderAdmin() {
     const row = document.createElement('div'); row.className = 'arow';
     const n = document.createElement('span'); n.textContent = r.name; row.appendChild(n);
     row.appendChild(adminBtn('Hin teleportieren', () => { if (r.st) { player.pos.set(r.pos.x + 2, r.pos.y + 1, r.pos.z); toast('Teleportiert zu ' + r.name); } }));
+    row.appendChild(adminBtn('💰 Geld', () => adminGive(r.name)));
+    if (r.admin) row.appendChild(adminBtn('Admin wegnehmen', () => adminDemote(r.name), 'danger'));
     row.appendChild(adminBtn('Bannen', () => { if (confirm(r.name + ' wirklich bannen?')) adminBan(r.name, true); }, 'danger'));
     body.appendChild(row);
   }
@@ -3804,6 +3826,8 @@ async function renderAdmin() {
   const inp = document.createElement('input'); inp.placeholder = 'Spielername'; inp.className = 'ainp'; row.appendChild(inp);
   row.appendChild(adminBtn('Bannen', () => inp.value.trim() && adminBan(inp.value.trim(), true), 'danger'));
   row.appendChild(adminBtn('Entbannen', () => inp.value.trim() && adminBan(inp.value.trim(), false)));
+  row.appendChild(adminBtn('💰 Geld geben', () => inp.value.trim() && adminGive(inp.value.trim())));
+  row.appendChild(adminBtn('Admin wegnehmen', () => inp.value.trim() && adminDemote(inp.value.trim()), 'danger'));
   row.appendChild(adminBtn('Zum Admin', () => inp.value.trim() && confirm(inp.value.trim() + ' zum Admin machen?') && adminPromote(inp.value.trim())));
   body.appendChild(row);
   sec('Alle Konten');
@@ -3814,6 +3838,8 @@ async function renderAdmin() {
     for (const a of j.accounts) {
       const r = document.createElement('div'); r.className = 'arow';
       const n = document.createElement('span'); n.textContent = a.name + (a.admin ? ' ★ Admin' : '') + (a.banned ? ' – GEBANNT' : ''); if (a.banned) n.style.color = '#ff7a6a'; r.appendChild(n);
+      r.appendChild(adminBtn('💰 Geld', () => adminGive(a.name)));
+      if (a.admin && a.name !== NET.account.name) r.appendChild(adminBtn('Admin wegnehmen', () => adminDemote(a.name), 'danger'));
       if (!a.admin) { r.appendChild(adminBtn('Zum Admin', () => { if (confirm(a.name + ' wirklich zum Admin machen?')) adminPromote(a.name); })); r.appendChild(a.banned ? adminBtn('Entbannen', () => adminBan(a.name, false)) : adminBtn('Bannen', () => { if (confirm(a.name + ' wirklich bannen?')) adminBan(a.name, true); }, 'danger')); }
       list.appendChild(r);
     }

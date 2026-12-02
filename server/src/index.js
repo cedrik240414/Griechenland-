@@ -57,6 +57,11 @@ export default {
         await Promise.all(lobbies.map(l => env.WORLD.get(env.WORLD.idFromName(l.room)).fetch('https://world/kick', { method: 'POST', body: JSON.stringify({ name_lc: res.kick }) }).catch(() => { })));
         delete res.kick;
       }
+      if (res.notify) {
+        const { lobbies } = await (await env.DIR.get(env.DIR.idFromName('dir')).fetch('https://dir/list')).json();
+        await Promise.all(lobbies.map(l => env.WORLD.get(env.WORLD.idFromName(l.room)).fetch('https://world/notify', { method: 'POST', body: JSON.stringify(res.notify) }).catch(() => { })));
+        delete res.notify;
+      }
       return json(res, r.status);
     }
     if (url.pathname === '/') return json({ ok: true, game: 'Legacy of Olympus', maxPlayers: MAX_PLAYERS });
@@ -134,6 +139,23 @@ export class Store {
         this.sql.exec('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', 'event', JSON.stringify(ev));
         return out({ ok: true, event: ev });
       }
+      case 'admin_give': case 'admin_demote': {
+        const me = this.bySession(b.token);
+        if (!me || !me.admin) return out({ error: 'Nur für Admins' }, 403);
+        const lc = String(b.name || '').trim().toLowerCase(), t = this.acc(lc);
+        if (!t) return out({ error: 'Spieler nicht gefunden' }, 404);
+        if (b.op === 'admin_give') {
+          const amount = Math.floor(Number(b.amount) || 0);
+          if (!(amount > 0 && amount <= 10000000)) return out({ error: 'Betrag: 1 bis 10.000.000 Drachmen' }, 400);
+          // offline: direkt in den Cloud-Spielstand buchen; online bekommt der Spieler es zusätzlich sofort über die Lobby
+          if (t.data) { try { const d = JSON.parse(t.data); if (d && d.p) { d.p.money = (d.p.money || 0) + amount; this.sql.exec('UPDATE accounts SET data = ? WHERE name_lc = ?', JSON.stringify(d), lc); } } catch { } }
+          return out({ ok: true, name: t.name, amount, notify: { name_lc: lc, msg: { t: 'gift', amount, from: me.name } } });
+        }
+        if (this.env.ADMIN_NAME && lc === String(this.env.ADMIN_NAME).toLowerCase()) return out({ error: 'Dem Hauptadmin kann man die Rechte nicht wegnehmen' }, 403);
+        if (!t.admin) return out({ error: t.name + ' ist kein Admin' }, 400);
+        this.sql.exec('UPDATE accounts SET admin = 0 WHERE name_lc = ?', lc);
+        return out({ ok: true, name: t.name, admin: false, notify: { name_lc: lc, msg: { t: 'demoted', by: me.name } } });
+      }
       case 'admin_list': case 'admin_ban': case 'admin_unban': case 'admin_promote': {
         const me = this.bySession(b.token);
         if (!me || !me.admin) return out({ error: 'Nur für Admins' }, 403);
@@ -205,6 +227,11 @@ export class World {
   }
   async fetch(req) {
     const url = new URL(req.url);
+    if (url.pathname === '/notify') {
+      const { name_lc, msg } = await req.json();
+      for (const s of this.ctx.getWebSockets()) { let a; try { a = s.deserializeAttachment(); } catch { continue; } if (a && a.name_lc === name_lc) { if (msg && msg.t === 'demoted') { a.admin = false; s.serializeAttachment(a); } this.send(s, msg); } }
+      return new Response('ok');
+    }
     if (url.pathname === '/kick') {
       const { name_lc } = await req.json();
       for (const s of this.ctx.getWebSockets()) { let a; try { a = s.deserializeAttachment(); } catch { continue; } if (a && a.name_lc === name_lc) { this.send(s, { t: 'banned' }); await this.leave(s); } }
