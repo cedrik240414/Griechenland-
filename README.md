@@ -195,7 +195,7 @@ Ein Admin legt im Admin-Menü (P) **Tag und Uhrzeit** fest – dann startet das 
 - **Zwischensequenz 1:** Eine Flotte landet in der Bucht von Pierien, 3000 Krieger des Königs Draukon gehen an Land.
 - **Zwischensequenz 2:** Die Heere von Troja, Athen und Sparta (je 600 Mann) eilen herbei. Hermes schenkt dir maximale Schnelligkeit.
 - **Selbst spielen:** Du stürmst mit deinem Heer auf den Feind zu – der Feind rennt dir entgegen.
-- **Zwischensequenz 3:** Die Heere prallen aufeinander, du kämpfst im Zweikampf gegen den König – beim letzten Schlag faltest du die Hände, ein goldenes Zeichen erscheint am Himmel und das feindliche Heer fällt. Belohnung: 5000 Drachmen.
+- **Zwischensequenz 3:** Die Heere prallen aufeinander, du kämpfst im Zweikampf gegen den König – beim letzten Schlag faltest du die Hände, ein goldenes Zeichen erscheint am Himmel und das feindliche Heer fällt. Belohnung: 5000 Drachmen und – nur hier zu bekommen – die **Rüstung des Draukon-Bezwingers** (schwarz-gold, −56 % Schaden, +220 Leben) und die **Zeichenklinge des Siegers** (93 Schaden, schnell, mit dem goldenen Zeichen als Parierstange).
 - Admins können das Event jederzeit mit „▶ Event jetzt testen“ nur für sich starten (zählt nicht als echtes Event) und ein laufendes Event abbrechen.
 
 ## Admin

@@ -1532,6 +1532,13 @@ function makeHumanoid(o = {}) {
   if (o.weapon === 'keraunos') { W(0, -0.3, 0.03); const bm = lam(0xfff6a0, 0xffd020); [[0, 0.2, 0.5], [0.1, 0.55, -0.6], [0, 0.95, 0.5]].forEach(([x, z, r]) => { const m = mesh(new THREE.BoxGeometry(0.08, 0.08, 0.45), bm, x, 0, z, weapon); m.rotation.y = r; }); }
   if (o.weapon === 'longsword') { W(0, -0.3, 0.03); mesh(new THREE.BoxGeometry(0.065, 0.025, 1.15), steel, 0, 0, 0.66, weapon); mesh(new THREE.BoxGeometry(0.3, 0.045, 0.05), M.bronze, 0, 0, 0.07, weapon); mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 6), M.darkwood, 0, 0, -0.06, weapon).rotation.x = Math.PI / 2; }
   if (o.weapon === 'olympblade') { W(0, -0.3, 0.03); mesh(new THREE.BoxGeometry(0.08, 0.03, 1.3), lam(0xfff6d0, 0xffd040), 0, 0, 0.74, weapon); mesh(new THREE.BoxGeometry(0.42, 0.06, 0.08), M.gold, 0, 0, 0.07, weapon); mesh(new THREE.ConeGeometry(0.045, 0.14, 4), lam(0xffffff, 0xffe080), 0, 0, 1.45, weapon).rotation.x = Math.PI / 2; mesh(new THREE.SphereGeometry(0.07, 8, 6), lam(0x80c0ff, 0x4080ff), 0, 0, -0.08, weapon); }
+  if (o.weapon === 'sigilblade') { W(0, -0.3, 0.03); const gold = lam(0xffd34a, 0x6a4a00), dark = lam(0x18161f, 0x0a0812);
+    mesh(new THREE.BoxGeometry(0.085, 0.028, 1.25), dark, 0, 0, 0.74, weapon); for (const sx of [-1, 1]) mesh(new THREE.BoxGeometry(0.014, 0.034, 1.2), gold, sx * 0.048, 0, 0.72, weapon);
+    mesh(new THREE.ConeGeometry(0.05, 0.16, 4), gold, 0, 0, 1.43, weapon).rotation.x = Math.PI / 2;
+    const tri = [[-0.15, -0.09, 0.15, -0.09], [-0.15, -0.09, 0, 0.17], [0.15, -0.09, 0, 0.17]];
+    for (const [x1, y1, x2, y2] of tri) { const L2 = Math.hypot(x2 - x1, y2 - y1), m2 = mesh(new THREE.BoxGeometry(L2, 0.022, 0.03), gold, (x1 + x2) / 2, (y1 + y2) / 2, 0.1, weapon); m2.rotation.z = Math.atan2(y2 - y1, x2 - x1); }
+    mesh(new THREE.TorusGeometry(0.085, 0.012, 6, 18), gold, 0, -0.003, 0.1, weapon); mesh(new THREE.BoxGeometry(0.018, 0.26, 0.03), gold, 0, 0.04, 0.1, weapon);
+    mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.2, 6), dark, 0, 0, -0.02, weapon).rotation.x = Math.PI / 2; mesh(new THREE.SphereGeometry(0.04, 6, 4), gold, 0, 0, -0.13, weapon); }
   if (o.weapon === 'hammer') { W(0, -0.3, 0); mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.3, 6), M.wood, 0, 0, 0.45, weapon).rotation.x = Math.PI / 2; mesh(new THREE.BoxGeometry(0.22, 0.22, 0.4), (o.wcol ? steel : lam(0x6a6a6a)), 0, 0, 1.05, weapon).rotation.y = Math.PI / 2; }
   if (o.weapon === 'javelin') { W(0, -0.3, 0); mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.8, 6), M.wood, 0, 0, 0.3, weapon).rotation.x = Math.PI / 2; mesh(new THREE.ConeGeometry(0.045, 0.22, 6), steel, 0, 0, 1.25, weapon).rotation.x = Math.PI / 2; }
   if (o.weapon === 'club') { W(0, -0.3, 0); mesh(new THREE.CylinderGeometry(0.15, 0.06, 1.3, 7), M.darkwood, 0, 0, 0.55, weapon).rotation.x = Math.PI / 2; }
@@ -3835,6 +3842,8 @@ const WEAPONS = [
   { name: 'Wächterspeer des Argos (legendär)', cost: 0, dmg: 64, model: 'spear', reach: 5.2, cd: 0.55, legend: true, drop: 'argos', wcol: 0x5080c0, wglow: 0x102040 },
   { name: 'Weltenhammer des Atlas (göttlich)', cost: 0, dmg: 85, model: 'hammer', reach: 3.6, cd: 1.0, knock: true, legend: true, drop: 'atlas', wcol: 0x8a7a6a },
   { name: 'Zeitenaxt des Kronos (göttlich)', cost: 0, dmg: 90, model: 'axe', reach: 3.8, cd: 0.75, legend: true, drop: 'kronos', wcol: 0x8a60c0, wglow: 0x301050 },
+  // nur beim Live-Event „Die Invasion“
+  { name: 'Zeichenklinge des Siegers (einzigartig)', cost: 0, dmg: 93, model: 'sigilblade', reach: 4.3, cd: 0.42, legend: true, invasion: true },
 ];
 function gainWeapon(i) {
   const w = WEAPONS[i]; if (!w || ownWeapons().includes(i)) return;
@@ -3873,6 +3882,8 @@ const ARMORS = [
   { name: 'Titanenpanzer des Atlas (göttlich)', cost: 0, red: 0.57, hp: 240, col: 0x7a6a5a, legend: true, drop: 'atlas', look: { helmetCol: 0x6a5a4a, cape: 0x4a3a2a } },
   { name: 'Rüstung des Kronos (göttlich)', cost: 0, red: 0.58, hp: 230, col: 0x4a3a5a, legend: true, drop: 'kronos', look: { cape: 0x2a1a3a, crest: 0xc0a0ff, helmetCol: 0x3a2a4a } },
   { name: 'Rüstung des Olympioniken (legendär)', cost: 0, red: 0.4, hp: 110, col: 0xffffff, legend: true, olympia: true, look: { crest: 0x5a7a2a, cape: 0xe8c46a } },
+  // nur beim Live-Event „Die Invasion“
+  { name: 'Rüstung des Draukon-Bezwingers (einzigartig)', cost: 0, red: 0.56, hp: 220, col: 0x15141c, legend: true, invasion: true, look: { tunic: 0x0e0d14, pants: 0x0e0d14, helmetCol: 0xffd34a, crest: 0xfff6d0, cape: 0xd8a820, belt: 0xffd34a, shieldEmblem: 0xffd34a, shieldCol: 0x15141c } },
 ];
 function gainArmor(i) {
   const A = ARMORS[i]; if (!A || ownArmors().includes(i)) return;
@@ -5580,7 +5591,7 @@ function renderEquip(body) {
   const sec = (title) => { const h = document.createElement('div'); h.className = 'eqhead'; h.textContent = title; body.appendChild(h); const g = document.createElement('div'); g.className = 'eqgrid'; body.appendChild(g); return g; };
   const card = (g, icon, name, sub, on, fn) => { const b = document.createElement('button'); b.className = 'eqcard' + (on ? ' on' : ''); b.innerHTML = '<span class="ic"></span><span class="nm"></span><span class="sb"></span>'; b.children[0].textContent = icon; b.children[1].textContent = name + (on ? ' ✔' : ''); b.children[2].textContent = sub; b.onclick = fn; g.appendChild(b); };
   const melee = !player.bowMode && !player.blitzMode && !player.javMode;
-  const icons = { dagger: '🗡', spear: '🔱', axe: '🪓', hammer: '🔨', longsword: '⚔', fireSword: '🔥', trident: '🔱', olympblade: '✨', club: '🪵' };
+  const icons = { dagger: '🗡', spear: '🔱', axe: '🪓', hammer: '🔨', longsword: '⚔', fireSword: '🔥', trident: '🔱', olympblade: '✨', club: '🪵', sigilblade: '🔺' };
   const gw = sec('⚔ WAFFE');
   for (const i of ownWeapons().slice().sort((a, b) => a - b)) { const w = WEAPONS[i]; card(gw, icons[w.model] || '⚔', w.name.split(' (')[0], (player.dmg + w.dmg + upLvl('dmg') * 3) + ' Schaden · Reichweite ' + (w.reach || 3) + (w.knock ? ' · wirft um' : ''), melee && i === player.wTier, () => { player.wTier = i; setWeapon('sword'); save(); renderHero(); }); }
   if (player.gear.includes('keraunos')) card(gw, '⚡', 'Keraunos', 'Blitzschlag des Zeus', player.blitzMode, () => { setWeapon('blitz'); renderHero(); });
@@ -6102,8 +6113,11 @@ function updateInvasion(dt) {
       if (T2 > 22) {
         INV.phase = 'victory'; INV.t = 0; INV.lock = false; cineUI(false);
         for (const C of INV.allies) C.mode = 'cheer'; E.mode = 'fallen'; INV.clear = null;
-        const reward = 5000; addMoney(reward); if (!INV.test) S.invDone = INV.key; save();
+        const reward = 5000; addMoney(reward); if (!INV.test) S.invDone = INV.key;
+        const wi = WEAPONS.findIndex(w => w.invasion), ai = ARMORS.findIndex(a => a.invasion), newW = !ownWeapons().includes(wi), newA = !ownArmors().includes(ai);
+        if (newW) ownWeapons().push(wi); if (newA) ownArmors().push(ai); save(); cloudSave(true);
         banner('🏆 SIEG! Pierien ist gerettet', 'König Draukon ist besiegt – ' + reward + ' Drachmen Belohnung!'); sfx('quest');
+        if (newW || newA) setTimeout(() => { banner('Einzigartige Beute!', (newA ? 'Rüstung des Draukon-Bezwingers' : '') + (newA && newW ? ' und ' : '') + (newW ? 'Zeichenklinge des Siegers' : '') + ' – nur bei der Invasion zu bekommen. Anlegen im Heldenmenü (I → Ausrüstung).'); sfx('quest'); }, 5500);
       }
     }
   } else if (INV.phase === 'victory') {

@@ -303,6 +303,6 @@ function isMember(T, cid) { return !!T && (T.members || []).some(m => m.cid === 
 function sanitizeLook(l) {
   const out = {};
   if (l && typeof l === 'object') for (const k of ['tunic', 'cape', 'crest', 'armor', 'helmetCol', 'shieldEmblem']) { const v = l[k]; if (typeof v === 'number' && v >= 0 && v <= 0xffffff) out[k] = v; }
-  if (l && typeof l.weapon === 'string') out.weapon = ['sword', 'fireSword', 'trident'].includes(l.weapon) ? l.weapon : 'sword';
+  if (l && typeof l.weapon === 'string') out.weapon = ['sword', 'fireSword', 'trident', 'dagger', 'spear', 'axe', 'hammer', 'longsword', 'olympblade', 'club', 'sigilblade'].includes(l.weapon) ? l.weapon : 'sword';
   return out;
 }
