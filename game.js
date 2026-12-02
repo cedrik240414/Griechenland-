@@ -470,6 +470,7 @@ function addCollider(c) {
   if (CAPTURE) CAPTURE.cols.push(c);
   let minX, maxX, minZ, maxZ;
   if (c.t === 'c') { minX = c.x - c.r; maxX = c.x + c.r; minZ = c.z - c.r; maxZ = c.z + c.r; }
+  else if (c.t === 'ring') { const o = c.R + c.w; minX = c.x - o; maxX = c.x + o; minZ = c.z - o; maxZ = c.z + o; }
   else { minX = c.minX; maxX = c.maxX; minZ = c.minZ; maxZ = c.maxZ; }
   const m = 1.5;
   for (let cx = Math.floor((minX - m) / CGRID); cx <= Math.floor((maxX + m) / CGRID); cx++)
@@ -487,6 +488,14 @@ function resolveCollisions(p, r) {
     if (c.t === 'c') {
       const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), R = c.r + r;
       if (d < R && d > 1e-6) { p.x = c.x + dx / d * R; p.z = c.z + dz / d * R; hit = true; }
+    } else if (c.t === 'ring') {
+      // runde Wand (z. B. Palisade): drückt nach innen oder außen, Tore bleiben frei
+      const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz);
+      if (Math.abs(d - c.R) < c.w + r && d > 1e-6) {
+        const ang = Math.atan2(dz, dx); let gate = false;
+        for (const g of c.gates || []) { let da = Math.abs(ang - g) % (Math.PI * 2); if (da > Math.PI) da = Math.PI * 2 - da; if (da < c.gw) { gate = true; break; } }
+        if (!gate) { const R2 = d < c.R ? c.R - c.w - r : c.R + c.w + r; p.x = c.x + dx / d * R2; p.z = c.z + dz / d * R2; hit = true; }
+      }
     } else {
       if (p.y !== undefined && p.y >= c.top - 0.25) continue;
       if (p.x > c.minX - r && p.x < c.maxX + r && p.z > c.minZ - r && p.z < c.maxZ + r) {
@@ -918,8 +927,9 @@ function buildTownLevel0(site, l) {
       const a = i / 140 * Math.PI * 2;
       if (Math.abs(((a + Math.PI) % (Math.PI * 2)) - Math.PI) < 0.13 || Math.abs(a - Math.PI) < 0.13) continue; // Tore im Osten und Westen
       const f = new Frame(X + Math.cos(a) * 48, Z + Math.sin(a) * 48, 0);
-      f.put(G.cone, M.darkwood, 0, 1.6, 0, 0, 0, 0, 0.6, 3.2, 0.6); circleCol(f.x, f.z, 1.25); // überlappend: zwischen den Pfählen kommt niemand durch
+      f.put(G.cone, M.darkwood, 0, 1.6, 0, 0, 0, 0, 0.6, 3.2, 0.6); circleCol(f.x, f.z, 0.4);
     }
+    addCollider({ t: 'ring', x: X, z: Z, R: 48, w: 0.55, gates: [0, Math.PI], gw: 0.11 }); // geschlossene Palisade – nur durch die Tore im Osten und Westen
     townNPC(site, 'Priesterin Phoibe', 3, -20, { tunic: 0xf4f0e6, pants: 0xd8d0c0, veil: 0xf4f0e6, wreath: true }, 4);
   }
   if (l === 4) {
@@ -4717,14 +4727,14 @@ function stationGuards(site, n) {
   S.guards = S.guards || {}; const g = S.guards[site] = S.guards[site] || [];
   for (let k = 0; k < n; k++) { const a = allies[allies.length - 1]; g.push({ type: a.type, hp: a.hp }); removeAlly(a); }
   despawnGuards(site); townAction(site, 'guards', { n: g.length }); { const T2 = townsState()[site]; if (T2) T2.guards = g.length; }
-  banner('Stadtwache von ' + T.name, n + ' Soldaten bewachen jetzt die Stadt (insgesamt ' + g.length + ').'); sfx('quest'); save();
+  banner('Stadtwache von ' + T.name, n + ' Soldaten bewachen jetzt die Stadt (insgesamt ' + g.length + ').'); sfx('quest'); save(); cloudSave(true);
 }
 function recallGuards(site, n) {
   const g = (S.guards || {})[site] || []; n = Math.min(n, g.length); if (n <= 0) { toast('In dieser Stadt sind keine Wachen stationiert.'); return; }
   for (let k = 0; k < n; k++) { const w = g.pop(); if (MERCS[w.type]) spawnAlly(w.type, w.hp); }
   if (!g.length) delete S.guards[site];
   despawnGuards(site); townAction(site, 'guards', { n: g.length }); { const T2 = townsState()[site]; if (T2) T2.guards = g.length; }
-  toast('📯 ' + n + ' Soldaten aus der Stadtwache folgen dir wieder.', 'gold'); save();
+  toast('📯 ' + n + ' Soldaten aus der Stadtwache folgen dir wieder.', 'gold'); save(); cloudSave(true);
 }
 function askGuards(site, recall) {
   const T = townsState()[site], have = guardCount(site), max = recall ? have : allies.length;
@@ -5486,7 +5496,14 @@ addEventListener('mousemove', (e) => {
 addEventListener('wheel', (e) => { camZoom = clamp(camZoom * (e.deltaY > 0 ? 1.1 : 0.9), 0.45, 2.2); }, { passive: true });
 document.addEventListener('pointerlockchange', () => { paused = started && document.pointerLockElement !== canvas && !dialog && !mapOpen && !adminOpen && !heroOpen && !NET.chatOpen && !TOUCH.on; $('pause').classList.toggle('hidden', !paused); });
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); resizeOverlay(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); else flushSave(); });
+window.addEventListener('pagehide', () => flushSave());
+// Beim Verlassen/Wegwischen sofort lokal und in der Cloud speichern, damit nichts verloren geht
+function flushSave() {
+  try { if (!started) return; save(); } catch (e) { return; }
+  if (!NET.account || !serverBase()) return;
+  try { NET.lastCloud = Date.now(); fetch(serverBase() + '/api/account', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'save', token: NET.account.token, data: saveData() }) }).catch(() => cloudSave(true)); } catch (e) { cloudSave(true); }
+}
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.left = mouse.right = false; });
 
 // ============================================================
@@ -7285,7 +7302,7 @@ function init() {
   $('newYes').onclick = () => { $('newConfirm').classList.add('hidden'); startGame(false); };
   const qb = $('btnQual'); if (qb) { const lbl = () => qb.textContent = QUALITY === 'hoch' ? 'Hoch' : 'Mittel (schneller)'; lbl(); qb.onclick = () => { setQuality(QUALITY === 'hoch' ? 'mittel' : 'hoch'); lbl(); }; }
   $('btnLoad').onclick = () => startGame(true);
-  window.__hellas = { stationGuards, recallGuards, GUARD_RT, armySize, gainWeapon, gainArmor, talkSmith, ARMORS, dragonFireball, FIREBALLS, startSleep, wakeUp, netHandle, dragon: () => dragonM, hurtPlayer, save, dragonBreath, chooseMightyForm, groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
+  window.__hellas = { resolveCollisions, stationGuards, recallGuards, GUARD_RT, armySize, gainWeapon, gainArmor, talkSmith, ARMORS, dragonFireball, FIREBALLS, startSleep, wakeUp, netHandle, dragon: () => dragonM, hurtPlayer, save, dragonBreath, chooseMightyForm, groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
   loop();
 }
 setTimeout(init, 30);
