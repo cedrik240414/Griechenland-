@@ -210,6 +210,7 @@ Ein Admin legt im Admin-Menü (P) **Tag und Uhrzeit** fest – dann startet das 
 - Admins können das Event jederzeit mit „▶ Event jetzt testen“ nur für sich starten (zählt nicht als echtes Event) und ein laufendes Event abbrechen.
 
 ## Admin
+Das Admin-Menü (P) hat Themen-Reiter: **🧍 Ich** (Fliegen, Unsterblich, Geld), **⚔ Events** (Termin planen, jedes der 8 Events einzeln testen oder hinreisen, laufendes Event abbrechen), **🌍 Orte** (Teleport zur Schattengilde und zu wichtigen Orten) und **👥 Spieler** (Lobby, bannen, Admins ernennen, alle Konten).
 
 - Im Admin-Menü (⚙ oder P) gibt es neben Fliegen, Geld und Bann-Liste jetzt auch **Unsterblich**: Du nimmst keinen Schaden mehr.
 

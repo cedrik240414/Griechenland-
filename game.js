@@ -3711,18 +3711,27 @@ async function adminBan(name, ban) {
   catch (e) { toast('⚠ ' + e.message); }
   renderAdmin();
 }
+let ADMIN_TAB = 'me';
 async function renderAdmin() {
   const body = $('adminBody'); body.textContent = '';
   const sec = (t) => { const h = document.createElement('h4'); h.textContent = t; body.appendChild(h); };
+  const tabs = document.createElement('div'); tabs.className = 'htabs';
+  for (const [id, lab] of [['me', '🧍 Ich'], ['events', '⚔ Events'], ['orte', '🌍 Orte'], ['spieler', '👥 Spieler']]) tabs.appendChild(adminBtn(lab, () => { ADMIN_TAB = id; renderAdmin(); }, ADMIN_TAB === id ? 'on' : ''));
+  body.appendChild(tabs);
+  const tab = ADMIN_TAB;
+  if (tab === 'me') {
   sec('Bewegung');
   body.appendChild(adminBtn(player.adminFly ? '✈ Fliegen: AN (klicken zum Ausschalten)' : '✈ Fliegen: AUS (klicken zum Einschalten)', () => { player.adminFly = !player.adminFly; if (player.adminFly) { if (player.mounted) dismount(); player.flying = false; player.sailing = false; toast('Admin-Flug: WASD, Leertaste hoch, C runter, Shift schnell'); } else player.vy = 0; renderAdmin(); }, player.adminFly ? 'on' : ''));
   body.appendChild(adminBtn(player.godMode ? '🛡 Unsterblich: AN (klicken zum Ausschalten)' : '🛡 Unsterblich: AUS (klicken zum Einschalten)', () => { player.godMode = !player.godMode; if (player.godMode) { player.hp = player.maxHp; toast('Du bist unsterblich – kein Schaden mehr.', 'gold'); } else toast('Unsterblichkeit aus.'); renderAdmin(); }, player.godMode ? 'on' : ''));
   if (player.realm && !trialState().done) body.appendChild(adminBtn('⚡ Wolkenprüfung: aktuellen Kampf als gewonnen werten', () => { const T = trialState(); if (TRIAL_FIGHT) { removeEnemy(TRIAL_FIGHT); TRIAL_FIGHT = null; } if (T.bosses < 5) { T.bosses++; T.fighting = false; toast('Kampf ' + T.bosses + '/5 als gewonnen gewertet.', 'gold'); } else if (T.sages.length < 4) { T.sages = [0, 1, 2, 3]; toast('Weise als überzeugt gewertet.', 'gold'); } checkTrialDone(); save(); renderAdmin(); }));
-  { const Gd = DUNGEONS.find(d => d.key === 'gilde'); if (Gd && Gd.at) {
-    body.appendChild(adminBtn('🗡 Zum Eingang der Schattengilde teleportieren', () => { if (curD) exitDungeon(); if (player.form) setForm(null); if (player.mounted) dismount(); fadeTo(() => { const [gx, gz] = Gd.at; player.pos.set(gx + 3, heightAt(gx + 3, gz + 3) + 0.5, gz + 3); toggleAdmin(); toast('🗡 Hier ist der geheime Eingang der Schattengilde (auf der Karte rot markiert).', 'gold'); }); }));
-    body.appendChild(adminBtn('🗡 Direkt in die Schattengilde', () => { if (player.form) setForm(null); if (player.mounted) dismount(); if (curD) exitDungeon(); toggleAdmin(); enterDungeon(Gd); }));
-  } }
   const hint = document.createElement('div'); hint.className = 'ahint'; hint.textContent = 'Im Flug: Leertaste = hoch, C = runter, Shift = schnell. Du bist unverwundbar und unsichtbar für Gegner.'; body.appendChild(hint);
+  sec('Geld');
+  { const row = document.createElement('div'); row.className = 'arow';
+    const inp = document.createElement('input'); inp.className = 'ainp'; inp.type = 'number'; inp.value = '1000'; inp.min = '1'; row.appendChild(inp);
+    row.appendChild(adminBtn('Mir geben', () => { const n = Math.max(0, Math.min(1000000, Math.floor(+inp.value || 0))); if (n) { addMoney(n); save(); renderAdmin(); } }));
+    body.appendChild(row); }
+  }
+  if (tab === 'events') {
   sec('⚔ Live-Events (Story in 8 Teilen)');
   { const info = document.createElement('div'); info.className = 'ahint';
     info.textContent = LIVE.at ? 'Event ' + (LIVE.id || 1) + ' „' + EVENT_DEFS[LIVE.id || 1].name + '“ – ' + new Date(LIVE.at).toLocaleString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr (dauert 30 Minuten, für alle Spieler)' + (liveEventOn() ? ' – LÄUFT GERADE' : Date.now() > LIVE.at + INV_WINDOW ? ' – vorbei' : '') : 'Kein Termin festgelegt.';
@@ -3736,13 +3745,23 @@ async function renderAdmin() {
     body.appendChild(row);
     if (LIVE.at) body.appendChild(adminBtn('Termin löschen', async () => { try { await accCall({ op: 'event', token: NET.account.token, at: null }, '/api/admin'); LIVE.at = null; toast('Termin gelöscht.'); renderAdmin(); } catch (e) { toast('Fehler: ' + e.message); } }));
     body.appendChild(adminBtn('▶ Ausgewähltes Event jetzt testen (nur für mich)', () => { if (INV || EV) { toast('Es läuft schon ein Event.'); return; } const id = +sel.value; toggleAdmin(); fadeTo(() => { const F = evPos(id); const [x, z] = id === 1 ? [F.x - 60, F.z] : landNear(F.x + 12, F.z + 12); player.pos.set(x, heightAt(x, z) + 0.5, z); startLiveEvent(id, true); }); }));
+    sec('▶ Jedes Event einzeln testen (nur für dich)');
+    for (const id of EVENT_ORDER) { const r2 = document.createElement('div'); r2.className = 'arow'; const nm = document.createElement('span'); const done = id === 1 ? false : !!(S.evDone || {})[id]; nm.textContent = id + '. ' + EVENT_DEFS[id].name; r2.appendChild(nm);
+      r2.appendChild(adminBtn('▶ Testen', () => { if (INV || EV) { toast('Es läuft schon ein Event.'); return; } toggleAdmin(); fadeTo(() => { const F = evPos(id); const [x, z] = id === 1 ? [F.x - 60, F.z] : landNear(F.x + 12, F.z + 12); player.pos.set(x, heightAt(x, z) + 0.5, z); startLiveEvent(id, true); }); }));
+      r2.appendChild(adminBtn('📍 Hinreisen', () => { toggleAdmin(); fadeTo(() => { const F = evPos(id); const [x, z] = landNear(F.x + 25, F.z + 25); player.pos.set(x, heightAt(x, z) + 0.5, z); }); }));
+      body.appendChild(r2); }
     if (INV || EV) body.appendChild(adminBtn('■ Laufendes Event abbrechen', () => { if (INV) invEnd(); if (EV) evEnd(true); toggleAdmin(); }));
   }
-  sec('Geld');
-  { const row = document.createElement('div'); row.className = 'arow';
-    const inp = document.createElement('input'); inp.className = 'ainp'; inp.type = 'number'; inp.value = '1000'; inp.min = '1'; row.appendChild(inp);
-    row.appendChild(adminBtn('Mir geben', () => { const n = Math.max(0, Math.min(1000000, Math.floor(+inp.value || 0))); if (n) { addMoney(n); save(); renderAdmin(); } }));
-    body.appendChild(row); }
+  }
+  if (tab === 'orte') {
+  { const Gd = DUNGEONS.find(d => d.key === 'gilde'); if (Gd && Gd.at) {
+    body.appendChild(adminBtn('🗡 Zum Eingang der Schattengilde teleportieren', () => { if (curD) exitDungeon(); if (player.form) setForm(null); if (player.mounted) dismount(); fadeTo(() => { const [gx, gz] = Gd.at; player.pos.set(gx + 3, heightAt(gx + 3, gz + 3) + 0.5, gz + 3); toggleAdmin(); toast('🗡 Hier ist der geheime Eingang der Schattengilde (auf der Karte rot markiert).', 'gold'); }); }));
+    body.appendChild(adminBtn('🗡 Direkt in die Schattengilde', () => { if (player.form) setForm(null); if (player.mounted) dismount(); if (curD) exitDungeon(); toggleAdmin(); enterDungeon(Gd); }));
+  } }
+  sec('Teleport zu wichtigen Orten');
+  for (const [k, lab] of [['athen', 'Athen'], ['olymp', 'Gipfel des Olymp'], ['delphi', 'Delphi'], ['theben', 'Theben'], ['ephesos', 'Ephesos'], ['korinth', 'Korinth'], ['piraeus', 'Piräus']]) { const L = LOCS[k]; if (!L) continue; body.appendChild(adminBtn('📍 ' + lab, () => { toggleAdmin(); if (curD) exitDungeon(); fadeTo(() => { const [x, z] = landNear(L.x + 8, L.z + 8); player.pos.set(x, heightAt(x, z) + 0.5, z); }); })); }
+  }
+  if (tab === 'spieler') {
   sec('Spieler in dieser Lobby');
   if (!NET.others.size) { const d = document.createElement('div'); d.className = 'ahint'; d.textContent = NET.online ? 'Niemand sonst online.' : 'Nicht verbunden.'; body.appendChild(d); }
   for (const r of NET.others.values()) {
@@ -3771,6 +3790,7 @@ async function renderAdmin() {
       list.appendChild(r);
     }
   } catch (e) { list.textContent = '⚠ ' + e.message; }
+  }
 }
 function updateAdminFly(dt, moving, sprint, canMove) {
   const P = player.pos, sp = sprint ? 160 : 55;
