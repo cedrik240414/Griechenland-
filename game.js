@@ -2245,7 +2245,7 @@ function buildEnemies() {
   RUINS.forEach((r, i) => { r.guards.forEach(([gx, gz], k) => { const e = spawnEnemy(r.kind === 'old' ? 'skelett' : r.kind === 'forest' ? r.guardTypes[k] : 'guard', gx, gz); e.ruin = i; }); });
 }
 function hurtPlayer(dmg, from) {
-  if (player.dead || player.adminFly || INV) return;
+  if (player.dead || player.adminFly || INV || (EV && EV.lock)) return;
   if (player.godMode && NET.account && NET.account.admin) { floatText(player.pos.x, player.pos.y + 2.4, player.pos.z, 'Unsterblich', '#ffe9b0'); return; }
   if ((player.iframe || 0) > clock.elapsedTime) { floatText(player.pos.x, player.pos.y + 2.4, player.pos.z, 'Ausgewichen!', '#c8f0ff'); return; }
   if (player.blocking) {
@@ -2411,7 +2411,7 @@ function updateEnemy(e, dt) {
   else if (m.legs) { animateQuad(m, e.speedNow, dt); for (const h of (m.heads || [m.head])) h.rotation.x = e.atkAnim > 0 ? -Math.sin(e.atkAnim * Math.PI) * 0.6 : 0; }
   else animateHumanoid(m, e.speedNow, dt, { attack: e.atkAnim });
 }
-function canRevive(e) { return !e.arena && !e.trial && !e.raid && !e.sq && !e.boarding && !e.cursed && e.type !== 'minotaur' && e.type !== 'gigant' && !e.def.boss && !e.def.hunter && !e.bountyOf && !(e.site && isMine(townsState()[e.site])) && !(e.ruin !== undefined && RUINS[e.ruin].chest.opened); }
+function canRevive(e) { return !e.ev && !e.arena && !e.trial && !e.raid && !e.sq && !e.boarding && !e.cursed && e.type !== 'minotaur' && e.type !== 'gigant' && !e.def.boss && !e.def.hunter && !e.bountyOf && !(e.site && isMine(townsState()[e.site])) && !(e.ruin !== undefined && RUINS[e.ruin].chest.opened); }
 function revive(e) { e.dead = false; e.hp = e.maxHp; e.x = e.home[0]; e.z = e.home[1]; e.state = 'idle'; e.m.root.rotation.z = 0; e.m.root.visible = true; }
 
 // ---------- Spieler-Angriffe ----------
@@ -2576,7 +2576,8 @@ function drawMinimap() {
   ctx.restore();
   const toMini = (x, z) => [S2 / 2 + (w2m(x) - px) * scale, S2 / 2 + (w2m(z) - pz) * scale];
   ctx.font = '600 10px Alegreya Sans, sans-serif'; ctx.textAlign = 'center';
-  if (liveEventOn() && S.invDone !== LIVE.at) { const F = invField(); let [mx, my] = toMini(F.x, F.z); const c = S2 / 2, d = Math.hypot(mx - c, my - c), R = S2 / 2 - 8; if (d > R) { mx = c + (mx - c) / d * R; my = c + (my - c) / d * R; } ctx.fillStyle = '#ff2a2a'; ctx.beginPath(); ctx.arc(mx, my, 6, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
+  for (const m of (EV ? EV.marks : [])) { let [mx, my] = toMini(m.x, m.z); const c = S2 / 2, d = Math.hypot(mx - c, my - c), R = S2 / 2 - 8; if (d > R) { mx = c + (mx - c) / d * R; my = c + (my - c) / d * R; } ctx.fillStyle = '#ffd34a'; ctx.beginPath(); ctx.arc(mx, my, 5.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke(); }
+  if (liveEventOn() && !evDoneFor(LIVE.id || 1) && !EV && !INV) { const F = evPos(LIVE.id || 1); let [mx, my] = toMini(F.x, F.z); const c = S2 / 2, d = Math.hypot(mx - c, my - c), R = S2 / 2 - 8; if (d > R) { mx = c + (mx - c) / d * R; my = c + (my - c) / d * R; } ctx.fillStyle = '#ff2a2a'; ctx.beginPath(); ctx.arc(mx, my, 6, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
   { const Gd = isAdminHero() && DUNGEONS.find(d => d.key === 'gilde'); if (Gd && Gd.at) { const [mx, my] = toMini(Gd.at[0], Gd.at[1]); if (mx > -10 && my > -10 && mx < S2 + 10 && my < S2 + 10) { ctx.fillStyle = '#c01818'; ctx.beginPath(); ctx.arc(mx, my, 4.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke(); } } }
   for (const L of LOC_LIST) { if (L.hidden) continue; const [mx, my] = toMini(L.x, L.z); if (mx < -40 || my < -20 || mx > S2 + 40 || my > S2 + 20) continue; ctx.fillStyle = '#1b140c'; ctx.fillRect(mx - 2.5, my - 2.5, 5, 5); ctx.fillStyle = '#fff3d0'; ctx.fillText(L.name, mx, my - 6); }
   const q = questTarget();
@@ -2672,7 +2673,8 @@ function drawBigMap() {
     ctx.font = '700 14px Alegreya Sans, sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText(lab, x, y + 30); ctx.fillStyle = col; ctx.fillText(lab, x, y + 30);
   }
   DUNGEONS.forEach(d => { if ((!d.reward || d.hidden) && !S.foundD.includes(d.idx)) return; const [x, y] = MP(d.at[0], d.at[1]); ctx.fillStyle = S.bossDead.includes(d.key) || (d.chest && d.chest.opened) ? '#6a5a70' : '#b05aff'; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.font = '600 13px Alegreya Sans, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(d.name, x, y - 10); ctx.fillStyle = '#e8d0ff'; ctx.fillText(d.name, x, y - 10); });
-  if ((liveEventOn() && S.invDone !== LIVE.at) || INV) { const F = invField(), [x, y] = MP(F.x, F.z); ctx.strokeStyle = '#ff2a2a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 22, 0, 7); ctx.stroke(); ctx.textAlign = 'center'; ctx.font = '700 15px Alegreya Sans, sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText('⚔ LIVE-EVENT: Invasion', x, y - 28); ctx.fillStyle = '#ff6a5a'; ctx.fillText('⚔ LIVE-EVENT: Invasion', x, y - 28); }
+  if ((liveEventOn() && !evDoneFor(LIVE.id || 1)) || INV || EV) { const id = EV ? EV.id : INV ? 1 : (LIVE.id || 1), F = evPos(id), [x, y] = MP(F.x, F.z), lab = '⚔ LIVE-EVENT: ' + EVENT_DEFS[id].name; ctx.strokeStyle = '#ff2a2a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 22, 0, 7); ctx.stroke(); ctx.textAlign = 'center'; ctx.font = '700 15px Alegreya Sans, sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(lab, x, y - 28); ctx.fillStyle = '#ff6a5a'; ctx.fillText(lab, x, y - 28); }
+  if (EV) for (const m of EV.marks) { const [x, y] = MP(m.x, m.z); ctx.fillStyle = '#ffd34a'; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke(); ctx.textAlign = 'center'; ctx.font = '700 13px Alegreya Sans, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText(m.label, x, y - 12); ctx.fillStyle = '#ffe9a0'; ctx.fillText(m.label, x, y - 12); }
   { const Gd = isAdminHero() && DUNGEONS.find(d => d.key === 'gilde'); if (Gd && Gd.at) { const [x, y] = MP(Gd.at[0], Gd.at[1]); ctx.fillStyle = '#c01818'; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke(); ctx.textAlign = 'center'; ctx.font = '700 14px Alegreya Sans, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('🗡', x, y + 5); ctx.font = '700 13px Alegreya Sans, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText('Schattengilde (Admin)', x, y + 24); ctx.fillStyle = '#ff9a9a'; ctx.fillText('Schattengilde (Admin)', x, y + 24); } }
   S.found.forEach(i => { const r = RUINS[i]; if (!r) return; const [x, y] = MP(r.x, r.z); ctx.fillStyle = r.chest.opened ? '#8a8070' : '#ffd24a'; ctx.fillRect(x - 5, y - 5, 10, 10); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.strokeRect(x - 5, y - 5, 10, 10); ctx.font = '600 13px Alegreya Sans, sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(r.name, x, y + 20); ctx.fillStyle = '#fff3d0'; ctx.fillText(r.name, x, y + 20); });
   ctx.textAlign = 'center'; ctx.font = '700 18px Cinzel, serif'; ctx.fillText('N', W / 2, 24);
@@ -3721,19 +3723,20 @@ async function renderAdmin() {
     body.appendChild(adminBtn('🗡 Direkt in die Schattengilde', () => { if (player.form) setForm(null); if (player.mounted) dismount(); if (curD) exitDungeon(); toggleAdmin(); enterDungeon(Gd); }));
   } }
   const hint = document.createElement('div'); hint.className = 'ahint'; hint.textContent = 'Im Flug: Leertaste = hoch, C = runter, Shift = schnell. Du bist unverwundbar und unsichtbar für Gegner.'; body.appendChild(hint);
-  sec('⚔ Live-Event: Die Invasion');
+  sec('⚔ Live-Events (Story in 8 Teilen)');
   { const info = document.createElement('div'); info.className = 'ahint';
-    info.textContent = LIVE.at ? 'Termin: ' + new Date(LIVE.at).toLocaleString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr (dauert 30 Minuten, für alle Spieler)' + (liveEventOn() ? ' – LÄUFT GERADE' : Date.now() > LIVE.at + INV_WINDOW ? ' – vorbei' : '') : 'Kein Termin festgelegt.';
+    info.textContent = LIVE.at ? 'Event ' + (LIVE.id || 1) + ' „' + EVENT_DEFS[LIVE.id || 1].name + '“ – ' + new Date(LIVE.at).toLocaleString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr (dauert 30 Minuten, für alle Spieler)' + (liveEventOn() ? ' – LÄUFT GERADE' : Date.now() > LIVE.at + INV_WINDOW ? ' – vorbei' : '') : 'Kein Termin festgelegt.';
     body.appendChild(info);
+    const sel = document.createElement('select'); sel.className = 'ainp'; sel.style.width = '100%'; for (const id of EVENT_ORDER) { const o = document.createElement('option'); o.value = id; o.textContent = id + '. ' + EVENT_DEFS[id].name + (EVENT_DEFS[id].money ? '' : ' (Invasion)'); if (id === (LIVE.id || 1)) o.selected = true; sel.appendChild(o); } body.appendChild(sel);
     const row = document.createElement('div'); row.className = 'arow';
     const inp = document.createElement('input'); inp.className = 'ainp'; inp.type = 'datetime-local'; inp.style.width = '210px';
     const pad = (n) => String(n).padStart(2, '0'), d0 = new Date(LIVE.at && LIVE.at > Date.now() ? LIVE.at : Date.now() + 3600000); inp.value = d0.getFullYear() + '-' + pad(d0.getMonth() + 1) + '-' + pad(d0.getDate()) + 'T' + pad(d0.getHours()) + ':' + pad(d0.getMinutes());
     row.appendChild(inp);
-    row.appendChild(adminBtn('Termin speichern', async () => { const at = new Date(inp.value).getTime(); if (!(at > 0)) { toast('Bitte Tag und Uhrzeit wählen.'); return; } try { await accCall({ op: 'event', token: NET.account.token, at }, '/api/admin'); LIVE.at = at; LIVE.liveShown = null; toast('⚔ Invasion geplant: ' + new Date(at).toLocaleString('de-DE') + ' Uhr', 'gold'); renderAdmin(); } catch (e) { toast('Fehler: ' + e.message); } }));
+    row.appendChild(adminBtn('Termin speichern', async () => { const at = new Date(inp.value).getTime(); if (!(at > 0)) { toast('Bitte Tag und Uhrzeit wählen.'); return; } try { const id = +sel.value; await accCall({ op: 'event', token: NET.account.token, at, id }, '/api/admin'); LIVE.at = at; LIVE.id = id; LIVE.liveShown = null; toast('⚔ Event ' + id + ' „' + EVENT_DEFS[id].name + '“ geplant: ' + new Date(at).toLocaleString('de-DE') + ' Uhr', 'gold'); renderAdmin(); } catch (e) { toast('Fehler: ' + e.message); } }));
     body.appendChild(row);
     if (LIVE.at) body.appendChild(adminBtn('Termin löschen', async () => { try { await accCall({ op: 'event', token: NET.account.token, at: null }, '/api/admin'); LIVE.at = null; toast('Termin gelöscht.'); renderAdmin(); } catch (e) { toast('Fehler: ' + e.message); } }));
-    body.appendChild(adminBtn('▶ Event jetzt testen (nur für mich)', () => { if (INV) { toast('Das Event läuft schon.'); return; } toggleAdmin(); fadeTo(() => { const F = invField(); player.pos.set(F.x - 60, heightAt(F.x - 60, F.z) + 0.5, F.z); invStart(true); }); }));
-    if (INV) body.appendChild(adminBtn('■ Laufendes Event abbrechen', () => { invEnd(); toggleAdmin(); }));
+    body.appendChild(adminBtn('▶ Ausgewähltes Event jetzt testen (nur für mich)', () => { if (INV || EV) { toast('Es läuft schon ein Event.'); return; } const id = +sel.value; toggleAdmin(); fadeTo(() => { const F = evPos(id); const [x, z] = id === 1 ? [F.x - 60, F.z] : landNear(F.x + 12, F.z + 12); player.pos.set(x, heightAt(x, z) + 0.5, z); startLiveEvent(id, true); }); }));
+    if (INV || EV) body.appendChild(adminBtn('■ Laufendes Event abbrechen', () => { if (INV) invEnd(); if (EV) evEnd(true); toggleAdmin(); }));
   }
   sec('Geld');
   { const row = document.createElement('div'); row.className = 'arow';
@@ -3844,6 +3847,14 @@ const WEAPONS = [
   { name: 'Zeitenaxt des Kronos (göttlich)', cost: 0, dmg: 90, model: 'axe', reach: 3.8, cd: 0.75, legend: true, drop: 'kronos', wcol: 0x8a60c0, wglow: 0x301050 },
   // nur beim Live-Event „Die Invasion“
   { name: 'Zeichenklinge des Siegers (einzigartig)', cost: 0, dmg: 93, model: 'sigilblade', reach: 4.3, cd: 0.42, legend: true, invasion: true },
+  // Live-Events 2–8: je eine einzigartige Waffe
+  { name: 'Rissspeer des Himmels (einzigartig)', cost: 0, dmg: 80, model: 'spear', reach: 5.2, cd: 0.5, legend: true, ev: 2, wcol: 0xffe28a, wglow: 0x806020 },
+  { name: 'Dreizack der Flut (einzigartig)', cost: 0, dmg: 82, model: 'trident', reach: 4.8, cd: 0.55, legend: true, ev: 3 },
+  { name: 'Meteoritenhammer (einzigartig)', cost: 0, dmg: 85, model: 'hammer', reach: 3.6, cd: 0.95, knock: true, legend: true, ev: 4, wcol: 0xff7a30, wglow: 0x802000 },
+  { name: 'Keule des Brontes (einzigartig)', cost: 0, dmg: 86, model: 'club', reach: 3.4, cd: 0.9, knock: true, legend: true, ev: 5 },
+  { name: 'Blitzklinge des Urteils (einzigartig)', cost: 0, dmg: 88, model: 'longsword', reach: 4.0, cd: 0.45, legend: true, ev: 6, wcol: 0xbfe0ff, wglow: 0x305080 },
+  { name: 'Schwert des Olymp-Verteidigers (einzigartig)', cost: 0, dmg: 91, model: 'longsword', reach: 4.1, cd: 0.45, legend: true, ev: 7, wcol: 0xfff0c0, wglow: 0x806030 },
+  { name: 'Klinge des Schicksals (einzigartig)', cost: 0, dmg: 100, model: 'longsword', reach: 4.4, cd: 0.4, legend: true, ev: 8, wcol: 0xffffff, wglow: 0xc09020 },
 ];
 function gainWeapon(i) {
   const w = WEAPONS[i]; if (!w || ownWeapons().includes(i)) return;
@@ -3884,6 +3895,14 @@ const ARMORS = [
   { name: 'Rüstung des Olympioniken (legendär)', cost: 0, red: 0.4, hp: 110, col: 0xffffff, legend: true, olympia: true, look: { crest: 0x5a7a2a, cape: 0xe8c46a } },
   // nur beim Live-Event „Die Invasion“
   { name: 'Rüstung des Draukon-Bezwingers (einzigartig)', cost: 0, red: 0.56, hp: 220, col: 0x15141c, legend: true, invasion: true, look: { tunic: 0x0e0d14, pants: 0x0e0d14, helmetCol: 0xffd34a, crest: 0xfff6d0, cape: 0xd8a820, belt: 0xffd34a, shieldEmblem: 0xffd34a, shieldCol: 0x15141c } },
+  // Live-Events 2–8: je eine einzigartige Rüstung
+  { name: 'Rüstung des Himmelswächters (einzigartig)', cost: 0, red: 0.5, hp: 180, col: 0xe8f0ff, legend: true, ev: 2, look: { tunic: 0xd8e4f4, helmetCol: 0xbfd8ff, crest: 0xffd34a, cape: 0x4a8ad8, shieldEmblem: 0xffd34a } },
+  { name: 'Schuppenrüstung der Tiefe (einzigartig)', cost: 0, red: 0.52, hp: 190, col: 0x1f7a80, legend: true, ev: 3, look: { tunic: 0x0f4a5a, helmetCol: 0x2a9a9a, crest: 0x9affff, cape: 0x0f5a6a, shieldEmblem: 0x9affff } },
+  { name: 'Sternenstahl-Rüstung (einzigartig)', cost: 0, red: 0.53, hp: 200, col: 0x5a2a20, legend: true, ev: 4, look: { tunic: 0x2a1410, helmetCol: 0x6a3020, crest: 0xff6a20, cape: 0xc04a10, shieldEmblem: 0xff8a30 } },
+  { name: 'Zyklopenpanzer (einzigartig)', cost: 0, red: 0.5, hp: 260, col: 0x6a5a40, legend: true, ev: 5, look: { tunic: 0x4a3a28, helmetCol: 0x5a4a30, crest: 0x9a8a6a, cape: 0x5a4a30 } },
+  { name: 'Gewitterrüstung (einzigartig)', cost: 0, red: 0.55, hp: 210, col: 0x2a3a5a, legend: true, ev: 6, look: { tunic: 0x1a2440, helmetCol: 0x3a4a70, crest: 0x9ad0ff, cape: 0x1a2a4a, shieldEmblem: 0x9ad0ff } },
+  { name: 'Rüstung der Götterwacht (einzigartig)', cost: 0, red: 0.58, hp: 240, col: 0xf4ecd8, legend: true, ev: 7, look: { tunic: 0xf8f2e4, helmetCol: 0xffd34a, crest: 0xffffff, cape: 0xffd34a, shieldEmblem: 0xffd34a } },
+  { name: 'Rüstung des Schicksals (einzigartig)', cost: 0, red: 0.62, hp: 300, col: 0xfff6dc, legend: true, ev: 8, look: { tunic: 0xffffff, helmetCol: 0xffe070, crest: 0xffffff, cape: 0xffe9a0, belt: 0xffd34a, shieldEmblem: 0xffd34a, shieldCol: 0xfff6dc } },
 ];
 function gainArmor(i) {
   const A = ARMORS[i]; if (!A || ownArmors().includes(i)) return;
@@ -5926,11 +5945,11 @@ function talkGuild() {
 // LIVE-EVENT: Die Invasion von Pierien (nördlich des Olymp)
 // Admins legen Tag und Uhrzeit fest; dann läuft das Event 30 Minuten für alle Spieler.
 // ======================================================================
-const LIVE = { at: null, fetchT: 0, announced: 0, liveShown: null };
+const LIVE = { at: null, id: 1, fetchT: 0, announced: 0, liveShown: null };
 const INV_WINDOW = 30 * 60 * 1000;
 function fetchLiveEvent() {
   if (!serverBase()) return;
-  fetch(serverBase() + '/api/event').then(r => r.json()).then(j => { const at = j && j.event ? j.event.at : null; if (at !== LIVE.at) { LIVE.at = at; LIVE.liveShown = null; } }).catch(() => { });
+  fetch(serverBase() + '/api/event').then(r => r.json()).then(j => { const at = j && j.event ? j.event.at : null, id = j && j.event ? (j.event.id || 1) : 1; if (at !== LIVE.at || id !== LIVE.id) { LIVE.at = at; LIVE.id = id; LIVE.liveShown = null; } }).catch(() => { });
 }
 function invField() { const O = LOCS.olymp; return { x: O.x + 70, z: O.z - 290, O }; }
 function liveEventOn() { const now = Date.now(); return !!(LIVE.at && now >= LIVE.at && now < LIVE.at + INV_WINDOW); }
@@ -5977,7 +5996,7 @@ function updateCrowd(C, dt, t) {
     if (C.mode === 'fight' && C.fall[i] <= 0) { const s = Math.sin(t * 7 + C.ph[i] * 3); bob = Math.abs(s) * 0.08; lean = Math.max(0, s) * 0.35; yaw += Math.sin(t * 2 + C.ph[i]) * 0.5; if (C.ox[i] > -6) { const push = Math.max(0, s) * 0.9; C.x[i] += Math.sin(C.yaw) * push * dt * 3; C.z[i] += Math.cos(C.yaw) * push * dt * 3; } }
     else if (moving) { bob = Math.abs(Math.sin(t * 11 + C.ph[i])) * 0.14; lean = 0.18; }
     else if (C.mode === 'cheer') { bob = Math.max(0, Math.sin(t * 6 + C.ph[i])) * 0.35; }
-    if (INV && INV.clear) { const cx = C.x[i] - INV.clear.x, cz = C.z[i] - INV.clear.z, cd = Math.hypot(cx, cz); if (cd < INV.clear.r && cd > 0.01) { C.x[i] = INV.clear.x + cx / cd * INV.clear.r; C.z[i] = INV.clear.z + cz / cd * INV.clear.r; C.y[i] = heightAt(C.x[i], C.z[i]); } }
+    const CL = (INV && INV.clear) || (EV && EV.clear); if (CL) { const cx = C.x[i] - CL.x, cz = C.z[i] - CL.z, cd = Math.hypot(cx, cz); if (cd < CL.r && cd > 0.01) { C.x[i] = CL.x + cx / cd * CL.r; C.z[i] = CL.z + cz / cd * CL.r; C.y[i] = heightAt(C.x[i], C.z[i]); } }
     const fl = C.fall[i];
     _ime.set(lean + fl * -1.45, yaw, 0); _imq.setFromEuler(_ime);
     _imp.set(C.x[i], C.y[i] + bob - fl * 0.25, C.z[i]);
@@ -6039,15 +6058,15 @@ function invEnd() {
 function updateInvasion(dt) {
   // Admins bekommen die einzigartige Invasions-Ausrüstung direkt
   if (started && isAdminHero() && !LIVE.adminGift) { LIVE.adminGift = true;
-    const wi = WEAPONS.findIndex(w => w.invasion), ai = ARMORS.findIndex(a => a.invasion), nw = !ownWeapons().includes(wi), na = !ownArmors().includes(ai);
-    if (nw) ownWeapons().push(wi); if (na) ownArmors().push(ai);
-    if (nw || na) { save(); setTimeout(() => toast('★ Admin: Rüstung des Draukon-Bezwingers und Zeichenklinge des Siegers liegen in deinem Heldenmenü (I → Ausrüstung).', 'gold'), 2500); } }
+    let n = 0; WEAPONS.forEach((w, i) => { if ((w.invasion || w.ev) && !ownWeapons().includes(i)) { ownWeapons().push(i); n++; } }); ARMORS.forEach((a, i) => { if ((a.invasion || a.ev) && !ownArmors().includes(i)) { ownArmors().push(i); n++; } });
+    if (n) { save(); setTimeout(() => toast('★ Admin: Alle einzigartigen Rüstungen und Waffen der Live-Events liegen in deinem Heldenmenü (I → Ausrüstung).', 'gold'), 2500); } }
   // Termin abrufen / ankündigen
   if (started && serverBase() && (LIVE.fetchT -= dt) <= 0) { LIVE.fetchT = 60; fetchLiveEvent(); }
   const now = Date.now();
-  if (!INV && LIVE.at && now < LIVE.at && LIVE.at - now < 15 * 60000 && now - LIVE.announced > 5 * 60000) { LIVE.announced = now; toast('⚔ Live-Event „Die Invasion“ beginnt in ' + Math.ceil((LIVE.at - now) / 60000) + ' Minuten – nördlich des Olymp!', 'gold'); }
-  if (!INV && liveEventOn() && S.invDone !== LIVE.at && LIVE.liveShown !== LIVE.at) { LIVE.liveShown = LIVE.at; banner('⚔ LIVE-EVENT: Die Invasion', 'Eine Flotte landet nördlich des Olymp – eile auf das rote Schlachtfeld (Karte)!'); sfx('quest'); }
-  if (!INV && liveEventOn() && S.invDone !== LIVE.at && !curD && !player.realm && !player.sailing && !player.dead) { const F = invField(); if (Math.hypot(player.pos.x - F.x, player.pos.z - F.z) < 230) invStart(false); }
+  const lid = LIVE.id || 1, LD = EVENT_DEFS[lid];
+  if (!INV && !EV && LIVE.at && now < LIVE.at && LIVE.at - now < 15 * 60000 && now - LIVE.announced > 5 * 60000) { LIVE.announced = now; toast('⚔ Live-Event ' + lid + ' „' + LD.name + '“ beginnt in ' + Math.ceil((LIVE.at - now) / 60000) + ' Minuten!', 'gold'); }
+  if (!INV && !EV && liveEventOn() && !evDoneFor(lid) && LIVE.liveShown !== LIVE.at) { LIVE.liveShown = LIVE.at; banner('⚔ LIVE-EVENT ' + lid + ': ' + LD.name, LD.tagline + ' – der Ort ist rot auf der Karte markiert.'); sfx('quest'); }
+  if (!INV && !EV && liveEventOn() && !evDoneFor(lid) && !curD && !player.realm && !player.sailing && !player.dead) { const F = evPos(lid); if (Math.hypot(player.pos.x - F.x, player.pos.z - F.z) < 230) startLiveEvent(lid, false); }
   if (!INV) return;
   INV.t += dt; INV.T += dt;
   const t = clock.elapsedTime, F = invField(), O = F.O, E = INV.enemy, P = player.pos;
@@ -6131,6 +6150,261 @@ function updateInvasion(dt) {
     if (INV.t > 25) invEnd();
   }
 }
+
+// ======================================================================
+// LIVE-EVENTS 2–8: die Geschichte geht weiter (Event 1 = Die Invasion oben)
+// Jedes Event: Zwischensequenzen, ein Teil zum Selberspielen, eine Überraschung am Ende und einzigartige Beute.
+// ======================================================================
+let EV = null;
+const VV = (x, y, z) => new V3(x, y, z);
+ARMY_COL.dunkel = { legs: 0x100e14, armor: 0x1c1624, helm: 0x120e18, crest: 0x7a2aaa, shield: 0x2a1a3a };
+function landNear(x, z) { if (heightAt(x, z) > 1.2) return [x, z]; for (let r = 8; r < 200; r += 8) for (let a = 0; a < 6.28; a += 0.4) { const X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (heightAt(X, Z) > 1.2) return [X, Z]; } return [x, z]; }
+function evMesh(m) { scene.add(m); EV.objs.push(m); return m; }
+function evGiant(look, scale) { const h = makeHumanoid(Object.assign({}, look, { scale })); scene.add(h.root); EV.objs.push(h.root); return h; }
+function evSpawn(type, x, z, over) { const e = spawnEnemy(type, x, z, over); e.ev = true; e.state = 'chase'; EV.foes.push(e); return e; }
+function evBoss(type, x, z, over, scale, look) {
+  const e = evSpawn(type, x, z, over);
+  if (look) { scene.remove(e.m.root); e.m = makeHumanoid(look); scene.add(e.m.root); e.m.root.position.set(e.x, e.y, e.z); e.baseScale = e.m.root.scale.x; }
+  else { e.m.root.scale.setScalar(e.baseScale * scale); e.baseScale *= scale; }
+  return e;
+}
+function evStrike(x, z, dmg, col) {
+  const ring = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.4, 28), new THREE.MeshBasicMaterial({ color: col || 0x6ab0ff, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(x, groundAt(x, z) + 0.1, z); scene.add(ring); STRIKES.push({ x, z, t: 1.3, ring, dmg, nolight: true });
+}
+function evStrikeRain(E, dt, every, dmg, col, n = 2) { E.data.sr = (E.data.sr || 0) - dt; if (E.data.sr > 0) return; E.data.sr = every; const P = player.pos; for (let i = 0; i < n; i++) evStrike(P.x + (i ? rr(-8, 8) : rr(-1.5, 1.5)), P.z + (i ? rr(-8, 8) : rr(-1.5, 1.5)), dmg, col); }
+function evLightning(E, dt, cx, cz, r, every) { E.data.lt = (E.data.lt || 0) - dt; if (E.data.lt > 0) return; E.data.lt = every * rr(0.6, 1.4); const nb = bolts.length; makeBolt(cx + rr(-r, r), cz + rr(-r, r)); for (let q = bolts.length - 1; q >= nb; q--) if (bolts[q].line.isLight) { scene.remove(bolts[q].line); bolts.splice(q, 1); } flash = Math.max(flash, 0.35); sfx('zap'); }
+function evBeam(a, b, color) { const d = new V3().subVectors(b, a), L = d.length(); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, L, 8, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.75, depthWrite: false })); m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.normalize()); return evMesh(m); }
+function evMeteor(x, z, big) {
+  const g = new THREE.Group(), r = big ? 9 : 2.6;
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: big ? 0x6a2a10 : 0xffb040 })));
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(r * 1.6, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff5010, transparent: true, opacity: 0.45, depthWrite: false })));
+  const y = heightAt(x, z); g.position.set(x + (big ? 260 : 50), y + (big ? 240 : 110), z - (big ? 160 : 30)); evMesh(g);
+  (EV.data.meteors = EV.data.meteors || []).push({ g, x, z, y, t: 0, T: big ? 2.6 : 1.1, sx: g.position.x, sy: g.position.y, sz: g.position.z, big });
+}
+function evTint(a, col) { let el = $('evTint'); if (!el) { el = document.createElement('div'); el.id = 'evTint'; el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:5;transition:opacity .4s'; document.body.appendChild(el); } el.style.background = col || 'rgba(8,8,24,1)'; el.style.opacity = a; }
+function evHud(text) { let el = $('evHud'); if (!el) { el = document.createElement('div'); el.id = 'evHud'; document.body.appendChild(el); } el.textContent = text || ''; el.style.display = text ? 'block' : 'none'; }
+function evSub(st, t) { if (!st.subs) return; let txt = ''; for (const [tt, s] of st.subs) if (t >= tt) txt = s; if (txt !== EV.lastSub) { EV.lastSub = txt; cineUI(true, txt); } }
+function evStart(id, test) {
+  if (EV || INV) return;
+  if (player.form) setForm(null); if (player.mounted) dismount(); if (player.flying) toggleFly(); if (player.bird) toggleBird();
+  const D = EVENT_DEFS[id];
+  EV = { id, D, i: -1, t: 0, test: !!test, key: test ? 'test' : LIVE.at, objs: [], foes: [], crowds: [], marks: [], lock: false, p: D.pos(), data: {}, waterY: 0 };
+  banner('⚔ LIVE-EVENT ' + id + ': ' + D.name, D.tagline); sfx('quest');
+  evNext();
+}
+function evNext() {
+  if (!EV) return;
+  EV.i++; EV.t = 0; EV.lastSub = null;
+  const st = EV.D.steps[EV.i];
+  if (!st) { evFinish(); return; }
+  EV.lock = !!st.cine; evHud('');
+  if (st.cine) cineUI(true, st.sub || ''); else { cineUI(false); if (st.hudStart) toast(st.hudStart, 'gold'); }
+  if (st.enter) st.enter(EV);
+}
+function evFinish() {
+  const E = EV, D = E.D;
+  const wi = WEAPONS.findIndex(w => w.ev === E.id), ai = ARMORS.findIndex(a => a.ev === E.id), nw = wi >= 0 && !ownWeapons().includes(wi), na = ai >= 0 && !ownArmors().includes(ai);
+  if (nw) ownWeapons().push(wi); if (na) ownArmors().push(ai);
+  addMoney(D.money); if (!E.test) { S.evDone = S.evDone || {}; S.evDone[E.id] = E.key; }
+  save(); cloudSave(true);
+  evEnd(true);
+  banner('🏆 ' + D.name + ' – geschafft!', D.money + ' Drachmen' + (na ? ' · ' + ARMORS[ai].name.split(' (')[0] : '') + (nw ? ' · ' + WEAPONS[wi].name.split(' (')[0] : '') + ' (nur bei diesem Event)'); sfx('quest');
+  if (D.after) setTimeout(() => toast(D.after, 'gold'), 5000);
+}
+function evEnd(ok) {
+  if (!EV) return;
+  for (const o of EV.objs) scene.remove(o);
+  for (const e of EV.foes) removeEnemy(e);
+  for (const C of EV.crowds) removeCrowd(C);
+  EV = null; evTint(0); evHud(''); cineUI(false);
+  if (!ok) toast('Das Event ist gescheitert – geh zurück zum Ort des Events und versuch es noch einmal!', '');
+}
+function evCrowd(kind, n, cols, ax, az, yaw, speed) { const C = makeCrowd(kind, n, cols, 1.5); C.ax = ax; C.az = az; C.yaw = yaw; C.speed = speed || 8; for (let i = 0; i < n; i++) { const [tx, tz] = crowdTarget(C, i); C.x[i] = tx; C.z[i] = tz; C.y[i] = heightAt(tx, tz); } C.shown = n; EV.crowds.push(C); return C; }
+function updateEV(dt) {
+  if (!EV) return;
+  const E = EV, st = E.D.steps[E.i]; if (!st) return;
+  E.t += dt;
+  if (player.dead && !E.lock) { evEnd(false); return; }
+  if (st.cine) evSub(st, E.t);
+  const done = st.update ? st.update(E, dt, E.t) : false;
+  if (!EV) return;
+  if (st.cam) { const c = st.cam(E, E.t); E.camPos = c[0]; E.camLook = c[1]; }
+  const t = clock.elapsedTime;
+  for (const C of E.crowds) updateCrowd(C, dt, t);
+  if (E.data.meteors) for (let i = E.data.meteors.length - 1; i >= 0; i--) { const m = E.data.meteors[i]; m.t += dt; const k = Math.min(1, m.t / m.T); m.g.position.set(lerp(m.sx, m.x, k), lerp(m.sy, m.y, k), lerp(m.sz, m.z, k));
+    if (k >= 1) { E.data.meteors.splice(i, 1); scene.remove(m.g); const b = new THREE.Mesh(G.sphere, new THREE.MeshBasicMaterial({ color: 0xff7a18, transparent: true, opacity: 0.9, depthWrite: false })); b.position.set(m.x, m.y, m.z); scene.add(b); FIREBALLS.push({ boom: b, t: m.big ? -0.6 : 0 }); if (m.big) { flash = 1; camShake = 1.4; } else camShake = Math.max(camShake, 0.2); sfx('hit'); } }
+  if (done === true || (st.dur && E.t >= st.dur)) evNext();
+}
+const evFoesAlive = (E, f) => E.foes.filter(e => !e.dead && (!f || f(e))).length;
+const EVENT_DEFS = {
+  1: { name: 'Die Ankunft der 3000', tagline: 'Eine feindliche Flotte landet nördlich des Olymp!', pos: () => invField() },
+  // ---------------- 2: Der Riss im Himmel ----------------
+  2: { name: 'Der Riss im Himmel', tagline: 'Über Athen öffnet sich ein goldener Riss!', money: 4000, pos: () => ({ x: 0, z: 0 }), after: 'Nächstes Event: Poseidons Zorn',
+    steps: [
+      { cine: true, dur: 10, subs: [[0, 'Über Athen reißt der Himmel auf – ein goldener Riss!'], [5, 'Blitze schlagen ein, die Erde bebt. Eine unbekannte Macht will in unsere Welt eindringen …']],
+        enter(E) { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.TorusGeometry(38, 2.4, 10, 64), new THREE.MeshBasicMaterial({ color: 0xffd34a })));
+          g.add(new THREE.Mesh(new THREE.CircleGeometry(36, 48), new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })));
+          const core = new THREE.Mesh(new THREE.CircleGeometry(21, 40), new THREE.MeshBasicMaterial({ color: 0x14081c, side: THREE.DoubleSide })); core.position.z = 0.4; g.add(core);
+          g.position.set(0, 135, -70); g.scale.setScalar(0.01); evMesh(g); E.data.rift = g; },
+        update(E, dt, t) { E.data.rift.scale.setScalar(Math.min(1, 0.01 + t / 5)); E.data.rift.rotation.z += dt * 0.3; evLightning(E, dt, 0, 0, 90, 0.45); camShake = Math.max(camShake, 0.25); },
+        cam: (E, t) => [VV(70 - t * 3, 28 + t, 115), VV(0, 70 + t * 4, -40)] },
+      { cine: true, dur: 6, sub: 'Die Priesterinnen rufen: »Aktiviert die vier Schutzsteine der Athene!«',
+        enter(E) { E.data.stones = [45, 135, 225, 315].map(d => { const a = d * Math.PI / 180, [x, z] = landNear(Math.cos(a) * 80, Math.sin(a) * 80), y = heightAt(x, z), g = new THREE.Group();
+            const st = new THREE.Mesh(new THREE.BoxGeometry(1.6, 7, 1.6), lam(0x9a9488)); st.position.y = 3.5; const cr = new THREE.Mesh(new THREE.OctahedronGeometry(1.2), new THREE.MeshBasicMaterial({ color: 0x5a5a6a })); cr.position.y = 8.4; g.add(st, cr); g.position.set(x, y, z); evMesh(g);
+            E.marks.push({ x, z, label: 'Schutzstein' }); return { x, z, y, g, cr, on: false }; }); },
+        update(E, dt) { E.data.rift.rotation.z += dt * 0.3; evLightning(E, dt, 0, 0, 90, 0.8); },
+        cam: (E) => { const s = E.data.stones[0]; return [VV(s.x + 14, s.y + 8, s.z + 14), VV(s.x, s.y + 6, s.z)]; } },
+      { hudStart: '🛡 Lauf zu den vier Schutzsteinen (Karte) und aktiviere sie!',
+        update(E, dt, t) { const P = player.pos; E.data.rift.rotation.z += dt * 0.3; evStrikeRain(E, dt, 2.4, 18, 0xffd34a);
+          E.data.sp = (E.data.sp || 4) - dt; if (E.data.sp <= 0 && evFoesAlive(E) < 6) { E.data.sp = 8; for (let k = 0; k < 2; k++) evSpawn('schatten', P.x + rr(-22, 22), P.z + rr(-22, 22)); }
+          for (const s of E.data.stones) if (!s.on && Math.hypot(P.x - s.x, P.z - s.z) < 5) { s.on = true; s.cr.material.color.setHex(0x6ad0ff); evBeam(VV(s.x, s.y + 8.4, s.z), E.data.rift.position.clone(), 0x8ad8ff); floatText(s.x, s.y + 10, s.z, 'Schutzstein aktiviert!', '#9ad8ff', true); sfx('quest'); E.marks = E.marks.filter(m => m.x !== s.x || m.z !== s.z); }
+          const n = E.data.stones.filter(s => s.on).length; evHud('🛡 Schutzsteine aktiviert: ' + n + ' / 4'); return n === 4; } },
+      { cine: true, dur: 12, subs: [[0, 'Die Schutzsteine leuchten – ihr Licht drängt den Riss zurück!'], [4.5, '»Ihr habt mich nur aufgehalten …« flüstert eine Stimme aus der Dunkelheit.'], [8.5, 'Weit draußen auf dem Meer zieht sich das Wasser zurück …']],
+        enter(E) { for (const e of E.foes) if (!e.dead) killEnemy(e); const eye = new THREE.Group(); eye.add(new THREE.Mesh(new THREE.SphereGeometry(7, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff0d0 }))); const pu = new THREE.Mesh(new THREE.SphereGeometry(3.4, 12, 10), new THREE.MeshBasicMaterial({ color: 0xc01010 })); pu.position.z = 5; eye.add(pu); eye.position.copy(E.data.rift.position); eye.position.z += 2; eye.visible = false; evMesh(eye); E.data.eye = eye; },
+        update(E, dt, t) { const g = E.data.rift; g.scale.setScalar(Math.max(0.05, 1 - t / 8)); E.data.eye.visible = t > 4.2 && t < 8.2; E.data.eye.scale.setScalar(Math.max(0.05, 1 - t / 9)); if (t > 8.5) E.waterY = -Math.min(1, (t - 8.5) / 2) * 2.5; },
+        cam: (E, t) => t < 8.5 ? [VV(40, 40, 120), VV(0, 105, -60)] : [VV(-30, 25, 110), VV(-30, 0, 420)] },
+    ] },
+  // ---------------- 3: Poseidons Zorn ----------------
+  3: { name: 'Poseidons Zorn', tagline: 'Das Meer zieht sich zurück – eine Riesenwelle kommt!', money: 4500, pos: () => ({ x: -30, z: 82 }), after: 'Nächstes Event: Der Fall der Sterne',
+    steps: [
+      { cine: true, dur: 10, subs: [[0, 'Am Hafen von Piräus wird es plötzlich still …'], [3, 'Das Meer zieht sich zurück!'], [6, 'Am Horizont türmt sich eine gigantische Wasserwand auf!']],
+        enter(E) { const w = new THREE.Group(); w.add(new THREE.Mesh(new THREE.BoxGeometry(1400, 36, 18), new THREE.MeshPhongMaterial({ color: 0x1f6f9a, specular: 0x99bbcc, shininess: 60, transparent: true, opacity: 0.9 }))); const f = new THREE.Mesh(new THREE.BoxGeometry(1400, 4, 22), lam(0xf4fbff)); f.position.y = 18; w.add(f); w.position.set(-30, -45, 520); evMesh(w); E.data.wave = w; },
+        update(E, dt, t) { E.waterY = -Math.min(1, t / 4) * 3.5; if (t > 5) E.data.wave.position.y = lerp(E.data.wave.position.y, 0, dt * 1.2); },
+        cam: (E, t) => [VV(-30, 16, 70), VV(-30, t > 5 ? 16 : 2, 300)] },
+      { cine: true, dur: 9, subs: [[0, 'Poseidon erhebt sich aus dem Meer!'], [3.5, '»Ihr Sterblichen habt die Götter vergessen! Spürt meinen Zorn!«'], [6.5, 'Flieh auf die Akropolis – den höchsten Ort der Stadt!']],
+        enter(E) { const P2 = evGiant({ skin: 0x3a8a8a, tunic: 0x1a5a6a, pants: 0x1a4a5a, beard: true, beardCol: 0x2a6a6a, hair: 0x2a6a6a, weapon: 'trident', wreath: true, eyes: 0x9affff, glow: 0x103030 }, 26); P2.root.position.set(-30, -80, 330); P2.root.rotation.y = Math.PI; E.data.pos = P2; },
+        update(E, dt, t) { const P2 = E.data.pos; P2.root.position.y = lerp(-80, -12, Math.min(1, t / 3.5)); P2.armR.rotation.x = -1.3 - Math.sin(t * 2) * 0.25; },
+        cam: () => [VV(-30, 22, 150), VV(-30, 45, 330)] },
+      { hudStart: '🌊 Flieh auf die Akropolis (Karte)!',
+        enter(E) { E.marks.push({ x: 0, z: -35, label: 'Akropolis' }); },
+        update(E, dt, t) { const P = player.pos, left = 50 - t; E.data.wave.position.z = lerp(520, 125, Math.min(1, t / 50)); E.data.pos.root.position.z = lerp(330, 260, Math.min(1, t / 50));
+          evHud('🌊 Rette dich auf die Akropolis! Die Welle trifft in ' + Math.max(0, Math.ceil(left)) + ' s'); if (left <= 0) { E.data.ok = Math.hypot(P.x, P.z + 35) < 34 && P.y > 13; return true; } } },
+      { cine: true, dur: 12, subs: [[0, 'Die Welle bricht über die Küste – doch die Akropolis bleibt verschont!'], [4, 'Poseidon: »Ihr habt überlebt … doch nicht ich bin eure größte Gefahr.«'], [8, '»Seht zum Himmel!« – Ein roter Stern rast auf Griechenland zu …']],
+        enter(E) { if (!E.data.ok) { banner('Die Welle hat dich erfasst!', 'Du bist nicht hoch genug gekommen – versuch es noch einmal.'); evEnd(false); return; } const st = new THREE.Mesh(new THREE.SphereGeometry(6, 12, 10), new THREE.MeshBasicMaterial({ color: 0xff3010 })); st.position.set(260, 300, -520); st.visible = false; evMesh(st); E.data.star = st; },
+        update(E, dt, t) { const w = E.data.wave; w.position.z = lerp(w.position.z, 40, dt * 1.5); if (t > 2) w.position.y -= dt * 14; E.waterY = Math.min(0, E.waterY + dt * 1.2); E.data.pos.root.position.y -= t > 7 ? dt * 10 : 0; E.data.star.visible = t > 7.5; E.data.star.scale.setScalar(1 + (t - 7.5) * 0.4); },
+        cam: (E, t) => t < 7.5 ? [VV(-10, heightAt(0, -35) + 30, -10), VV(-30, 4, 140)] : [VV(-10, heightAt(0, -35) + 30, -10), VV(260, 300, -520)] },
+    ] },
+  // ---------------- 4: Der Fall der Sterne ----------------
+  4: { name: 'Der Fall der Sterne', tagline: 'Feuerbälle fallen auf Theben – ein Meteorit schlägt ein!', money: 5000, after: 'Nächstes Event: Die Rückkehr der Monster',
+    pos: () => { const L = LOCS.theben; const [x, z] = landNear(L.x + 40, L.z - 110); return { x, z }; },
+    steps: [
+      { cine: true, dur: 9, subs: [[0, 'Über Theben glüht der Himmel rot …'], [3, 'Feuerbälle stürzen vom Himmel!']],
+        update(E, dt) { E.data.mt = (E.data.mt || 0) - dt; if (E.data.mt <= 0) { E.data.mt = 0.35; evMeteor(E.p.x + rr(-80, 80), E.p.z + rr(-80, 60)); } },
+        cam: (E, t) => [VV(E.p.x - 70, heightAt(E.p.x, E.p.z) + 40, E.p.z + 80), VV(E.p.x, heightAt(E.p.x, E.p.z) + 15, E.p.z)] },
+      { cine: true, dur: 9, subs: [[0, 'Ein riesiger Meteorit rast herab …'], [3, 'Er schlägt ein – und reißt einen uralten Tempel aus der Erde!']],
+        enter(E) { evMeteor(E.p.x, E.p.z, true); },
+        update(E, dt, t) { const y0 = heightAt(E.p.x, E.p.z);
+          if (t > 2.6 && !E.data.temple) { const g = new THREE.Group(); const cr = new THREE.Mesh(new THREE.RingGeometry(9, 18, 32), new THREE.MeshBasicMaterial({ color: 0x2a1a14, side: THREE.DoubleSide })); cr.rotation.x = -Math.PI / 2; cr.position.y = 0.15; g.add(cr);
+            const st = lam(0x6a5a50, 0x401000); for (let i = 0; i < 6; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.7, 7, 8), st); c.position.set((i % 3 - 1) * 4, 3.5, (i < 3 ? -1 : 1) * 3); g.add(c); }
+            const rf = new THREE.Mesh(new THREE.BoxGeometry(11, 1, 8), st); rf.position.y = 7.4; g.add(rf); const glow = new THREE.Mesh(new THREE.BoxGeometry(7, 5.5, 5), new THREE.MeshBasicMaterial({ color: 0x1a0604 })); glow.position.y = 3; g.add(glow);
+            g.position.set(E.p.x, y0 - 9, E.p.z); evMesh(g); E.data.temple = g; }
+          if (E.data.temple) E.data.temple.position.y = Math.min(y0, E.data.temple.position.y + dt * 4); },
+        cam: (E) => [VV(E.p.x + 32, heightAt(E.p.x, E.p.z) + 18, E.p.z + 32), VV(E.p.x, heightAt(E.p.x, E.p.z) + 4, E.p.z)] },
+      { hudStart: '☄ Kämpf dich durch den Feuerregen zum Krater (Karte)!',
+        enter(E) { E.marks.push({ x: E.p.x, z: E.p.z, label: 'Krater' }); E.data.phase = 'reach'; },
+        update(E, dt, t) { const P = player.pos;
+          if (E.data.phase === 'reach') { evStrikeRain(E, dt, 1.7, 22, 0xff6a20, 2); E.data.mt = (E.data.mt || 0) - dt; if (E.data.mt <= 0) { E.data.mt = 0.8; evMeteor(P.x + rr(-60, 60), P.z + rr(-60, 60)); }
+            evHud('☄ Erreiche den Krater: ' + Math.round(Math.hypot(P.x - E.p.x, P.z - E.p.z)) + ' m');
+            if (Math.hypot(P.x - E.p.x, P.z - E.p.z) < 22) { E.data.phase = 'fight'; E.marks = []; E.data.boss = evBoss('gigant', E.p.x + 6, E.p.z + 10, { name: 'Wächter des Sterns', hp: 2400, dmg: 30, money: [400, 400] }, 1.15); banner('Wächter des Sterns', 'Ein Riese aus Sternenstein stellt sich dir entgegen!'); } }
+          else { const b = E.data.boss; evHud('⚔ Besiege den Wächter des Sterns: ' + Math.max(0, Math.round(b.hp / b.maxHp * 100)) + ' %'); return b.dead; } } },
+      { cine: true, dur: 11, subs: [[0, 'Der Wächter zerfällt zu Staub …'], [3, 'Tief im Tempel öffnen sich zwei glühende Augen.'], [7, 'Ein Brüllen hallt durch ganz Griechenland – die alten Monster erwachen!']],
+        enter(E) { const g = new THREE.Group(); for (const s of [-1, 1]) { const e2 = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd020 })); e2.position.set(s * 1.1, 0, 0); g.add(e2); } g.position.set(E.p.x, heightAt(E.p.x, E.p.z) + 3.4, E.p.z + 2.6); g.scale.setScalar(0.01); evMesh(g); E.data.eyes = g; },
+        update(E, dt, t) { E.data.eyes.scale.setScalar(t > 3 ? Math.min(1, (t - 3) / 1.2) : 0.01); if (t > 6.5) camShake = Math.max(camShake, 0.8); },
+        cam: (E, t) => { const y = heightAt(E.p.x, E.p.z); return t < 3 ? [VV(E.p.x + 18, y + 9, E.p.z + 22), VV(E.p.x, y + 3, E.p.z)] : [VV(E.p.x + 1, y + 3.4, E.p.z + 11 - Math.min(3, t - 3)), VV(E.p.x, y + 3.4, E.p.z + 2.6)]; } },
+    ] },
+  // ---------------- 5: Die Rückkehr der Monster ----------------
+  5: { name: 'Die Rückkehr der Monster', tagline: 'Ein Riesenzyklop greift Athen an!', money: 5500, pos: () => ({ x: -110, z: -140 }), after: 'Nächstes Event: Zeus’ Urteil',
+    steps: [
+      { cine: true, dur: 11, subs: [[0, 'In ganz Griechenland kriechen Ungeheuer aus Höhlen und Meeren …'], [4, 'Ein riesiger Zyklop marschiert auf Athen zu!'], [7.5, 'Brontes, der größte aller Zyklopen – er will die Hauptstadt zertrampeln!']],
+        enter(E) { const G2 = evGiant({ skin: 0x9a8a6a, tunic: 0x5a4a3a, pants: 0x4a3a2a, hair: 0x3a2a1a, cyclops: true, beard: true, weapon: 'club' }, 9); G2.root.position.set(-320, heightAt(-320, -140), -140); G2.root.rotation.y = Math.PI / 2; E.data.g = G2; },
+        update(E, dt, t) { const G2 = E.data.g, x = lerp(-320, -170, Math.min(1, t / 11)); G2.root.position.set(x, heightAt(x, -140), -140); animateHumanoid(G2, 5, dt, {}); if (Math.sin(t * 5) > 0.97) camShake = Math.max(camShake, 0.5); },
+        cam: (E, t) => { const r = E.data.g.root.position; return t < 4 ? [VV(10, 40, -40), VV(-250, 40, -140)] : [VV(r.x + 55, r.y + 14, r.z + 45), VV(r.x, r.y + 12, r.z)]; } },
+      { hudStart: '⚔ Besiege Brontes, bevor er Athen erreicht!',
+        enter(E) { scene.remove(E.data.g.root); const z = -140; E.data.boss = evBoss('zyklop', -150, z, { name: 'Brontes, der Riesenzyklop', hp: 3200, dmg: 34, hitR: 3.4, top: 13, range: 6.5, money: [600, 600] }, 2.6);
+          for (const [t2, n] of [['zyklop', 2], ['wolf', 4], ['satyr', 2]]) for (let k = 0; k < n; k++) evSpawn(t2, -140 + rr(-25, 25), z + rr(-20, 20)); E.marks.push({ x: -150, z, label: 'Brontes' }); },
+        update(E) { const b = E.data.boss; E.marks[0] && (E.marks[0].x = b.x, E.marks[0].z = b.z); evHud('👁 Brontes: ' + Math.max(0, Math.round(b.hp / b.maxHp * 100)) + ' %  ·  weitere Monster: ' + evFoesAlive(E, e => e !== b)); return b.dead; } },
+      { cine: true, dur: 10, subs: [[0, 'Brontes stürzt zu Boden – Athen ist gerettet!'], [3.5, 'Doch plötzlich verdunkelt sich der Himmel …'], [6.5, '»GENUG!« – die Stimme des Zeus donnert über ganz Griechenland.']],
+        update(E, dt, t) { if (t > 3.5) evTint(Math.min(0.55, (t - 3.5) * 0.2)); if (t > 6) evLightning(E, dt, 0, -60, 120, 0.4); if (t > 6.5) camShake = Math.max(camShake, 0.6); },
+        cam: (E, t) => [VV(20, 30, -60), VV(-150, 120 + t * 4, -600)] },
+    ] },
+  // ---------------- 6: Zeus' Urteil ----------------
+  6: { name: 'Zeus’ Urteil', tagline: 'Zeus erscheint über dem Olymp – besteh seine Prüfung!', money: 6000, pos: () => invField(), after: 'Nächstes Event: Der Krieg um den Olymp',
+    steps: [
+      { cine: true, dur: 12, subs: [[0, 'Der Himmel über dem Olymp wird schwarz …'], [3, 'Zeus erscheint – größer als die Berge!'], [7, '»Ihr Menschen seid eine Gefahr für die Götter geworden. Besteht mein Urteil – oder vergeht!«']],
+        enter(E) { const O = LOCS.olymp, Z2 = evGiant({ skin: 0xe8d0b0, tunic: 0xf4f0e6, beard: true, beardCol: 0xf0f0f0, hair: 0xf0f0f0, wreath: true, eyes: 0x9ad0ff, glow: 0x30304a, weapon: 'keraunos' }, 70); Z2.root.position.set(O.x, heightAt(O.x, O.z) - 90, O.z + 40); Z2.root.rotation.y = Math.PI; E.data.z = Z2; },
+        update(E, dt, t) { evTint(Math.min(0.6, t * 0.15)); const O = LOCS.olymp; E.data.z.root.position.y = lerp(heightAt(O.x, O.z) - 90, heightAt(O.x, O.z) - 20, Math.min(1, t / 5)); E.data.z.armR.rotation.x = -2.6; evLightning(E, dt, E.p.x, E.p.z, 120, 0.5); },
+        cam: (E) => { const F = E.p, O = LOCS.olymp; return [VV(F.x, heightAt(F.x, F.z) + 12, F.z - 40), VV(O.x, heightAt(O.x, O.z) + 60, O.z)]; } },
+      { hudStart: '⚡ Überlebe das Urteil des Zeus – weich den Blitzen aus!',
+        update(E, dt, t) { const left = 60 - t; evStrikeRain(E, dt, Math.max(0.45, 1.3 - t * 0.015), 22, 0x9ad0ff, 3); evLightning(E, dt, player.pos.x, player.pos.z, 60, 1.2); evHud('⚡ Überlebe das Urteil des Zeus: ' + Math.max(0, Math.ceil(left)) + ' s'); return left <= 0; } },
+      { cine: true, dur: 11, subs: [[0, 'Zeus senkt die Hand. »Ihr habt bestanden …«'], [4, 'Doch am Horizont im Norden marschiert eine dunkle Armee auf den Olymp zu!'], [8, 'Selbst die Götter sind in Gefahr …']],
+        enter(E) { E.data.dark = evCrowd('dunkel', 1500, 60, E.p.x, E.p.z - 330, 0, 4); },
+        update(E, dt, t) { evTint(Math.max(0, 0.6 - t * 0.08)); E.data.dark.az += dt * 4; E.data.z.armR.rotation.x = lerp(E.data.z.armR.rotation.x, -0.2, dt * 2); },
+        cam: (E, t) => t < 4 ? [VV(E.p.x, heightAt(E.p.x, E.p.z) + 12, E.p.z - 40), VV(LOCS.olymp.x, heightAt(LOCS.olymp.x, LOCS.olymp.z) + 60, LOCS.olymp.z)] : [VV(E.p.x + 30, heightAt(E.p.x, E.p.z) + 30, E.p.z - 150), VV(E.p.x, heightAt(E.p.x, E.p.z - 300), E.p.z - 300)] },
+    ] },
+  // ---------------- 7: Der Krieg um den Olymp ----------------
+  7: { name: 'Der Krieg um den Olymp', tagline: 'Eine dunkle Armee greift den Olymp an!', money: 7000, pos: () => invField(), after: 'Nächstes Event: Das Ende der Götter',
+    steps: [
+      { cine: true, dur: 12, subs: [[0, 'Die dunkle Armee erreicht den Fuß des Olymp!'], [4, 'Die Götter steigen herab: Zeus und Athene ziehen in den Krieg!'], [8.5, 'Kämpfe an ihrer Seite – besiege die dunklen Champions!']],
+        enter(E) { const F = E.p; E.data.dark = evCrowd('dunkel', 2500, 70, F.x, F.z - 130, 0, 5);
+          E.data.al = [evCrowd('athen', 600, 30, F.x - 30, F.z + 8, Math.PI, 7), evCrowd('sparta', 600, 30, F.x + 30, F.z + 8, Math.PI, 7)];
+          E.data.zeus = evGiant({ skin: 0xe8d0b0, tunic: 0xf4f0e6, beard: true, beardCol: 0xf0f0f0, hair: 0xf0f0f0, wreath: true, eyes: 0x9ad0ff, glow: 0x30304a, weapon: 'keraunos' }, 18); E.data.zeus.root.position.set(F.x - 45, heightAt(F.x - 45, F.z + 40), F.z + 40); E.data.zeus.root.rotation.y = Math.PI;
+          E.data.ath = evGiant({ skin: 0xe0c0a0, tunic: 0xd8d8e8, armor: 0xc8c8d8, helmet: true, helmetCol: 0xe8c46a, crest: 0x1c3a7a, shield: true, shieldCol: 0xe8c46a, shieldEmblem: 0x1c3a7a, weapon: 'spear' }, 16); E.data.ath.root.position.set(F.x + 45, heightAt(F.x + 45, F.z + 40), F.z + 40); E.data.ath.root.rotation.y = Math.PI;
+          player.pos.set(F.x, heightAt(F.x, F.z) + 0.3, F.z); player.yaw = Math.PI; camYaw = 0; camPitch = 0.3; },
+        update(E, dt, t) { E.data.dark.az = Math.min(E.data.dark.az + dt * 6, E.p.z - 22); for (const C of E.data.al) C.az = Math.max(C.az - dt * 4, E.p.z - 18); },
+        cam: (E, t) => { const F = E.p, y = heightAt(F.x, F.z); return t < 4 ? [VV(F.x + 60, y + 45, F.z - 40), VV(F.x, y, F.z - 100)] : t < 8.5 ? [VV(F.x, y + 20, F.z + 110), VV(F.x, y + 25, F.z + 40)] : [VV(F.x + 20, y + 14, F.z + 30), VV(F.x, y + 4, F.z - 20)]; } },
+      { hudStart: '⚔ Besiege die dunklen Champions!',
+        enter(E) { E.data.kills = 0; E.data.wave = 0; for (const C of [E.data.dark, ...E.data.al]) C.mode = 'fight'; E.data.dark.az = E.p.z - 26; for (const C of E.data.al) C.az = E.p.z - 22; },
+        update(E, dt, t) { const P = player.pos; const champs = E.foes.filter(e => e.champ);
+          if (!champs.some(e => !e.dead) && E.data.wave < 2) { E.data.wave++; for (let k = 0; k < 3; k++) { const e = evSpawn('soldat', P.x + rr(-12, 12), P.z - 16 + rr(-6, 6), { name: 'Dunkler Champion', hp: 320, dmg: 18, col: 0x2a1a3a, money: [40, 60] }); e.champ = true; } }
+          const dead = E.foes.filter(e => e.champ && e.dead).length; for (const G2 of [E.data.zeus, E.data.ath]) { G2.armR.rotation.x = -1.4 + Math.sin(t * 2.5) * 0.9; }
+          evLightning(E, dt, E.p.x, E.p.z - 40, 40, 1.1); evHud('⚔ Dunkle Champions besiegt: ' + dead + ' / 6'); return dead >= 6; } },
+      { cine: true, dur: 13, subs: [[0, 'Aus den Schatten tritt eine riesige Gestalt …'], [3.5, 'Ein schwarzer Blitz trifft Zeus – der Göttervater stürzt!'], [7, 'Das goldene Symbol wird ihm entrissen …'], [10, '»Mit diesem Symbol gehört mir die Welt!« – Erebos, der Schattenkönig, verschwindet.']],
+        enter(E) { const F = E.p, EB = evGiant({ skin: 0x1a1420, tunic: 0x0e0a14, armor: 0x1a1424, eyes: 0xb060ff, cape: 0x2a0a3a, helmet: true, helmetCol: 0x0e0a14, crest: 0x6a2a9a, glow: 0x200830, weapon: 'sigilblade' }, 22); EB.root.position.set(F.x + 10, heightAt(F.x + 10, F.z - 110), F.z - 110); E.data.eb = EB; E.data.sig = makeSigil(); E.objs.push(E.data.sig); },
+        update(E, dt, t) { const Z2 = E.data.zeus.root, EB = E.data.eb.root, sg = E.data.sig;
+          if (t > 3.5 && !E.data.beam) { E.data.beam = evBeam(VV(EB.position.x, EB.position.y + 34, EB.position.z), VV(Z2.position.x, Z2.position.y + 22, Z2.position.z), 0x9a30ff); flash = 1; camShake = 1; sfx('zap'); }
+          if (E.data.beam) E.data.beam.material.opacity = Math.max(0, 0.75 - (t - 3.5) * 0.4);
+          if (t > 4) { Z2.rotation.x = Math.max(-0.5, Z2.rotation.x - dt * 0.6); Z2.position.y = lerp(Z2.position.y, heightAt(Z2.position.x, Z2.position.z) - 4, dt); }
+          const k = Math.max(0, Math.min(1, (t - 7) / 3)); sg.position.set(lerp(Z2.position.x, EB.position.x + 12, k), lerp(Z2.position.y + 40, EB.position.y + 26, k), lerp(Z2.position.z, EB.position.z, k)); sg.scale.setScalar(t > 6.5 ? 0.6 : 0.01); sg.quaternion.copy(camera.quaternion);
+          if (k > 0.5) sg.children.forEach(m => m.material.color && m.material.color.lerp(new THREE.Color(0x3a1060), dt * 2));
+          if (t > 10.5) { const f = Math.max(0.01, 1 - (t - 10.5) / 2); EB.scale.setScalar(22 * f); sg.scale.setScalar(0.6 * f); } },
+        cam: (E, t) => { const F = E.p, y = heightAt(F.x, F.z); return t < 7 ? [VV(F.x - 10, y + 40, F.z + 110), VV(F.x - 15, y + 30, F.z - 40)] : [VV(F.x + 70, y + 35, F.z - 10), VV(F.x + 5, y + 35, F.z - 70)]; } },
+    ] },
+  // ---------------- 8: Das Ende der Götter ----------------
+  8: { name: 'Das Ende der Götter', tagline: 'Der Schattenkönig kehrt zurück – ganz Griechenland kämpft!', money: 10000, pos: () => invField(), after: 'Die Geschichte der Live-Events ist zu Ende – danke, Held!',
+    steps: [
+      { cine: true, dur: 12, subs: [[0, 'Der Himmel brennt. Erebos, der Schattenkönig, kehrt zurück!'], [4, 'In seiner Hand: das gestohlene goldene Symbol – schwarz vor dunkler Macht.'], [8, 'Ganz Griechenland kämpft gemeinsam – Troja, Athen, Sparta und du!']],
+        enter(E) { const F = E.p; evTint(0.4, 'rgba(60,8,20,1)');
+          const EB = evGiant({ skin: 0x1a1420, tunic: 0x0e0a14, armor: 0x1a1424, eyes: 0xb060ff, cape: 0x2a0a3a, helmet: true, helmetCol: 0x0e0a14, crest: 0x6a2a9a, glow: 0x200830, weapon: 'sigilblade' }, 22); EB.root.position.set(F.x + 30, heightAt(F.x + 30, F.z - 90), F.z - 90); E.data.eb = EB;
+          const sg = makeSigil(); E.objs.push(sg); sg.children.forEach(m => m.material.color && m.material.color.setHex(0x3a1060)); E.data.sig = sg;
+          E.data.dark = evCrowd('dunkel', 1500, 60, F.x, F.z - 60, 0, 5);
+          E.data.al = [evCrowd('troja', 600, 30, F.x - 50, F.z + 20, Math.PI, 7), evCrowd('athen', 600, 30, F.x, F.z + 24, Math.PI, 7), evCrowd('sparta', 600, 30, F.x + 50, F.z + 20, Math.PI, 7)];
+          player.pos.set(F.x, heightAt(F.x, F.z) + 0.3, F.z); player.yaw = Math.PI; camYaw = 0; camPitch = 0.3; },
+        update(E, dt, t) { const EB = E.data.eb.root, sg = E.data.sig; sg.position.set(EB.position.x + 14, EB.position.y + 30, EB.position.z); sg.scale.setScalar(0.7); sg.quaternion.copy(camera.quaternion); evLightning(E, dt, E.p.x, E.p.z - 60, 80, 0.6); },
+        cam: (E, t) => { const F = E.p, y = heightAt(F.x, F.z); return t < 8 ? [VV(F.x - 40, y + 25, F.z + 50), VV(F.x + 30, y + 30, F.z - 90)] : [VV(F.x + 70, y + 40, F.z + 60), VV(F.x, y, F.z - 10)]; } },
+      { hudStart: '⚔ Besiege Erebos, den Schattenkönig!',
+        enter(E) { const F = E.p; scene.remove(E.data.eb.root);
+          E.data.boss = evBoss('gigant', F.x + 10, F.z - 30, { name: 'Erebos, der Schattenkönig', hp: 6500, dmg: 40, hitR: 2.6, top: 11, range: 6, money: [1500, 1500] }, 1, { skin: 0x1a1420, tunic: 0x0e0a14, armor: 0x1a1424, eyes: 0xb060ff, cape: 0x2a0a3a, helmet: true, helmetCol: 0x0e0a14, crest: 0x6a2a9a, glow: 0x200830, weapon: 'sigilblade', scale: 3.8 });
+          for (const C of [E.data.dark, ...E.data.al]) C.mode = 'fight'; E.data.dark.az = F.z - 46; for (const C of E.data.al) C.az = F.z - 42; E.data.al.forEach((C, i) => { C.ax = F.x + (i - 1) * 50; }); E.data.dark.ax = F.x; },
+        update(E, dt, t) { const b = E.data.boss, sg = E.data.sig; sg.position.set(b.x, b.y + 16, b.z); sg.quaternion.copy(camera.quaternion);
+          E.data.st = (E.data.st || 3) - dt; if (E.data.st <= 0) { E.data.st = 3.2; for (let k = 0; k < 3; k++) evStrike(player.pos.x + rr(-6, 6), player.pos.z + rr(-6, 6), 26, 0xa040ff); }
+          if (!E.data.half && b.hp < b.maxHp / 2) { E.data.half = true; banner('Erebos rasend vor Wut!', 'Schattenwesen eilen ihm zu Hilfe!'); for (let k = 0; k < 4; k++) evSpawn('schatten', b.x + rr(-12, 12), b.z + rr(-12, 12)); }
+          evHud('🌑 Erebos: ' + Math.max(0, Math.round(b.hp / b.maxHp * 100)) + ' %'); return b.dead; } },
+      { cine: true, dur: 17, subs: [[0, 'Erebos taumelt – das Symbol entgleitet ihm!'], [3, 'Du faltest die Hände …'], [6, 'Das Symbol leuchtet wieder golden – sein Licht gehört dir!'], [9.5, 'Die Schatten zerfallen. Zeus erhebt sich – der Olymp ist gerettet.'], [13, 'Das Schicksal Griechenlands ist entschieden: Die Götter leben – dank dir!']],
+        enter(E) { E.clear = { x: player.pos.x, z: player.pos.z, r: 9 }; for (const e of E.foes) if (!e.dead) killEnemy(e); const O = LOCS.olymp; E.data.zeus = evGiant({ skin: 0xe8d0b0, tunic: 0xf4f0e6, beard: true, beardCol: 0xf0f0f0, hair: 0xf0f0f0, wreath: true, eyes: 0x9ad0ff, glow: 0x30304a, weapon: 'keraunos' }, 60); E.data.zeus.root.position.set(O.x, heightAt(O.x, O.z) - 110, O.z + 40); E.data.zeus.root.rotation.y = Math.PI; },
+        update(E, dt, t) { const P = player.pos, sg = E.data.sig, k = Math.min(1, t / 3);
+          sg.position.set(lerp(sg.position.x, P.x, dt * 1.5), lerp(sg.position.y, P.y + 9, dt * 1.5), lerp(sg.position.z, P.z - 5, dt * 1.5)); sg.quaternion.copy(camera.quaternion);
+          if (t > 3) { const c = Math.min(1, (t - 3) / 0.8); hero.armL.rotation.x = -1.45 * c; hero.armR.rotation.x = -1.45 * c; hero.armL.rotation.z = 0.55 * c; hero.armR.rotation.z = -0.55 * c; }
+          if (t > 6) { if (!E.data.gold) { E.data.gold = true; flash = 1; camShake = 1; sfx('zap'); } sg.children.forEach(m => m.material.color && m.material.color.lerp(new THREE.Color(m.material.transparent ? 0xffb020 : 0xffd34a), dt * 3)); sg.scale.setScalar(Math.min(1, 0.35 + (t - 6) * 0.3)); evTint(Math.max(0, 0.4 - (t - 6) * 0.15)); }
+          if (t > 7) for (let i = 0; i < E.data.dark.n; i++) if (E.data.dark.fallAt[i] < (t - 7) / 2.5) E.data.dark.fall[i] = Math.min(1, E.data.dark.fall[i] + dt * 3);
+          if (t > 9) { const O = LOCS.olymp; E.data.zeus.root.position.y = lerp(E.data.zeus.root.position.y, heightAt(O.x, O.z) - 20, dt); E.data.zeus.armR.rotation.x = -2.6; for (const C of E.data.al) C.mode = 'cheer'; } },
+        cam: (E, t) => { const P = player.pos; return t < 6 ? [VV(P.x + 4.5, P.y + 2.2, P.z - 2), VV(P.x, P.y + 1.6, P.z)] : t < 9.5 ? [VV(P.x - 18, P.y + 8, P.z + 22), VV(P.x, P.y + 9, P.z - 5)] : [VV(P.x + 30, P.y + 30, P.z + 70), VV(LOCS.olymp.x, heightAt(LOCS.olymp.x, LOCS.olymp.z) + 70, LOCS.olymp.z)]; } },
+    ] },
+};
+const EVENT_ORDER = [1, 2, 3, 4, 5, 6, 7, 8];
+function evPos(id) { return id === 1 ? invField() : EVENT_DEFS[id].pos(); }
+function evDoneFor(id) { return id === 1 ? S.invDone === LIVE.at : (S.evDone || {})[id] === LIVE.at; }
+function startLiveEvent(id, test) { if (id === 1) invStart(test); else evStart(id, test); }
 
 // ---------- Secret: Ahmed, der Zeitreisende, auf dem Hügel nordwestlich von Ephesos ----------
 function buildTimeTraveler() {
@@ -6457,7 +6731,7 @@ function stormStrike(e) {
 function updateStrikes(dt) {
   for (let i = STRIKES.length - 1; i >= 0; i--) {
     const s = STRIKES[i]; s.t -= dt; s.ring.material.opacity = 0.4 + Math.sin(s.t * 20) * 0.4;
-    if (s.t <= 0) { scene.remove(s.ring); STRIKES.splice(i, 1); makeBolt(s.x, s.z); sfx('zap'); if (Math.hypot(player.pos.x - s.x, player.pos.z - s.z) < 3.4) hurtPlayer(s.dmg, { x: s.x, z: s.z }); }
+    if (s.t <= 0) { scene.remove(s.ring); STRIKES.splice(i, 1); const nb = bolts.length; makeBolt(s.x, s.z); if (s.nolight) for (let q = bolts.length - 1; q >= nb; q--) if (bolts[q].line.isLight) { scene.remove(bolts[q].line); bolts.splice(q, 1); } sfx('zap'); if (Math.hypot(player.pos.x - s.x, player.pos.z - s.z) < 3.4) hurtPlayer(s.dmg, { x: s.x, z: s.z }); }
   }
 }
 
@@ -6855,7 +7129,7 @@ function updatePlayer(dt) {
   const flt = player.stoned > 0 ? 'grayscale(1) brightness(0.8)' : ''; if (canvas.style.filter !== flt) canvas.style.filter = flt;
   _fwd.set(-Math.sin(camYaw), 0, -Math.cos(camYaw)); _right.set(Math.cos(camYaw), 0, -Math.sin(camYaw));
   _mv.set(0, 0, 0);
-  const canMove = !(INV && INV.lock) && !player.sleeping && !dialog && !player.dead && !mapOpen && !adminOpen && !heroOpen && !NET.chatOpen && !(player.stoned > 0) && !(OLY && OLY.lock);
+  const canMove = !(INV && INV.lock) && !(EV && EV.lock) && !player.sleeping && !dialog && !player.dead && !mapOpen && !adminOpen && !heroOpen && !NET.chatOpen && !(player.stoned > 0) && !(OLY && OLY.lock);
   if (canMove) {
     if (keys.KeyW || keys.ArrowUp) _mv.add(_fwd);
     if (keys.KeyS || keys.ArrowDown) _mv.sub(_fwd);
@@ -7345,7 +7619,7 @@ function camBlocked(x, y, z) {
   return false;
 }
 function updateCamera(dt) {
-  if (INV && INV.lock && INV.camPos) { camera.position.lerp(INV.camPos, Math.min(1, dt * 3)); if (camera.position.distanceTo(INV.camPos) > 18) camera.position.copy(INV.camPos); camera.lookAt(INV.camLook); return; }
+  { const CI = (INV && INV.lock) ? INV : (EV && EV.lock) ? EV : null; if (CI && CI.camPos) { camera.position.lerp(CI.camPos, Math.min(1, dt * 3)); if (camera.position.distanceTo(CI.camPos) > 18) camera.position.copy(CI.camPos); if (camShake > 0) { camShake = Math.max(0, camShake - dt); camera.position.x += (Math.random() - 0.5) * camShake; camera.position.y += (Math.random() - 0.5) * camShake; } camera.lookAt(CI.camLook); return; } }
   const P = player.pos;
   const tgt = new V3(P.x, P.y + (player.form === 'drache' ? 3.2 : player.form === 'titan' ? 4.6 : player.form === 'centaur' ? 2.8 : player.bird ? 1.5 : player.sailing || player.riding ? 3.5 : player.mounted && horse && horse.siege ? 4.6 : player.mounted || player.flying ? 3.0 : 1.75) + (player.swimming && !player.gear.includes('poseidon') ? -0.6 : 0), P.z);
   if (player.bowMode && !player.sailing) { tgt.x += Math.cos(camYaw) * 0.8; tgt.z -= Math.sin(camYaw) * 0.8; tgt.y += 0.2; }
@@ -7412,7 +7686,7 @@ function animateWorld(dt, t) {
   if (started && !paused) { updateTraffic(dt); updateQuarrels(dt); updateWildlife(dt); updateArena(dt); updateSeaShips(dt); updateBoarding(dt); updateRealm(dt); updateFishing(dt); updateRaids(dt); updateAmbient(dt); if ((updateSideQuests.t = (updateSideQuests.t || 0) + dt) > 1) { updateSideQuests.t = 0; if (!updateSideQuests.init) { updateSideQuests.init = 1; S.sq = S.sq || {}; for (const q of SIDEQ) if (S.sq[q.id] === 'active' && q.setup) q.setup(); updateSideText(); } updateSideQuests(); applyFurniture(); } if ((checkFoal.t = (checkFoal.t || 0) + dt) > 2) { checkFoal.t = 0; checkFoal(); } }
   for (const f of fires) { f.scale.y = (f.userData.base || (f.userData.base = f.scale.y)) * (1 + Math.sin(t * 13 + f.position.x) * 0.15 + Math.sin(t * 7.3) * 0.08); f.rotation.y += dt * 2; }
   for (const c of clouds) { c.position.x += dt * 4; if (c.position.x > player.pos.x + 1700) c.position.x -= 3400; }
-  water.position.set(player.pos.x, Math.sin(t * 0.6) * 0.08, player.pos.z);
+  water.position.set(player.pos.x, Math.sin(t * 0.6) * 0.08 + (EV ? EV.waterY : 0), player.pos.z);
   for (let i = bolts.length - 1; i >= 0; i--) { const b = bolts[i]; b.t -= dt; if (b.line.material) b.line.material.opacity = Math.max(0, b.t / 0.35); else b.line.intensity = 60 * Math.max(0, b.t / 0.35); if (b.t <= 0) { scene.remove(b.line); bolts.splice(i, 1); } }
 }
 
@@ -7424,7 +7698,7 @@ function loop() {
     updatePlayer(dt);
     for (const e of enemies) updateEnemy(e, dt);
     updateNPCs(dt);
-    updateRemotes(dt); updateSleep(dt); updateGuards(dt); updateInvasion(dt); netSend(dt); updateAllies(dt); updateWanted(dt); updateArrows(dt); updateFireballs(dt); updateOly(dt); updateStrikes(dt); updateSirens(dt); updateForms(dt);
+    updateRemotes(dt); updateSleep(dt); updateGuards(dt); updateInvasion(dt); updateEV(dt); netSend(dt); updateAllies(dt); updateWanted(dt); updateArrows(dt); updateFireballs(dt); updateOly(dt); updateStrikes(dt); updateSirens(dt); updateForms(dt);
     updatePickups(dt, t);
     updateSky(dt);
     animateWorld(dt, t);
@@ -7540,7 +7814,7 @@ function init() {
   $('newYes').onclick = () => { $('newConfirm').classList.add('hidden'); startGame(false); };
   const qb = $('btnQual'); if (qb) { const lbl = () => qb.textContent = QUALITY === 'hoch' ? 'Hoch' : 'Mittel (schneller)'; lbl(); qb.onclick = () => { setQuality(QUALITY === 'hoch' ? 'mittel' : 'hoch'); lbl(); }; }
   $('btnLoad').onclick = () => startGame(true);
-  window.__hellas = { updateInvasion, invStart, invEnd, INV: () => INV, LIVE, liveEventOn, resolveCollisions, stationGuards, recallGuards, GUARD_RT, armySize, gainWeapon, gainArmor, talkSmith, ARMORS, dragonFireball, FIREBALLS, startSleep, wakeUp, netHandle, dragon: () => dragonM, hurtPlayer, save, dragonBreath, chooseMightyForm, groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
+  window.__hellas = { updateEV, evStart, evEnd, EV: () => EV, EVENT_DEFS, startLiveEvent, landNear, updateInvasion, invStart, invEnd, INV: () => INV, LIVE, liveEventOn, resolveCollisions, stationGuards, recallGuards, GUARD_RT, armySize, gainWeapon, gainArmor, talkSmith, ARMORS, dragonFireball, FIREBALLS, startSleep, wakeUp, netHandle, dragon: () => dragonM, hurtPlayer, save, dragonBreath, chooseMightyForm, groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
   loop();
 }
 setTimeout(init, 30);

@@ -129,7 +129,8 @@ export class Store {
         if (!me || !me.admin) return out({ error: 'Nur für Admins' }, 403);
         const at = b.at === null || b.at === undefined ? null : Math.floor(Number(b.at));
         if (at !== null && !(at > 0)) return out({ error: 'Ungültiger Termin' }, 400);
-        const ev = at ? { at, by: me.name, set: Date.now() } : null;
+        const id = Math.max(1, Math.min(8, Math.floor(Number(b.id) || 1)));
+        const ev = at ? { at, id, by: me.name, set: Date.now() } : null;
         this.sql.exec('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', 'event', JSON.stringify(ev));
         return out({ ok: true, event: ev });
       }

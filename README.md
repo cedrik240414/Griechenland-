@@ -190,7 +190,18 @@ Im Heldenmenü (I → Ausrüstung → Rüstung) wechselst du jederzeit zwischen 
   - die Arena der Titanen mit Atlas.
 - Dazu neue Gegner (Wächter des Olymp, Sturmgeister, Phönixe, Titanenwächter) und 12 goldene Äpfel. Im Wolkenmeer kann man schwimmen und klettert am Inselrand von selbst wieder hinauf.
 
-## Live-Event: Die Invasion
+## Live-Events: Die Legende von Hellas (8 Teile)
+Eine zusammenhängende Geschichte in 8 Live-Events. Ein Admin wählt im Admin-Menü (P) **welches Event** und **Tag und Uhrzeit** – dann startet es für alle Spieler gleichzeitig (30 Minuten). Der Ort ist rot auf Karte und Minikarte markiert. Jedes Event hat Zwischensequenzen, einen Teil zum Selberspielen, eine Überraschung, die zum nächsten Event führt, und **eine einzigartige Rüstung und Waffe**, die es nur dort gibt. Admins können jedes Event mit „▶ Ausgewähltes Event jetzt testen“ allein ausprobieren und bekommen alle Event-Belohnungen direkt.
+1. **Die Ankunft der 3000** – siehe unten (Rüstung des Draukon-Bezwingers, Zeichenklinge des Siegers).
+2. **Der Riss im Himmel** – Über Athen öffnet sich ein goldener Riss, Blitze schlagen ein, Schattenwesen kommen hindurch. Aktiviere die vier Schutzsteine der Athene. Am Ende flüstert eine Stimme – und das Meer zieht sich zurück. *Rüstung des Himmelswächters, Rissspeer des Himmels.*
+3. **Poseidons Zorn** – Das Meer weicht zurück, eine Riesenwelle türmt sich auf, Poseidon erhebt sich. Rette dich in 50 Sekunden auf die Akropolis. Am Ende rast ein roter Stern heran. *Schuppenrüstung der Tiefe, Dreizack der Flut.*
+4. **Der Fall der Sterne** – Feuerbälle regnen auf Theben, ein Meteorit reißt einen uralten Tempel aus der Erde. Kämpf dich durch zum Krater und besiege den Wächter des Sterns. Im Tempel öffnen sich glühende Augen. *Sternenstahl-Rüstung, Meteoritenhammer.*
+5. **Die Rückkehr der Monster** – Der Riesenzyklop Brontes marschiert über die Hügel auf Athen zu, begleitet von Monstern. Besiege ihn. Dann donnert Zeus: »GENUG!« *Zyklopenpanzer, Keule des Brontes.*
+6. **Zeus’ Urteil** – Zeus erscheint riesig über dem Olymp. Überlebe 60 Sekunden seinen Blitzhagel. Am Horizont marschiert eine dunkle Armee. *Gewitterrüstung, Blitzklinge des Urteils.*
+7. **Der Krieg um den Olymp** – Zeus, Athene und die Heere von Athen und Sparta gegen die dunkle Armee. Besiege 6 dunkle Champions. Dann stürzt Zeus, und Erebos stiehlt das goldene Symbol. *Rüstung der Götterwacht, Schwert des Olymp-Verteidigers.*
+8. **Das Ende der Götter** – Erebos, der Schattenkönig, kehrt mit dem Symbol zurück. Endkampf mit ganz Griechenland – am Ende faltest du die Hände, das Symbol leuchtet wieder golden und Zeus erhebt sich. *Rüstung des Schicksals, Klinge des Schicksals (100 Schaden – die stärkste Waffe).*
+
+## Live-Event 1: Die Invasion
 Ein Admin legt im Admin-Menü (P) **Tag und Uhrzeit** fest – dann startet das Event für alle Spieler gleichzeitig und läuft 30 Minuten. 15 Minuten vorher kommt eine Ankündigung, während des Events ist das Schlachtfeld nördlich des Olymp rot auf Karte und Minikarte markiert.
 - **Zwischensequenz 1:** Eine Flotte landet in der Bucht von Pierien, 3000 Krieger des Königs Draukon gehen an Land.
 - **Zwischensequenz 2:** Die Heere von Troja, Athen und Sparta (je 600 Mann) eilen herbei. Hermes schenkt dir maximale Schnelligkeit.
