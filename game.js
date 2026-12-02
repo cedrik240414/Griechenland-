@@ -6037,6 +6037,11 @@ function invEnd() {
   cineUI(false); INV = null;
 }
 function updateInvasion(dt) {
+  // Admins bekommen die einzigartige Invasions-Ausrüstung direkt
+  if (started && isAdminHero() && !LIVE.adminGift) { LIVE.adminGift = true;
+    const wi = WEAPONS.findIndex(w => w.invasion), ai = ARMORS.findIndex(a => a.invasion), nw = !ownWeapons().includes(wi), na = !ownArmors().includes(ai);
+    if (nw) ownWeapons().push(wi); if (na) ownArmors().push(ai);
+    if (nw || na) { save(); setTimeout(() => toast('★ Admin: Rüstung des Draukon-Bezwingers und Zeichenklinge des Siegers liegen in deinem Heldenmenü (I → Ausrüstung).', 'gold'), 2500); } }
   // Termin abrufen / ankündigen
   if (started && serverBase() && (LIVE.fetchT -= dt) <= 0) { LIVE.fetchT = 60; fetchLiveEvent(); }
   const now = Date.now();
