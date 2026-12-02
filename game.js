@@ -2301,15 +2301,16 @@ function damageEnemy(e, dmg, crit = false) {
   if (e.hp <= 0) killEnemy(e);
 }
 function killEnemy(e) {
-  { const ai = ARMORS.findIndex(a => a.drop === e.type); if (ai >= 0 && !ownArmors().includes(ai)) setTimeout(() => gainArmor(ai), 2200); }
-  { const wi = WEAPONS.findIndex(w => w.drop === e.type); if (wi >= 0 && !ownWeapons().includes(wi)) setTimeout(() => gainWeapon(wi), 6500); }
+  if (!e.adminSpawn) { const ai = ARMORS.findIndex(a => a.drop === e.type); if (ai >= 0 && !ownArmors().includes(ai)) setTimeout(() => gainArmor(ai), 2200); }
+  if (!e.adminSpawn) { const wi = WEAPONS.findIndex(w => w.drop === e.type); if (wi >= 0 && !ownWeapons().includes(wi)) setTimeout(() => gainWeapon(wi), 6500); }
   if (e.sq) { S.sqKill = S.sqKill || {}; S.sqKill[e.sq] = true; }
   if (e.isBountyBoss && S.bounty && S.bounty.contract) { S.contractN = (S.contractN || 0) + 1; setTimeout(() => toast('Auftrag erfüllt! Kehre zur Schattengilde zurück.', 'gold'), 1500); }
   if (e.trial) trialBossKilled(e);
-  if (e.ladon) { setTimeout(() => gainGear('ladonschuppe'), 600); }
+  if (e.adminSpawn) { }
+  else if (e.ladon) { setTimeout(() => gainGear('ladonschuppe'), 600); }
   else if (e.type === 'hydra') { S.hydraDead = true; setTimeout(() => gainGear('hydragift'), 600); }
-  if (e.type === 'argos') setTimeout(() => gainGear('argosauge'), 600);
-  if (e.type === 'atlas') { setTimeout(() => gainGear('atlasguertel'), 600); setTimeout(() => gainGear('titanform'), 3200); }
+  if (e.type === 'argos' && !e.adminSpawn) setTimeout(() => gainGear('argosauge'), 600);
+  if (e.type === 'atlas' && !e.adminSpawn) { setTimeout(() => gainGear('atlasguertel'), 600); setTimeout(() => gainGear('titanform'), 3200); }
   setTimeout(checkLegends, 100);
   e.dead = true; e.deadT = 0; e.respawn = 100;
   if (e.site && !isMine(townsState()[e.site]) && !isMember(townsState()[e.site])) { player.crimeKills = (player.crimeKills || 0) + 1; if (player.crimeKills % 2 === 0) addCrime(1); }
@@ -2320,7 +2321,7 @@ function killEnemy(e) {
   if (m > 0) { player.money += m; floatText(e.x, e.y + 1.5, e.z, '+' + m + ' Dr', '#e8c46a'); sfx('coin'); }
   if (e.type === 'wolf' && S.stage === 4) { S.wolves++; updateQuestText(); if (S.wolves >= 5) { toast('Genug Wölfe besiegt! Zurück zur Pythia.', 'gold'); setStage(5); } }
   if (e.type === 'bandit' && S.stage === 7 && Math.hypot(e.home[0] - LOCS.banditen.x, e.home[1] - LOCS.banditen.z) < 40) { S.bandits++; updateQuestText(); if (S.bandits >= 4) { toast('Das Lager ist befreit! Zurück zu Leonidas.', 'gold'); setStage(8); } }
-  if (e.type === 'minotaur') { banner('DER MINOTAUROS IST BESIEGT', 'Kehre nach Athen zurück, Held!'); if (S.stage === 10) setStage(11); S.minoDead = true; save(); }
+  if (e.type === 'minotaur' && !e.adminSpawn) { banner('DER MINOTAUROS IST BESIEGT', 'Kehre nach Athen zurück, Held!'); if (S.stage === 10) setStage(11); S.minoDead = true; save(); }
   if (e.type === 'gigant' && S.zeus === 2) { if (S.gigHp && e.gi !== undefined) { S.gigHp.splice(e.gi, 1); enemies.forEach(o => { if (o.type === 'gigant' && o.gi > e.gi) o.gi--; }); } S.zeusKills = (S.zeusKills || 0) + 1; updateZeusText(); toast('Gigant gefallen (' + S.zeusKills + '/3)', 'gold'); if (S.zeusKills >= 3) setZeus(3); else save(); }
   if (e.type === 'typhon' && S.zeus === 5) setTimeout(() => setZeus(6), 4500);
   noteLegend(e.type);
@@ -2411,7 +2412,7 @@ function updateEnemy(e, dt) {
   else if (m.legs) { animateQuad(m, e.speedNow, dt); for (const h of (m.heads || [m.head])) h.rotation.x = e.atkAnim > 0 ? -Math.sin(e.atkAnim * Math.PI) * 0.6 : 0; }
   else animateHumanoid(m, e.speedNow, dt, { attack: e.atkAnim });
 }
-function canRevive(e) { return !e.ev && !e.arena && !e.trial && !e.raid && !e.sq && !e.boarding && !e.cursed && e.type !== 'minotaur' && e.type !== 'gigant' && !e.def.boss && !e.def.hunter && !e.bountyOf && !(e.site && isMine(townsState()[e.site])) && !(e.ruin !== undefined && RUINS[e.ruin].chest.opened); }
+function canRevive(e) { return !e.ev && !e.adminSpawn && !e.arena && !e.trial && !e.raid && !e.sq && !e.boarding && !e.cursed && e.type !== 'minotaur' && e.type !== 'gigant' && !e.def.boss && !e.def.hunter && !e.bountyOf && !(e.site && isMine(townsState()[e.site])) && !(e.ruin !== undefined && RUINS[e.ruin].chest.opened); }
 function revive(e) { e.dead = false; e.hp = e.maxHp; e.x = e.home[0]; e.z = e.home[1]; e.state = 'idle'; e.m.root.rotation.z = 0; e.m.root.visible = true; }
 
 // ---------- Spieler-Angriffe ----------
@@ -3711,12 +3712,20 @@ async function adminBan(name, ban) {
   catch (e) { toast('⚠ ' + e.message); }
   renderAdmin();
 }
-let ADMIN_TAB = 'me';
+let ADMIN_TAB = 'me', ADMIN_SPAWN_N = 5;
+function adminSpawn(type, n) {
+  if (curD) { toast('In Höhlen und Tempeln kann man keine Kreaturen spawnen.'); return; }
+  n = Math.max(1, Math.min(100, n | 0)); const P = player.pos, big = (EDEF[type].hitR || 0) > 1;
+  for (let i = 0; i < n; i++) { const a = player.yaw + (i / n - 0.5) * 2.4 + rr(-0.15, 0.15), r = (big ? 16 : 9) + Math.floor(i / 12) * 4 + rr(0, 3); const [x, z] = landNear(P.x + Math.sin(a) * r, P.z + Math.cos(a) * r);
+    const e = spawnEnemy(type, x, z); e.adminSpawn = true; e.yaw = Math.atan2(P.x - x, P.z - z); }
+  toast('👹 ' + n + ' × ' + EDEF[type].name + ' gespawnt' + (n > 40 ? ' – viele Kreaturen können ruckeln!' : ''), 'gold');
+  if (ADMIN_TAB === 'kreaturen' && adminOpen) renderAdmin();
+}
 async function renderAdmin() {
   const body = $('adminBody'); body.textContent = '';
   const sec = (t) => { const h = document.createElement('h4'); h.textContent = t; body.appendChild(h); };
   const tabs = document.createElement('div'); tabs.className = 'htabs';
-  for (const [id, lab] of [['me', '🧍 Ich'], ['events', '⚔ Events'], ['orte', '🌍 Orte'], ['spieler', '👥 Spieler']]) tabs.appendChild(adminBtn(lab, () => { ADMIN_TAB = id; renderAdmin(); }, ADMIN_TAB === id ? 'on' : ''));
+  for (const [id, lab] of [['me', '🧍 Ich'], ['events', '⚔ Events'], ['kreaturen', '👹 Kreaturen'], ['orte', '🌍 Orte'], ['spieler', '👥 Spieler']]) tabs.appendChild(adminBtn(lab, () => { ADMIN_TAB = id; renderAdmin(); }, ADMIN_TAB === id ? 'on' : ''));
   body.appendChild(tabs);
   const tab = ADMIN_TAB;
   if (tab === 'me') {
@@ -3752,6 +3761,25 @@ async function renderAdmin() {
       body.appendChild(r2); }
     if (INV || EV) body.appendChild(adminBtn('■ Laufendes Event abbrechen', () => { if (INV) invEnd(); if (EV) evEnd(true); toggleAdmin(); }));
   }
+  }
+  if (tab === 'kreaturen') {
+    sec('👹 Kreaturen spawnen');
+    const hint2 = document.createElement('div'); hint2.className = 'ahint'; hint2.textContent = 'Anzahl eingeben und auf eine Kreatur tippen – sie erscheinen rund um dich. Gespawnte Bosse lassen keine einzigartige Beute fallen.'; body.appendChild(hint2);
+    const row2 = document.createElement('div'); row2.className = 'arow';
+    const lab2 = document.createElement('span'); lab2.textContent = 'Anzahl:'; row2.appendChild(lab2);
+    const cnt = document.createElement('input'); cnt.className = 'ainp'; cnt.type = 'number'; cnt.min = '1'; cnt.max = '100'; cnt.value = String(ADMIN_SPAWN_N); cnt.style.width = '90px'; cnt.oninput = () => { ADMIN_SPAWN_N = Math.max(1, Math.min(100, Math.floor(+cnt.value || 1))); }; row2.appendChild(cnt);
+    for (const n of [1, 5, 10, 25, 50]) row2.appendChild(adminBtn(String(n), () => { ADMIN_SPAWN_N = n; cnt.value = String(n); }));
+    body.appendChild(row2);
+    const alive = enemies.filter(e => e.adminSpawn && !e.dead).length;
+    body.appendChild(adminBtn('🧹 Alle gespawnten Kreaturen entfernen (' + alive + ')', () => { for (const e of enemies.filter(e => e.adminSpawn)) removeEnemy(e); toast('Gespawnte Kreaturen entfernt.'); renderAdmin(); }, 'danger'));
+    const groups = [['Tiere & Wesen', ['wolf', 'eber', 'baer', 'harpyie', 'phoenix', 'dryade', 'satyr', 'zentaur', 'schatten', 'feuergeist', 'sturmgeist', 'skelett', 'triton', 'schlangenkrieger']],
+      ['Menschen & Soldaten', ['bandit', 'soldat', 'guard', 'jaeger', 'kopfgeld', 'pirat', 'piratenkapitaen', 'goettersoldat', 'titanwaechter', 'athlet']],
+      ['Riesen & Ungeheuer', ['zyklop', 'gigant', 'minotaur', 'eber_boss', 'loewe', 'kerberos', 'medusa', 'hydra', 'skylla', 'chimaera', 'greif', 'talos']],
+      ['Götter & Titanen', ['ares', 'apollon', 'argos', 'typhon', 'kronos', 'atlas']]];
+    for (const [title, keys] of groups) {
+      sec(title); const g = document.createElement('div'); g.className = 'htabs'; body.appendChild(g);
+      for (const k of keys) { const D = EDEF[k]; if (!D) continue; g.appendChild(adminBtn(D.name.split(',')[0] + ' · ' + D.hp, () => adminSpawn(k, ADMIN_SPAWN_N))); }
+    }
   }
   if (tab === 'orte') {
   { const Gd = DUNGEONS.find(d => d.key === 'gilde'); if (Gd && Gd.at) {
@@ -7834,7 +7862,7 @@ function init() {
   $('newYes').onclick = () => { $('newConfirm').classList.add('hidden'); startGame(false); };
   const qb = $('btnQual'); if (qb) { const lbl = () => qb.textContent = QUALITY === 'hoch' ? 'Hoch' : 'Mittel (schneller)'; lbl(); qb.onclick = () => { setQuality(QUALITY === 'hoch' ? 'mittel' : 'hoch'); lbl(); }; }
   $('btnLoad').onclick = () => startGame(true);
-  window.__hellas = { updateEV, evStart, evEnd, EV: () => EV, EVENT_DEFS, startLiveEvent, landNear, updateInvasion, invStart, invEnd, INV: () => INV, LIVE, liveEventOn, resolveCollisions, stationGuards, recallGuards, GUARD_RT, armySize, gainWeapon, gainArmor, talkSmith, ARMORS, dragonFireball, FIREBALLS, startSleep, wakeUp, netHandle, dragon: () => dragonM, hurtPlayer, save, dragonBreath, chooseMightyForm, groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
+  window.__hellas = { adminSpawn, EDEF, updateEV, evStart, evEnd, EV: () => EV, EVENT_DEFS, startLiveEvent, landNear, updateInvasion, invStart, invEnd, INV: () => INV, LIVE, liveEventOn, resolveCollisions, stationGuards, recallGuards, GUARD_RT, armySize, gainWeapon, gainArmor, talkSmith, ARMORS, dragonFireball, FIREBALLS, startSleep, wakeUp, netHandle, dragon: () => dragonM, hurtPlayer, save, dragonBreath, chooseMightyForm, groundAt, REALM, PORTAL, completionPct, completionList, tryPortal, realmTeleport, leaveRealm, trialState, talkZeusTrial, startTrialFight, talkSage, setForm, heroRef: () => hero, setZoom: (z) => { camZoom = z; }, openEquip, curShield, curBow, ownedShields, AMB, CARAVANS, updateAmbient, reelIn, updateFishing, FISHING, cookMenu, eatDish, HOME, furnishMenu, applyFurniture, talkTrade, RAID, updateRaids, SIDEQ, acceptSQ, updateSideQuests, talkQuestBoard, sqMarkers, talkGuild, CONTRACTS, SEA_SHIPS, BOARD, GHOST, PIRATE_ISLE, shipFire, shipShotHit, boardSea, leaveBoarding, updateSeaShips, updateBoarding, toggleShip, isNight, ARENA, arenaStart, updateArena, armyCommand, ARMY, dodge, throwSpearJ, WEAPONS, setWeapon, updateWildlife, WILD, HIPPO_ISLE, LERNA, startTame, bowToHippogriff, toggleFly, damageEnemy, travelToTown, townTravelMenu, platforms, askHire, netHandle, playerAttack, townAction, townSellPrice, builtLvl: () => builtLvl, TOWN_PARTS, seatWorld, makeHumanoid, makeHorse, makeWolf, scene, camera, TRAFFIC, ARGUERS, mount, dismount, setHorse: () => setHorseModel(), spawnEnemy, refresh: () => refreshHeroLook(), quizReward: (c) => quizItemReward(c), checkForUpdate, athena: () => athenaReward(), setForm, legendCount, form: () => player.form, siren: () => SIRENMG && { ...SIRENMG }, setZeus, gainGear2: (k) => gainGear(k), toggleBird, throwBlitz, cycleWeapon, ZEUS_ALTARS, setCam: (y, pt) => { camYaw = y; camPitch = pt; }, olyStart, toggleBow, toggleHero, OLY: () => OLY, race: () => race, arrows, allies, TAVERNS, QUIZZERS, MYTH_FORESTS, setWanted, addCrime, spawnAlly, acceptBounty, toggleAdmin, renderAdmin, setAccount, roadDist, NET, DUNGEONS, DOCKS, enterDungeon, exitDungeon, gainGear, toggleShip, toggleFly, curD: () => curD, CHESTS, RUINS, talkTown, foundTown, upgradeTown, townsState, syncTowns, cam: () => [camYaw, camPitch], renderer, player, S, enemies, npcs, LOCS, SPOTS, heightAt, setStage, startGame, pickups, docks: () => [piraeusDock, kretaDock] };
   loop();
 }
 setTimeout(init, 30);
